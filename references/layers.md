@@ -1,6 +1,6 @@
 # Per-layer rules (step 4)
 
-Read the section of each layer the change touches before collecting its real artifacts. A layer the change does not touch needs no reading here: it gets 「변경 없음」 ("no change") and one line of evidence.
+Read the section of each layer the change touches before collecting its real artifacts. A layer the change does not touch needs no reading here: it gets 「변경 없음」 ("no change") and one line of evidence. So does a touched layer whose comparison comes out the same (SKILL.md, principle 3).
 
 Two rules hold for every layer.
 

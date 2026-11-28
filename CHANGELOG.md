@@ -7,6 +7,8 @@
 - **A request that is accepted and still destroys data.** An old page that sends a whole record back can clear a field it has never heard of and get 200. The compatibility table now treats that as a breakage, like a rejected request.
 - **Old server code during the deploy.** When instances are replaced one at a time, old code keeps running on the migrated data. The table has a row for it (「배포 중 구버전 서버」), and the adapter note has a sixth question: how the service is deployed.
 - **The choice behind a breakage** is listed in 「정해야 할 것」 when the code shows what would have kept the old consumer working. It is a question; the skill still does not change code.
+- **Rollback.** 「되돌리기 불가」 is kept for three cases: the previous version does not run on the data, it never opens the store the new records are in, or its own writes destroy what it does not know. A new field the previous version only fails to show is 「되돌리기 가능」, and the block says what is not shown.
+- **Layer pills.** A layer is on when what it compares changed, not when its files were edited. Screen code that changed only on a branch no data reaches leaves 「화면」 off, with its evidence in one line under 「변경 없는 레이어」. `scripts/structure_lint.py` reports a Screen pill that disagrees with the scenarios, and a layer section whose lead says 「변경 없음」.
 - **Scope line.** One line under the summary says how many claims were re-run and how many items the page marks as assumed, not verified, or not available.
 - **Step 10.** `scripts/evidence_check.py` checks that every `file:line` and commit on the page exists. Where a subagent is available, the claims are re-run by one that never saw the draft.
 

@@ -9,6 +9,8 @@ In an English edition, use the en strings from the fixed-strings comment in [tem
 - One thing one person goes through once, or one event, is one scenario (e.g. 「데스크톱 웹에서 /settings 를 연다」 "open /settings on desktop web", 「월말 청구 배치가 돈다」 "the month-end billing batch runs").
 - Write the actor before the scenario title: a user, an operator, or a system such as a batch job.
 - Default: one per issue AC, about 3 in total. If the same action splits by width or platform, keep them separate.
+- With no issue: one per thing a user can newly do or does differently, taken from the diff.
+- With more candidates than three, take first the ones that break an old consumer, then the ones that change stored data, and list the rest only in the user impact table.
 - One `.scn` per scenario, ids `s1`, `s2`. Panel ids are `s<number>-p<step>`.
 
 ## Six cells and two heads
@@ -20,7 +22,7 @@ The skeleton name stays in the markup next to the cell name (`.sk`) so documents
 | Skeleton | Question | Cell name for web and app | Where the real artifact comes from | Device |
 |---|---|---|---|---|
 | 전제 조건 (Precondition) | Who starts, in what state? | 준비. State needed to reproduce: account, device and width, data that must already exist, settings | Test account rules, screen scenario definitions, seeds | Side-by-side text (`.split`). A list if there are several conditions |
-| 트리거 (Trigger) | What is done or what event happens, and what is passed? | 요청. The payload sent. Changed cells only | Fixtures in the API spec section | Line diff (`.dv`) printed by `scripts/code_diff.py --view unified`: both views, changed words marked; a line memo (`--note`) under a line that carries risk |
+| 트리거 (Trigger) | What is done or what event happens, and what is passed? | 요청. The payload sent. Changed cells only | Fixtures in the API spec section | Line diff (`.dv`) printed by `scripts/code_diff.py --view unified`, saved as `s<n>-p2.diff.html` and pulled in by the panel's include line: both views, changed words marked; a line memo (`--note`) under a line that carries risk |
 | 처리 (Process) | By what rule does the receiver return what? | 응답. The payload received and the status code. Changed fields only | Fixtures in the API spec section | Field table (`필드, 변경, 리소스` — field, change, resource). Only one representative branch |
 | 접점 (Touchpoint) | What does the acting person see? | 화면. One line of text per changed spot | Captures in the screen section | Side-by-side text. Captures go in the screen stage at the end of the scenario (`.stage`, step 7) |
 | 감사 추적 (Audit trail) | What traces will others see later? | 로그. Server logs, app errors (Sentry etc.), analytics events. What newly appears or disappears | Diff of log and event calls via `git grep` | Event rows (`.logrow`): branch and name, whether it is emitted (●) or not (○) in AS-IS and TO-BE |
@@ -36,6 +38,7 @@ The skeleton name stays in the markup next to the cell name (`.sk`) so documents
 - **Same is one cell.** The panel of a cell with equal values is `<div class="side same"><b>같음.</b> <근거 한 줄></div>` (same. <one line of evidence>).
 - **Calls, not payload.** If the body is the same and only which calls are made changes (two more GETs when the list opens), the request cell's line diff lists the calls, one per line. A new scenario's diff has added lines only.
 - **Not applicable.** 「해당 없음. <이유>」 ("not applicable. <reason>"). Examples: the screen cell of a server job with no screen, the touchpoint cell of a nightly batch where the acting party sees nothing.
+- **A precondition only TO-BE can produce.** When the scenario starts from a state AS-IS cannot hold (a record that carries a new field), the setup cell is changed (`~`), and its AS-IS side says that this state cannot exist there.
 - **Never write 「같음」 without evidence.** For request and response: a `git grep` result showing no API call code in the changed files. For logs: a result showing no log or event calls in the diff. If the same evidence appears in another cell, you may point to it (「요청과 같은 근거다」 "same evidence as request"). If you found none, do not invent it: 「같음. 근거 미확인」 ("same. evidence unverified").
 - **Request logging in one middleware** (every request logged by the same layer): the log cell is 「같음」 with that layer's `file:line` as evidence. A log line whose wording changed outside any scenario goes in the Behavior table, not here.
 - **Logs: check all three branches.** Server logs, app error reports, analytics events (GA4 etc.). A branch the project does not have at all (no error reporting, no analytics) is one line 「해당 없음. <0건인 grep>」 in the first scenario's log panel; later scenarios point to it (「시나리오 1 의 로그와 같은 근거다」). Look in the diff for logger, `captureException`, and event function calls. For a new screen, also check whether a screen view event is sent automatically (router integration, etc.); if so, 「자동 수집으로 새 화면 이름이 쌓인다」 ("the new screen name accumulates via automatic collection") is the TO-BE value. If the event name stays and only the value changes (screen name from `/+not-found` to `/settings`), put `.kd mod` on one row and place each value in the AS-IS and TO-BE cells. Write unverified values as 「추정:」 text instead of a dot.
@@ -45,7 +48,7 @@ The skeleton name stays in the markup next to the cell name (`.sk`) so documents
 ## Rail chips
 
 - A changed cell carries short values in two chips (`.pill a`, `.pill b`), about ten characters (e.g. 「+ imageQuality」, 「정렬 3종」). The one-line rail must read as a summary.
-- An unchanged cell gets a single spanning chip (`.pill m`, 「같음」).
+- An unchanged cell gets a single spanning chip (`.pill m`, 「같음」). A cell that does not apply gets the same chip with 「해당 없음」.
 - The marker next to the cell name is `.kd add` (+ added), `.kd del` (− removed), `.kd mod` (~ changed).
 - At 420px the rail folds to three steps per row and the chips keep their text, so the text must fit about ten characters.
 
@@ -66,8 +69,4 @@ When the action is impossible in AS-IS, do not repeat 「없음」 ("none") in e
 
 ## Card to the right of the summary
 
-The card is 「사용자에게 달라지는 것」, a table of user actions before and after ([document.md](document.md), "Right summary card"). The old per-step change list is gone: its lines were developer terms on the first screen, and the scenario cards and rails already show which steps change. When you refer to a scenario anywhere in running text, write 「시나리오 2」, never 「s2」.
-
-## Old seven-cell documents
-
-A document where the change record was the seventh cell is the previous edition of the web and app mapping. Do not migrate them all at once; migrate a document the next time you edit it. The change record was never counted, so `3/7 바뀜` becomes `3/6 바뀜` and the numerator stays. Links to `#s<n>-p7` are received by the head block with the same id.
+The card is 「사용자에게 달라지는 것」, a table of user actions before and after ([document.md](document.md), "Right summary card"). It does not list steps: the scenario cards and rails already show which steps change. When you refer to a scenario anywhere in running text, write 「시나리오 2」, never 「s2」.

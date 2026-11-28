@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the AS-IS and TO-BE entity diagrams of the Data layer as inline SVG and prints an HTML fragment.
 
-    python3 -I erd.py spec.json [--lang ko|en] > erd.html     # paste the output under the Data section's .lead
+    python3 -I erd.py spec.json [--lang ko|en] > erd.html     # next to body.html; the Data section's include line pulls it in
 
 spec.json:
 {
@@ -341,4 +341,7 @@ def main(argv):
 
 
 if __name__ == '__main__':
+    if {'-h', '--help'} & set(sys.argv[1:]):
+        print(__doc__.strip())
+        raise SystemExit(0)
     main(sys.argv)

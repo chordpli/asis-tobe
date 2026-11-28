@@ -110,5 +110,11 @@ try {
   }
   console.log(JSON.stringify({ pairs: pairs.length, foldedHeight, outside, overflowX, consoleErrors, slices, out: resolve(outDir) }));
 } finally {
-  await browser.close();
+  // The results are printed by now. close() waits for Chrome to quit and has no timeout of its own, so a Chrome that does not quit
+  // would keep this gate from ever finishing. Give it 10s, then kill Chrome
+  let timer;
+  const quit = new Promise((r) => { timer = setTimeout(r, 10000); });
+  await Promise.race([browser.close().catch(() => {}), quit]);
+  clearTimeout(timer);
+  browser.process()?.kill('SIGKILL');
 }

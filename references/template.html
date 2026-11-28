@@ -41,7 +41,8 @@
     <!-- PRs and shas are written only once: in the rollout order table, or in the 배포 line when shipping is one step -->
   </div>
   <ul class="layers">
-    <!-- Changed layers are on, unchanged layers are off -->
+    <!-- Changed layers are on, unchanged layers are off. A layer is changed when what it compares came out different, not when its files were edited:
+         screen code that changed only on a branch no data reaches leaves 화면 off (SKILL.md step 3) -->
     <li class="off">데이터</li><li class="on">API 스펙</li><li class="on">동작</li><li class="on">화면</li><li class="on">사용자 영향</li>
   </ul>
 

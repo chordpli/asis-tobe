@@ -32,7 +32,9 @@ What it finds:
 - chain-focal: the whole path has not one or two .focal nodes
 - chain-label: with two or more branches, a branch is not preceded by its p.src 「갈래 n: …」 / "Branch n: …" label
 - chain-ev: a node with a change marker has no .ev evidence row and no 추정: / Assumed: in its claim
-- layer-pill: a layer pill has neither on nor off, a pill named like a section is off, or an off layer is not listed under 변경 없는 레이어 / Unchanged layers
+- layer-pill: a layer pill has neither on nor off, a pill named like a section is off, or an off layer is not listed under 변경 없는 레이어 / Unchanged layers.
+  Also: a section whose lead starts with 변경 없음 / No change (it belongs under 변경 없는 레이어, pill off), and a 화면 / Screen pill that disagrees with the
+  scenarios (off while a scenario's 화면 cell changed, or on with no changed 화면 cell and no section)
 - lead: an h2 is not directly followed by p.lead (변경 없는 레이어 and 의도 밖 변경 excepted)
 - unfolded: an open table.ft in a layer section has more than four rows. Fold it in <details> (the compatibility table with a breaking badge and the base tables excepted)
 - dup-id: the same id is used twice
@@ -66,6 +68,8 @@ LANG = {
         'not_rerun': r'^다시 돌리지 않음$',
         'branch': r'^갈래 \d+',
         'unchanged': '변경 없는 레이어',
+        'nochange': r'^(현재 데이터로는 )?변경 없음',
+        'screen': '화면',
         'unintended': '의도 밖 변경',
         'chip_max': 14,
     },
@@ -88,6 +92,8 @@ LANG = {
         'not_rerun': r'(?i)^not re-?run$',
         'branch': r'^Branch \d+',
         'unchanged': 'Unchanged layers',
+        'nochange': r'(?i)^no change(?!d)',
+        'screen': 'Screen',
         'unintended': 'Unintended changes',
         'chip_max': 18,
     },
@@ -624,6 +630,18 @@ def lint(src):
             hit('layer-pill', li, f'pill 「{name}」 is off but has a section')
         elif 'off' in state and not any(re.match(rf'{re.escape(name)}\s*(:|$)', t) for t in ulines):
             hit('layer-pill', li, f'off layer 「{name}」 is not listed under {L["unchanged"]}')
+        elif 'on' in state and name in h2names:
+            lead = sibling(h2names[name], 1)
+            if lead is not None and 'lead' in lead.cls and re.match(L['nochange'], text(lead)):
+                hit('layer-pill', li, f'section 「{name}」 says it did not change; make it one line under {L["unchanged"]} and set the pill off')
+        if name == L['screen'] and scns and len(state) == 1:
+            # The 화면 cell is step 4 of every scenario
+            moved = [s.attrs.get('id', '') for s in scns
+                     if any(a.attrs.get('data-step') == '4' and 'diff' in a.cls for a in q(s, 'a', 'step'))]
+            if 'off' in state and moved:
+                hit('layer-pill', li, f'pill 「{name}」 is off but the {name} cell changed in {", ".join(moved)}')
+            elif 'on' in state and not moved and name not in h2names:
+                hit('layer-pill', li, f'pill 「{name}」 is on but no scenario changes its {name} cell and there is no section; an unchanged layer is off')
     for h in h2s:
         if text(h) in (L['unchanged'], L['unintended']):
             continue

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: required-field
+description: "A request field becomes required; a page opened before the deploy breaks until it is reloaded."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

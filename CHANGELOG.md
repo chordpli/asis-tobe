@@ -1,0 +1,45 @@
+# Changelog
+
+## Unreleased
+
+### What the skill checks
+
+- **A request that is accepted and still destroys data.** An old page that sends a whole record back can clear a field it has never heard of and get 200. The compatibility table now treats that as a breakage, like a rejected request.
+- **Old server code during the deploy.** When instances are replaced one at a time, old code keeps running on the migrated data. The table has a row for it (「배포 중 구버전 서버」), and the adapter note has a sixth question: how the service is deployed.
+- **The choice behind a breakage** is listed in 「정해야 할 것」 when the code shows what would have kept the old consumer working. It is a question; the skill still does not change code.
+- **Scope line.** One line under the summary says how many claims were re-run and how many items the page marks as assumed, not verified, or not available.
+- **Step 10.** `scripts/evidence_check.py` checks that every `file:line` and commit on the page exists. Where a subagent is available, the claims are re-run by one that never saw the draft.
+
+### The document
+
+- The badge's weight follows how bad it is. Before, the worst case (breaking change) was the palest of the four.
+- Boxes on captures are drawn as a dark stroke with a white halo, so they read on light captures as well as dark ones.
+- The rollout order is a card of its own across the summary. The decision card (badge, conclusion, warning, rollback) and 「사용자에게 달라지는 것」 sit side by side above it.
+- The section bar sits under the question cards and has one link per scenario.
+- In a wide stage, a change boxed on both captures is also shown cut out of each, side by side, in its callout.
+- Words in badges, chips, and labels use the text face. The monospace face is kept for identifiers, paths, and numbers.
+- 「되돌리기 가능」 is drawn as a plain line, not as a warning. Tap targets are at least 44px on a phone. English text blocks are capped at about 85 characters a line.
+
+### How a document is made
+
+- `references/template.html` now holds only the body to fill. Styles and scripts moved to `references/shell.html`, and `scripts/build.py` puts the two together: it pulls in script output named by include lines, removes the instruction comments, and puts the captures inside the HTML. It replaces `scripts/inline_images.py`.
+- `scripts/structure_lint.py` is a new gate: scenario shape, changed-step counts, the badge against the compatibility table, box numbers against callouts, placeholders left in, scope-line counts.
+- `SKILL.md` is shorter. Per-layer rules moved to `references/layers.md`, read for the layers that changed. Per-consumer compatibility rules moved to the new `references/compatibility.md`. Rules that were stated in two or three files are stated once.
+- `evals/` holds five regression cases for the verdicts (the badge and the rows behind it), run with `claude plugin eval`.
+- The procedure starts with a work folder: the body is copied there first and filled step by step, and every gate runs on the built document. Every script prints its header with `--help`.
+- A breakage that shows no error (a field cleared by an accepted request) has a capture rule of its own: the loss is shown on a page that displays the field, before and after the old page's request.
+
+### Fixed
+
+- `scripts/render_check.mjs` could stay alive after printing its result if Chrome did not quit. Closing the browser is now bounded.
+- Example documents: the line counts of the two files under 「먼저 볼 곳」 were added plus removed lines. They are added lines now, as the rule says.
+
+### Moving from 1.0.0
+
+- A document made by 1.0.0 takes the current styles and scripts when it is built again from itself: `python3 -I scripts/build.py old.html --out new.html`. The content is not touched, so it keeps the old summary layout and has no scope line.
+- If your own notes or scripts call `scripts/inline_images.py`, call `scripts/build.py` instead.
+- Notes about documents older than 1.0.0 (a scenario with a seventh cell for the change record) were removed from the instructions. In such a document the seventh cell is what is now the scenario's head block, and its id `s<n>-p7` still exists.
+
+## 1.0.0 (2026-11-16)
+
+First public release.

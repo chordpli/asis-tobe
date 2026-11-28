@@ -1,6 +1,6 @@
 # Project adapters (프로젝트 어댑터)
 
-Read this before capturing screens (step 4), looking up the released version (step 4), deciding the badge (step 6), and attaching PR images (step 9).
+Read this before capturing screens (step 4), looking up the released version (step 4), deciding the badge and finding how the service is deployed (step 6), and attaching PR images (step 9).
 
 The skill carries no project's commands. Each project's commands come from an adapter note the project keeps, or you find them in the repo.
 
@@ -12,13 +12,14 @@ A project that uses this skill often keeps a note with its own commands. Look fo
 2. `.claude/asis-tobe.md` in the folder that holds the repos (a multi-repo workspace)
 3. `~/.claude/asis-tobe-adapters/*.md` whose first line `repos:` names this repo
 
-The note answers, per repo, the five questions below. Where it is silent or missing, find the answer in the repo (next section). In the report, list the commands you had to find yourself so the user can save them in a note.
+The note answers, per repo, the six questions below. Where it is silent or missing, find the answer in the repo (next section). In the report, list the commands you had to find yourself so the user can save them in a note.
 
 | Question | Used in |
 |---|---|
 | How is a screen captured (command, scenario ids; mock responses or a real server)? | step 4, step 7 |
 | Where are the API spec, response types, and fixtures? Which paths are generated code? | step 3, step 4 |
 | How is the released version found (build list command, deploy workflow, or by hand)? | step 4, step 6 |
+| How is the service deployed (one instance restarted, rolling, blue-green; how many instances)? | step 6 |
 | Where is `puppeteer-core` installed (`NODE_PATH` for `render_check.mjs`)? | step 7 |
 | Where do PR images go (branch or upload), and where is the document saved? | step 9, Output |
 
@@ -31,6 +32,7 @@ repos: <repo-a>, <repo-b>
 - Screen: <command>
 - API spec: <paths>; generated: <paths>
 - Released version: <command or "main deploys on merge" or "deployed by hand: <how to find the time>">
+- Deploy: <"one instance, restarted" or "rolling, <n> instances" or "blue-green">
 - NODE_PATH: <path>
 - PR images: <branch or "none">
 - Save location: <path pattern>
@@ -40,6 +42,7 @@ repos: <repo-a>, <repo-b>
 
 - **Screen.** Look for a screenshot or visual-test script in `package.json` scripts, a Storybook, Playwright or Maestro scenarios, or an existing screenshot skill in the project. Prefer one that runs on mock responses; if the project has none, run the real server ([screens.md](screens.md), "No mock capture tool"). Failed scenarios often leave no image, so capture an AS-IS that has no entry point with a scenario that stops at the preceding state. For the base commit use a separate worktree (`git worktree add <path> <sha>`), then install dependencies there. No way to capture: 「실물 없음: <이유>」.
 - **API spec.** OpenAPI or GraphQL schema files, response DTOs, and test fixtures. Generated clients (a `codegen` or `generated` folder, a header saying "do not edit") are not call sites.
+- **Deploy method.** The deploy workflow, a container or process manifest (replica count, update strategy in a compose or Kubernetes file, a Procfile), or the deploy section of the README. One instance that restarts has no old code running beside the new one; a rolling deploy or several instances does (SKILL.md step 6). Nothing found: 「확인하지 못함」, and say what you looked at.
 - **`NODE_PATH`.** Any `node_modules` that contains `puppeteer-core` (`find . ~/.npm/_npx -path '*/node_modules/puppeteer-core' -maxdepth 6`). The script also needs Google Chrome installed.
 - **PR images.** Ask the project's convention; if none, do not push images anywhere without the user's confirmation.
 

@@ -4,6 +4,8 @@ Scenario cells are defined by questions, not by artifact names. Six questions ar
 
 Skeleton names and cell names below are the Korean labels that appear in the output document; English glosses are in parentheses.
 
+Status: only the web and app development column has been validated with a real document. The other eight are proposals. When you use one, say so in the report and fill in where its real artifacts come from (last section).
+
 ## Skeleton
 
 | Skeleton | Question | Industry term | Source |

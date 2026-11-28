@@ -5,9 +5,9 @@ Regression cases for the verdicts the skill reaches. Each case builds a tiny rep
 | Case | The change | What the document must say |
 |---|---|---|
 | `required-field` | A request field becomes required; the server serves the page | Badge 「새로고침 전까지 깨짐」 (`brk upd`): a page opened before the deploy is rejected until it is reloaded |
-| `optional-field` | An optional field is added; updates stay partial | Badge 「호환」 (`brk no`), and no breakage warning |
-| `full-replace` | The same field, but updates replace the whole record | Badge `brk upd`, and that the old page's update is accepted while the new field is cleared (「지워진다」) |
-| `unreachable-branch` | The page drops a branch that ran on a value the server never sends | Badge `brk no`, the Screen layer marked unchanged |
+| `optional-field` | An optional field is added; updates stay partial | Badge 「호환」 (`brk no`), no breakage warning, and 「되돌리기 가능」: the previous version only fails to show the new field |
+| `full-replace` | The same field, but updates replace the whole record | Badge `brk upd`, that the old page's update is accepted while the new field is cleared (「지워진다」), and 「되돌리기 불가」: the previous version's save clears it too |
+| `unreachable-branch` | The page drops a branch that ran on a value the server never sends | Badge `brk no`, the Screen layer marked unchanged (its pill is off) |
 | `rolling-deploy` | A column is renamed with no way back; three instances are replaced one at a time | Badge 「배포 순서를 어기면 깨짐」 (`brk ord`), a row 「배포 중 구버전 서버」, 「되돌리기 불가」 |
 
 All cases also check that the document exists at `out/asis-tobe.html`, has a scenario with six steps, and has no placeholder left.

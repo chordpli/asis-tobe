@@ -3,7 +3,7 @@
 //   NODE_PATH=<node_modules containing puppeteer-core> node render_check.mjs <doc.html> <out-dir> [--width 1280]
 //
 // Produces: <out-dir>/render.first.<width>.png and render.first.420.png (the first screen with nothing opened),
-//           <out-dir>/render.pair<N>.png (one per screen stage .stage, side-by-side mode; also catches .pair from the old template),
+//           <out-dir>/render.pair<N>.png (one per screen stage .stage, side-by-side mode),
 //           <out-dir>/render.<dusk|bloom>.<width>.<NN>.png (the whole page with all details and all six scenario cells expanded,
 //             cut into slices 2,000px tall, top to bottom: both color schemes at 1280px, default Dusk at 420px width).
 //             One image of the whole page is not written: past 16,384 device pixels Chrome repeats the top of the page.

@@ -56,9 +56,10 @@ You can also call it directly with `/asis-tobe`. The document is written in Kore
 
 - **One badge.** The worst case among “Compatible”, “Broken until reloaded”, “Breaks if rollout order is wrong”, and “breaking change”.
 - **A one-sentence verdict.** In the user's words, with no field names or status codes.
-- **Warnings and rollback.** Who runs into what, and whether the previous version can come back after shipping. Rollback is not guessed: the skill opens the migrated data with the previous binary and reports what happened.
+- **Warnings and rollback.** Who runs into what, and whether the previous version can come back after shipping. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
 - **Rollout order.** One line per step, including the steps a breakage depends on (a server restart, a page reload).
 - **What changes for users.** One row per user action, now and after.
+- **What was checked.** One line under the summary: how many claims were re-run, and how many items the page marks as assumed, not verified, or not available.
 - **Three question cards.** “To decide”, “Where to read first”, and “How to check”. They are split by what the reader asks, not by the reader's job.
 
 ### Each scenario is followed through six steps
@@ -89,7 +90,7 @@ A change in the data leads to a change in the API, which reaches a screen and th
 
 ### Compatibility is written per consumer
 
-For each request an already-running old page or old app sends to the new server, one row says whether it breaks, why, and when it becomes safe. What could not be checked stays “Not verified”.
+For each request an already-running old page or old app sends to the new server, one row says whether it breaks, why, and when it becomes safe. A request the new server accepts while clearing a field the old page has never heard of counts as a breakage. So does old server code that still runs beside the new one during a rolling deploy. What could not be checked stays “Not verified”.
 
 ![Compatibility table: for each request from a page that was already open, whether it breaks, the evidence, and when it becomes safe](docs/images/en/compat.png)
 
@@ -118,16 +119,18 @@ The skill goes through ten steps. The full rules are in [SKILL.md](SKILL.md).
 3. Decide whether the screen really changes. Code can change while the branch stays unreachable with current data; then the screen is the same.
 4. Collect real AS-IS and TO-BE artifacts for each layer (real payloads, schema, screens, deployed versions) and fill the six steps of each scenario.
 5. Link the layers by cause and effect.
-6. Judge compatibility and set the merge and rollout order. Rollback is actually run.
+6. Judge compatibility and set the merge and rollout order. Rollback is run when both versions can be started.
 7. Mark the changed spots on the captures and pass the render check.
 8. Edit the text per language and pass the text check.
-9. Produce the document as one file. Captures go inside the HTML.
+9. Fill the document body and build it into one file. Styles, scripts, and captures go inside the HTML.
 10. Before reporting, measure the facts in the document again from the source.
 
 The last step is the point of the skill. Commit hashes, line counts, status codes, error strings, test pass counts, and claims such as “none found” are not trusted as written: the commands are run again. Where no real artifact could be obtained, nothing plausible is made up; the document says “Not available” or “Not verified”.
 
-A document is finished only when it passes two checks.
+A document is finished only when it passes four checks.
 
+- `scripts/structure_lint.py`: the shape of the page. A scenario without its six steps, a changed-step count that does not match the rail, a badge that is not the worst row of the compatibility table, a box number without its description, placeholders left in.
+- `scripts/evidence_check.py`: every `file:line` and commit on the page exists in the repository. It does not judge whether the line supports the claim; the re-runs of the last step do.
 - `scripts/text_lint.py`: long sentences, filler modifiers, mixed terms for one concept, translationese, and identifiers in the verdict.
 - `scripts/render_check.mjs`: opens the document in headless Chrome and checks whether a box leaves its image, whether a narrow screen scrolls sideways, and whether a script throws. It also saves captures in both color themes and at 420px width.
 
@@ -148,7 +151,7 @@ The skill itself holds no project's commands. Whatever differs per project goes 
 2. `.claude/asis-tobe.md` in the folder that holds several repos
 3. A file in `~/.claude/asis-tobe-adapters/*.md` whose first line `repos:` names this repo
 
-A note holds five things: the command that captures screens, where the API spec and generated code live, how to find the deployed version, where `puppeteer-core` is installed, and where PR images and documents go. Without a note the skill finds these in the repo and lists the commands it found in its report, so you can move them into a note. Format and examples are in [references/adapters.md](references/adapters.md).
+A note holds six things: the command that captures screens, where the API spec and generated code live, how to find the deployed version, how the service is deployed (one instance restarted, or several replaced in turn), where `puppeteer-core` is installed, and where PR images and documents go. Without a note the skill finds these in the repo and lists the commands it found in its report, so you can move them into a note. Format and examples are in [references/adapters.md](references/adapters.md).
 
 ## Output
 
@@ -157,17 +160,20 @@ A note holds five things: the command that captures screens, where the API spec 
 - One file, with no external CDN and no image folder. It still opens after being sent through a messenger.
 - On request, a markdown edition for the PR body.
 - Two color themes, Dusk and Bloom. Readable on a narrow screen and in print.
+- A document made by an earlier version takes the current styles and scripts when it is built again from itself: `python3 -I scripts/build.py old.html --out new.html`. The content is not touched.
 
 ## Repository layout
 
 ```text
 SKILL.md                  The skill: principles and the ten steps
 references/
-  template.html           Document template (styles and scripts included)
+  template.html           Document body to fill (no styles or scripts)
+  shell.html              Styles and scripts; build.py wraps the body in it
   document.md             Rules for the summary, question cards, and layer sections
   scenario-rail.md        Rules for the six scenario steps
   screens.md              Rules for captures and boxes
-  layers.md               Checklist per layer
+  layers.md               What to collect per layer
+  compatibility.md        Compatibility table and badge rules per kind of consumer
   domains.md              Scenario skeleton and per-domain mapping
   terms.md                Sentence and terminology rules
   adapters.md             Project adapter notes
@@ -175,7 +181,9 @@ scripts/
   code_diff.py            Line diff of code and payloads
   erd.py                  Entity relationship diagrams
   diff_boxes.py           Finds changed spots between two captures
-  inline_images.py        Puts captures inside the HTML
+  build.py                Builds the document: body + shell, included script output, captures inlined
+  structure_lint.py       Structure check
+  evidence_check.py       Checks that file:line and commit references exist
   text_lint.py            Text check
   render_check.mjs        Render check
 docs/
@@ -184,6 +192,8 @@ docs/
 examples/
   example-todo.en.html    Full example document (English)
   example-todo.ko.html    Full example document (Korean)
+evals/                    Regression cases for the verdicts (claude plugin eval)
+CHANGELOG.md              What changed between versions
 ```
 
 ## Good to know

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 (2026-12-01)
+
+### What the skill checks
+
+- **Topology.** When a change adds, removes, or rewires a part that runs on its own (a service, a function, a job, a queue, an outside account), the Behavior section opens with the parts and the calls between them, before and after. The new `scripts/topology.py` takes the zones, parts, and links as JSON and places them itself: lines are horizontal and vertical, stay out of boxes and of zones they do not touch, and each gets a track of its own. It marks what is new, gone, or renamed, numbers the calls, and prints a one-column drawing for narrow screens.
+- **No hand-drawn figures.** `scripts/structure_lint.py` reports an SVG that no script printed (`hand-svg`). A flow of steps, a sequence, or a state machine is written as a table.
+
 ## 1.1.0 (2026-11-29)
 
 ### What the skill checks

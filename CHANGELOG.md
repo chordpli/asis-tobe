@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 (2026-12-01)
+
+### Fixed
+
+- Inside a scenario panel, a block that followed another could touch it: the 「실물 없음」 line under a side-by-side comparison, a comparison under an evidence line, a log list or a diff under a note. They now keep 10px. The 「실물 없음」 line in a panel is as wide as the comparison above it.
+
 ## 1.1.1 (2026-12-01)
 
 ### What the skill checks

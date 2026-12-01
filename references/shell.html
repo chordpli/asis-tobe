@@ -263,6 +263,43 @@
   .erd .rel.add { stroke: var(--b-edge); stroke-width: 1.8; }
   .erd .rel.del { stroke: var(--a-edge); stroke-dasharray: 5 4; }
   .erd-key { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  /* Topology (which running parts call which): inline SVG printed by scripts/topology.py. It reuses the pair, the wrap and the
+     wide/narrow switch of the entity diagram. Dashed is AS-IS only, as everywhere else on the page */
+  svg.topo { display: block; margin: 0 auto; max-width: 100%; height: auto; font: 13px system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  .topo .zone { fill: color-mix(in srgb, var(--surface) 55%, transparent); stroke: var(--line-2); stroke-width: 1; }
+  .topo .zone.add { stroke: var(--b-edge); stroke-width: 1.5; }
+  .topo .zone.del { stroke: var(--a-edge); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .topo .zl { font-size: 11.5px; font-weight: 700; fill: var(--muted); }
+  .topo .zl .zt { font-weight: 400; }
+  .topo .zl.over { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .topo .box { fill: var(--surface); stroke: var(--fg); stroke-width: 1.2; }
+  .topo .nm { font-weight: 600; fill: var(--fg); }
+  .topo .sb { font-size: 11.5px; fill: var(--muted); }
+  .topo .nd.add .box { stroke: var(--b-edge); stroke-width: 2.2; }
+  .topo .nd.del .box { stroke: var(--a-edge); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .topo .nd.del .nm, .topo .nd.del .sb { fill: var(--a-ink); }
+  .topo .mk { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; }
+  .topo .ms { font: 700 12px var(--mono); fill: var(--fg); }
+  .topo .nd.add .mk { fill: var(--b-edge); stroke: var(--b-edge); } .topo .nd.add .ms { fill: var(--on-b); }
+  .topo .nd.del .mk { fill: var(--a-bg); stroke: var(--a-edge); stroke-dasharray: 3 2; } .topo .nd.del .ms { fill: var(--a-ink); }
+  .topo .ln { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+  .topo .ln.thin { stroke: var(--muted); stroke-width: 1; }
+  .topo .ln.add { stroke: var(--b-edge); stroke-width: 2; } .topo .ln.add.thin { stroke-width: 1.2; }
+  .topo .ln.del { stroke: var(--a-edge); stroke-dasharray: 5 4; }
+  .topo .ah { fill: var(--fg); } .topo .ah.thin { fill: var(--muted); }
+  .topo .ah.add { fill: var(--b-edge); } .topo .ah.del { fill: var(--a-edge); }
+  .topo .bd { fill: var(--fg); stroke: var(--surface); stroke-width: 2; }
+  .topo .bd.add { fill: var(--b-edge); }
+  .topo .bd.del { fill: var(--a-bg); stroke: var(--a-edge); stroke-width: 1.5; stroke-dasharray: 3 2; }
+  .topo .bt { font: 700 11px var(--sans); fill: var(--surface); font-variant-numeric: tabular-nums; }
+  .topo .bt.add { fill: var(--on-b); } .topo .bt.del { fill: var(--a-ink); }
+  .topo .bt.two { font-size: 9.5px; letter-spacing: -.4px; }
+  .topo-steps { margin: 10px 0 0; padding-left: 26px; font-size: 13.5px; }
+  .topo-steps li { margin: 2px 0; }
+  .topo-steps li::marker { font-weight: 700; font-variant-numeric: tabular-nums; }
+  ul.topo-steps { margin-top: 4px; list-style: "– "; color: var(--muted); }
+  ul.topo-steps b { color: var(--fg); }
+  .topo-steps b { font-weight: 600; margin-right: 6px; }
   /* Long payload lines wrap instead of pushing the page sideways at 420px. Diff tables (.dl) keep their own white-space */
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   /* Code blocks in a side (full payload, model code): the side already has a background, so the code carries none.

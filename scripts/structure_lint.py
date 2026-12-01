@@ -37,6 +37,9 @@ What it finds:
   scenarios (off while a scenario's 화면 cell changed, or on with no changed 화면 cell and no section)
 - lead: an h2 is not directly followed by p.lead (변경 없는 레이어 and 의도 밖 변경 excepted)
 - unfolded: an open table.ft in a layer section has more than four rows. Fold it in <details> (the compatibility table with a breaking badge and the base tables excepted)
+- hand-svg: a figure that scripts/erd.py or scripts/topology.py did not print: an <svg> whose class is neither erd nor topo or that is
+  not inside the div.erd-wrap those scripts print, or an SVG file shown through img, object, embed, iframe, or source. Give the parts and links to topology.py, or write the
+  figure as a table; never place boxes and lines by hand. It reads the shape, so a hand-made SVG dressed as script output passes
 - dup-id: the same id is used twice
 - dead-link: href="#x" points at no id
 - lang: <html lang> is neither ko nor en
@@ -102,7 +105,7 @@ LANG = {
 KINDS = ['placeholder', 'comment', 'badge', 'badge-compat', 'yn-class', 'warn', 'ship-or-table', 'uc-rows', 'asks', 'scope',
          'rail', 'tally', 'pills', 'default', 'pick', 'panel-state', 'chip-long', 'same-evidence', 'scn-id',
          'marks', 'solo', 'img', 'pair-size', 'no-marks', 'chain-len', 'chain-focal', 'chain-label', 'chain-ev',
-         'layer-pill', 'lead', 'unfolded', 'dup-id', 'dead-link', 'lang']
+         'layer-pill', 'lead', 'unfolded', 'hand-svg', 'dup-id', 'dead-link', 'lang']
 RANK = {'yes': 3, 'ord': 2, 'upd': 1, 'no': 0}
 VOID_TAGS = {'br', 'img', 'input', 'meta', 'link', 'hr', 'col', 'source', 'wbr', 'area', 'base', 'embed', 'track', 'param'}
 RAW_TAGS = {'script', 'style'}
@@ -666,6 +669,16 @@ def lint(src):
         n = len(body_rows(t))
         if n > 4:
             hit('unfolded', t, f'open table with {n} rows; fold it in <details>')
+
+    # diagrams: only what a script printed
+    for svg in q(root, 'svg'):
+        if not {'erd', 'topo'} & set(svg.cls) or 'erd-wrap' not in svg.parent.cls:
+            hit('hand-svg', svg, 'an <svg> that no script printed; give the parts and links to topology.py (or erd.py), or write the figure as a table')
+    for n in walk(root):
+        if n.tag in ('img', 'object', 'embed', 'iframe', 'source'):
+            src = n.attrs.get('src') or n.attrs.get('data') or n.attrs.get('srcset') or ''
+            if src.startswith('data:image/svg') or src.split('?')[0].split('#')[0].strip().lower().endswith('.svg'):
+                hit('hand-svg', n, 'an SVG file shown as an image; a figure is drawn by topology.py or erd.py, or written as a table')
 
     # ids and links
     for i, ns in all_ids.items():

@@ -212,6 +212,8 @@
   .p-head .st.d { border-color: var(--fg); color: var(--surface); background: var(--fg); }
   .p-nav { display: none; gap: 6px; margin-top: 12px; justify-content: flex-end; }
   .js .scn:not(.all) .p-nav { display: flex; }
+  /* Inside a panel no two blocks touch: a comparison, a 같음 line, a log list or a diff that follows another block keeps its distance */
+  .panel > * + .split, .panel > * + .side, .panel > * + .logs, .panel > * + .dv { margin-top: 10px; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
   .side { position: relative; border-radius: 10px; padding: 10px 13px 12px; min-width: 0; font-size: 14.5px; background: var(--surface); border: 1px solid var(--line); }
   .side p { margin: 6px 0 0; }
@@ -496,6 +498,11 @@
   .stage.wide .cut { top: 30px; bottom: 0; left: calc(100% * var(--p, .5)); }
   /* When only one side has a real artifact: the missing side is one line in the top band, the existing side is a single capture */
   .missing { max-width: 880px; padding: 8px 12px; margin: 0 0 12px; border: 1.5px dashed var(--line-2); border-radius: 8px; color: var(--muted); font-size: 13px; background: var(--surface); }
+  /* After a comparison, a table or a line of text it keeps its distance; right under a stage bar the bar's own margin is enough.
+     Inside a scenario panel it is as wide as the comparison above it */
+  * + .missing { margin-top: 10px; }
+  .stage-bar + .missing { margin-top: 0; }
+  .panel > .missing { max-width: none; }
   .stage.solo .shots { grid-template-columns: 1fr; max-width: 280px; }
   .stage.solo.wide .shots { max-width: 860px; }
   .notes { min-width: 0; }

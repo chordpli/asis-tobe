@@ -82,10 +82,10 @@ If only the place that computes a value moves (e.g. the server's `ERROR` is now 
 
 - **Data**: an entity diagram of the changed entities (`scripts/erd.py`), the model code before and after (`scripts/code_diff.py`), and a field table.
 - **API spec**: the payload before and after (`scripts/code_diff.py`), a per-field table with the semantic change, and the call sites. Call sites include the released version: `git grep -n <field> <sha>` on the code already in users' hands ([references/adapters.md](references/adapters.md), "Finding the released version"). Its result decides the badge and the rollout order.
-- **Behavior**: `입력·상태 | AS-IS | TO-BE | 근거(테스트 이름)` (input/state | AS-IS | TO-BE | evidence (test name)).
+- **Behavior**: `입력·상태 | AS-IS | TO-BE | 근거(테스트 이름)` (input/state | AS-IS | TO-BE | evidence (test name)). When the change adds, removes, or rewires a part that runs on its own (a service, a function, a scheduled job, a queue, a database server, an outside account), also the topology of the parts involved, before and after (`scripts/topology.py`).
 - **Screen**: **read [references/screens.md](references/screens.md) ("Capture") before capturing.** Skip capturing only when the platform cannot be captured (e.g. native) or step 3 found the branch unreachable; then write 「실물 없음: <이유>」 plus test assertion strings. If unsure, capture. Decide the badge (step 6) before you take the two builds apart: a badge that is not 「호환」 needs its broken state captured too. Keep the builds and the seeded copies of the data until step 10 has re-measured what it needs; the servers themselves can be stopped and started again.
 
-Scripts print HTML. Save each output to a file next to your `body.html`; the template's include lines pull the files in when you build (step 9). Never paste script output into the body, and never write a diff or a diagram by hand.
+Scripts print HTML. Save each output to a file next to your `body.html`; the template's include lines pull the files in when you build (step 9). Never paste script output into the body, and never write a diff or a diagram by hand: you give `erd.py` and `topology.py` names and relations, never coordinates. A figure neither script draws (a flow of steps, a sequence, a state machine) is a table.
 
 ### 4b. Fill the scenario rail
 

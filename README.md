@@ -180,6 +180,7 @@ references/
 scripts/
   code_diff.py            Line diff of code and payloads
   erd.py                  Entity relationship diagrams
+  topology.py             Topology: running parts and the calls between them
   diff_boxes.py           Finds changed spots between two captures
   build.py                Builds the document: body + shell, included script output, captures inlined
   structure_lint.py       Structure check

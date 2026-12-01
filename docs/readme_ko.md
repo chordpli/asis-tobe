@@ -180,6 +180,7 @@ references/
 scripts/
   code_diff.py            코드와 payload 의 줄 단위 전후 비교
   erd.py                  엔티티 관계도
+  topology.py             구성도: 도는 구성 요소와 그 사이의 호출
   diff_boxes.py           캡처 두 장에서 바뀐 자리 찾기
   build.py                문서 조립: 본문과 껍데기, 스크립트 출력 끼워 넣기, 캡처 넣기
   structure_lint.py       구조 점검

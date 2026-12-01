@@ -4,7 +4,7 @@
      - Replace every {{…}}. Each one is an English instruction for what goes there.
      - Leave the comments alone. They are instructions, and build.py removes them from the document.
        When you copy a block (a second scenario, another stage), its comments need not come along.
-     - A comment of the form "include: NAME" pulls in the file NAME saved next to body.html (the output of code_diff.py or erd.py).
+     - A comment of the form "include: NAME" pulls in the file NAME saved next to body.html (the output of code_diff.py, erd.py, or topology.py).
        Keep the line and produce the file, or delete the line when that block does not apply.
      - Fixed labels outside {{…}} are Korean output text. Keep them in a Korean edition; in an English edition swap them for the
        en strings listed below and build with --lang en. -->
@@ -25,7 +25,8 @@
   화면 전후 Screens, before and after · 나란히 2-up · 스와이프 Swipe · 겹쳐 보기 Onion skin · 바뀐 곳 표시 Show changes · 바뀐 곳 What changed
   합쳐서 Unified · 나란히 Split
   Layers: 데이터 Data · API 스펙 API contract · 동작 Behavior · 화면 Screen · 사용자 영향 User impact
-  payload 전문 Full payload · 호환성 Compatibility · 변경 없는 레이어 Unchanged layers · 의도 밖 변경 Unintended changes
+  구성 전후 Topology, before and after · payload 전문 Full payload · 호환성 Compatibility · 변경 없는 레이어 Unchanged layers · 의도 밖 변경 Unintended changes
+  Topology: 연결별 근거 Evidence per link · 번호 No. · 무엇이 오가나 What goes over it · 인증 Authentication
   Table headers: 필드 Field · 변경 Change · 리소스 Resource · 시맨틱 변경 Semantic change · 입력과 상태 Input or state · 근거 Evidence
            호출처 Consumer · 구 스펙 사용 Uses old contract · breaking 조건 Breaks when · 안전해지는 시점 Safe after
            이슈 AC와 사용자 행동 Acceptance criterion (no issue: 사용자 행동 User action) · 맡은 PR Covered by
@@ -435,6 +436,20 @@
 
   <h2>동작</h2>
   <p class="lead">{{one-line conclusion of this section}}</p>
+  <!-- Only when the change adds, removes, or rewires a part that runs on its own (a service, a function, a job, a queue, a database server,
+       an outside account), not for a new table or file inside an existing part:
+       the output of scripts/topology.py (with --lang en in an English edition), then the evidence of its numbered links.
+       Otherwise delete from the h3 to the end of the <details>. A second diagram: run the script with --id topo2, save topology-2.html,
+       and add an include line for it.
+       Never draw this, or any other figure, as SVG by hand (references/layers.md, "Behavior") -->
+  <h3>구성 전후</h3>
+  <!-- include: topology.html -->
+  <details><summary>연결별 근거 ({{n}}행)</summary>
+  <table class="ft">
+    <thead><tr><th>번호</th><th>무엇이 오가나</th><th>인증</th><th>근거</th></tr></thead>
+    <tbody><tr><td>{{n}}</td><td>{{}}</td><td>{{}}</td><td><code>{{path:line}}</code></td></tr></tbody>
+  </table>
+  </details>
   <!-- Up to four rows stay open as a plain table; a longer table goes inside <details> as below -->
   <details><summary>입력별 전후 표 ({{n}}행)</summary>
   <table class="ft cmp">

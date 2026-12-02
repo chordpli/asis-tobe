@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3 (2026-12-02)
+
+### Fixed
+
+- A note written as a list (sources under a comparison, for example) drew its bullets outside the dashed box. The bullets now sit inside it, with a little space between items.
+
 ## 1.1.2 (2026-12-01)
 
 ### Fixed

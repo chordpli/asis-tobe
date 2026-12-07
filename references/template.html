@@ -31,6 +31,7 @@
            호출처 Consumer · 구 스펙 사용 Uses old contract · breaking 조건 Breaks when · 안전해지는 시점 Safe after
            이슈 AC와 사용자 행동 Acceptance criterion (no issue: 사용자 행동 User action) · 맡은 PR Covered by
   Badge: breaking change · 배포 순서를 어기면 깨짐 Breaks if rollout order is wrong · 새로고침 전까지 깨짐 Broken until reloaded · 호환 Compatible
+  Phase: 확장 단계 Expand step · 옮기기 단계 Migrate step · 축소 단계 Contract step · 한 번에 교체 Swap in one release · 켜기 turn on
 -->
 <main>
   <h1>{{title: one sentence on the change the user sees}}</h1>
@@ -59,6 +60,10 @@
            no   호환                     does not break in whatever order it ships -->
       <!-- Badge text: yes「breaking change」 ord「배포 순서를 어기면 깨짐」 upd「새로고침 전까지 깨짐」(or 재시작, 업데이트) no「호환」 -->
       <span class="brk {{yes|ord|upd|no}}">{{the badge text for the class you picked}}</span>
+      <!-- Change phase, right after the badge, only when the Data or API spec layer changed; delete it otherwise.
+           Rules: references/compatibility.md, "Change phase". One of, class and label:
+             expand 확장 단계 · migrate 옮기기 단계 · contract 축소 단계 · swap 한 번에 교체 -->
+      <span class="phase {{expand|migrate|contract|swap}}">{{the label for the class you picked}}</span>
       <!-- Conclusion within 100 characters for ko, 160 for en. In the user's words: no field names, status codes, or other identifiers -->
       <p class="verdict">{{one-sentence verdict: what changes, and what differs for whom}}</p>
       <!-- For every badge except no; delete the block if no. Label: 배포 순서 for badge yes or ord, 새로고침 전까지 (or 재시작, 업데이트) for badge upd.
@@ -69,7 +74,8 @@
       <div class="warn"><b>기존 데이터</b><span>{{what data is lost or hidden when this ships, and whether it can be carried over}}</span></div>
       <!-- Rollback, with the weight of a warning when it is not possible or not verified. Label is one of: 되돌리기 가능 / 되돌리기 불가 / 되돌리기 확인하지 못함.
            되돌리기 가능: class="warn back ok" (a plain line). The other two: class="warn back".
-           Body in plain words: what happens if we go back, and what the way back is (a backup taken before the deploy). The error text may follow in <code> -->
+           Body in plain words: what happens if we go back, and what the way back is (a backup taken before the deploy). The error text may follow in <code>.
+           A change behind a flag: with 되돌리기 가능 the body starts with turning the flag off; with 불가 it starts with why (references/compatibility.md, "Behind a flag") -->
       <div class="warn back"><b>{{되돌리기 가능 / 불가 / 확인하지 못함}}</b><span>{{what going back means, and the way back}}</span></div>
       <!-- One shipping unit and no order to keep: this one line replaces the rollout order card below; delete that whole card.
            Say what is done to ship, what runs when it ships (a migration), and whether anything is in production at all.
@@ -98,7 +104,9 @@
         <tbody><tr><td>1</td><td><a href="{{PR URL}}">#{{n}}</a> {{one word}}</td><td><code>{{head sha}}</code></td><td>{{one of, in Korean: 없음 / N 머지 / N 의 배포 / N 의 prod 배포 / N 의 재시작}}</td></tr></tbody>
         <!-- A row that is not a PR (a deploy, a codegen regeneration, an uncommitted working tree): no link, the action as text, and 「없음」 or 「커밋 전」 instead of a sha:
              <tr><td>2</td><td>웹 배포</td><td>없음</td><td>1 머지</td></tr>
-             <tr><td>1</td><td>작업 트리 커밋</td><td>커밋 전</td><td>없음</td></tr> -->
+             <tr><td>1</td><td>작업 트리 커밋</td><td>커밋 전</td><td>없음</td></tr>
+             Turning on a flag this change adds is a row of its own (references/compatibility.md, "Behind a flag"):
+             <tr><td>2</td><td><code>REQUIRE_LIST</code> 켜기</td><td>없음</td><td>1 의 배포</td></tr> -->
       </table>
       <p class="note">{{first sentence, only with PRs in two or more repos: 리포를 적지 않은 PR 은 <default repo> 다. Then operational notes the table cannot hold, such as stacked-PR merge cautions. Then whether a released version exists (「배포된 버전은 없다. <what you checked>」). Leave out a sentence that does not apply}}</p>
     </div>

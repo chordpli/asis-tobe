@@ -112,7 +112,7 @@ In HTML, use the template's `.chain` nodes: a layer tag (`<b>`), a one-sentence 
 
 ### 6. Compatibility and merge/rollout order
 
-**Read [references/compatibility.md](references/compatibility.md) before filling the compatibility table.** One row per call site already found: `호출처 | 깨질 수 있나(예/순서를 어기면/새로고침 전까지/아니오) | 구 스펙 사용(근거) | breaking 조건 | 안전해지는 시점` (call site | can it break (yes / if order is violated / until refreshed / no) | uses old spec (evidence) | breaking condition | when it becomes safe). Exhaustive risk hunting is a separate review, not this document.
+**Read [references/compatibility.md](references/compatibility.md) before filling the compatibility table.** When the Data or API spec layer changed, first name the change phase: expand, migrate, contract, or a swap that does expand and contract in one release ("Change phase"). Each has a usual verdict, so a badge that disagrees with it sends you back to the rows. A changed path that runs only under a flag is judged with the flag on, and turning it on is a rollout step of its own ("Behind a flag"). One row per call site already found: `호출처 | 깨질 수 있나(예/순서를 어기면/새로고침 전까지/아니오) | 구 스펙 사용(근거) | breaking 조건 | 안전해지는 시점` (call site | can it break (yes / if order is violated / until refreshed / no) | uses old spec (evidence) | breaking condition | when it becomes safe). Exhaustive risk hunting is a separate review, not this document.
 
 One summary badge, the worst row:
 

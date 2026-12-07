@@ -55,9 +55,10 @@ You can also call it directly with `/asis-tobe`. The document is written in Kore
 ### The first screen is enough to decide
 
 - **One badge.** The worst case among “Compatible”, “Broken until reloaded”, “Breaks if rollout order is wrong”, and “breaking change”.
+- **The change phase.** When data or the API contract changes, a tag next to the badge says which step of an expand-and-contract change this is: expand, migrate, contract, or a swap that does both in one release. Each has a usual verdict, so a badge that disagrees with it gets a second look.
 - **A one-sentence verdict.** In the user's words, with no field names or status codes.
 - **Warnings and rollback.** Who runs into what, and whether the previous version can come back after shipping. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
-- **Rollout order.** One line per step, including the steps a breakage depends on (a server restart, a page reload).
+- **Rollout order.** One line per step, including the steps a breakage depends on (a server restart, a page reload) and turning on each flag the change adds. A change behind a flag is judged with the flag on, and turning the flag off is named as the first way back.
 - **What changes for users.** One row per user action, now and after.
 - **What was checked.** One line under the summary: how many claims were re-run, and how many items the page marks as assumed, not verified, or not available.
 - **Three question cards.** “To decide”, “Where to read first”, and “How to check”. They are split by what the reader asks, not by the reader's job.

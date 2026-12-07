@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.4 (2026-12-07)
+
+### What the skill checks
+
+- **Change phase.** When the Data or API spec layer changes, the document names which step of a parallel change (expand and contract) this is: 「확장 단계」, 「옮기기 단계」, 「축소 단계」, or 「한 번에 교체」 when one release does both. It sits next to the badge. Each phase has a usual verdict, so a badge that disagrees with it sends the skill back to the rows. An expand or migrate names the step still to come under the rollout order; a swap with an old consumer asks in 「정해야 할 것」 whether to split it. A migration the deploy pipeline always runs before the new code no longer counts as an order to keep. `scripts/structure_lint.py` reports a missing or mislabelled phase (`phase`).
+- **Flags.** A changed path that runs only under a flag that is off or unknown in production (an environment variable, a config value, a flag service, a percentage rollout) is judged with the flag on: a switch postpones a breakage, it does not remove it. Turning the flag on is a row of the rollout order, and turning it off is the first way back in the rollback block, with what it does not undo. The adapter note has a seventh question: where flags are kept.
+- **Evals.** Two new cases: `expand-column` (a rename done as an expand step stays compatible during a rolling deploy) and `flag-gated` (a required field behind a flag). `rolling-deploy` also checks its phase, 「한 번에 교체」.
+
+### The document
+
+- The example documents carry the phase tag and the styles of 1.1.1 to 1.1.3, which they had not been rebuilt with.
+
 ## 1.1.3 (2026-12-02)
 
 ### Fixed

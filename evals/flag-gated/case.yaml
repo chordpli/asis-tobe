@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: flag-gated
+description: "A request field becomes required only behind a flag that ships off: shipping is safe, turning the flag on breaks pages opened before the deploy, and turning it off is the way back."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

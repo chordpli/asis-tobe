@@ -7,6 +7,9 @@ What it finds:
 - placeholder: a {{ or }} is left in the text or an attribute. Fill it or delete the element. Not counted: line diffs (.dv) and <pre>, which hold real code; inline <code> still counts
 - comment: an HTML comment is left. build.py removes the template's comments, so this document was not built by it or was edited afterwards. Build it again from body.html
 - badge: not exactly one .brk, or it does not carry exactly one of yes, ord, upd, no. Keep one badge with one class
+- phase: the Data or API spec layer is on and the decision card does not have exactly one span.phase right after the badge, its class is not
+  one of expand, migrate, contract, swap, or its text is not that class's label (확장 단계, 옮기기 단계, 축소 단계, 한 번에 교체 / Expand step,
+  Migrate step, Contract step, Swap in one release). Also: a .phase while both layers are off. Rules: references/compatibility.md, "Change phase"
 - badge-compat: the badge is not the worst value in the compatibility table's 2nd column (yes > ord > upd > no), the table is missing while the badge is not no, or a row has no known .yn value. Change the badge or the row
 - yn-class: a breaking value (예, 순서를 어기면, … 전까지) lacks class "yn yes", or another value lacks "yn no". Fix the class
 - warn: the decision card has no breakage .warn while the badge is not no (or has one while it is no), or the rollback block (.warn.back) is missing, doubled, mislabelled, or its "ok" class does not match 되돌리기 가능 / Rollback possible
@@ -75,6 +78,8 @@ LANG = {
         'screen': '화면',
         'unintended': '의도 밖 변경',
         'chip_max': 14,
+        'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '한 번에 교체'},
+        'phase_layers': ('데이터', 'API 스펙'),
     },
     'en': {
         'consumer': 'Consumer',
@@ -99,10 +104,12 @@ LANG = {
         'screen': 'Screen',
         'unintended': 'Unintended changes',
         'chip_max': 18,
+        'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Swap in one release'},
+        'phase_layers': ('Data', 'API contract'),
     },
 }
 
-KINDS = ['placeholder', 'comment', 'badge', 'badge-compat', 'yn-class', 'warn', 'ship-or-table', 'uc-rows', 'asks', 'scope',
+KINDS = ['placeholder', 'comment', 'badge', 'phase', 'badge-compat', 'yn-class', 'warn', 'ship-or-table', 'uc-rows', 'asks', 'scope',
          'rail', 'tally', 'pills', 'default', 'pick', 'panel-state', 'chip-long', 'same-evidence', 'scn-id',
          'marks', 'solo', 'img', 'pair-size', 'no-marks', 'chain-len', 'chain-focal', 'chain-label', 'chain-ev',
          'layer-pill', 'lead', 'unfolded', 'hand-svg', 'dup-id', 'dead-link', 'lang']
@@ -328,6 +335,27 @@ def lint(src):
             hit('badge', brks[0], f'.brk classes {sorted(brks[0].cls)} need exactly one of yes, ord, upd, no')
         else:
             badge = kinds.pop()
+
+    # phase: the expand / migrate / contract step, named when Data or API spec changed
+    phases = q(main, None, 'phase')
+    pills = [li for li in q(main, 'li') if li.parent is not None and 'layers' in li.parent.cls]
+    if pills and not any(text(li) in L['phase_layers'] for li in pills):
+        hit('phase', 'header', f'no layer pill is named {" or ".join(L["phase_layers"])}; keep the template\'s pill names')
+    shape_on = [li for li in pills if text(li) in L['phase_layers'] and 'on' in li.cls]
+    if shape_on and len(phases) != 1:
+        hit('phase', 'summary', f'{text(shape_on[0])} changed, so the decision card needs exactly one span.phase; found {len(phases)}')
+    if not shape_on and phases:
+        hit('phase', phases[0], 'neither the Data nor the API spec layer changed; delete the .phase')
+    for ph in phases:
+        kinds = ph.cls & set(L['phase'])
+        if len(kinds) != 1:
+            hit('phase', ph, f'.phase classes {sorted(ph.cls)} need exactly one of {", ".join(L["phase"])}')
+        elif text(ph) != L['phase'][next(iter(kinds))]:
+            hit('phase', ph, f'.phase.{next(iter(kinds))} reads 「{text(ph)}」, write 「{L["phase"][next(iter(kinds))]}」')
+        if brks and sibling(brks[0], 1) is not ph:
+            hit('phase', ph, '.phase must be a span right after the badge')
+        elif ph.tag != 'span':
+            hit('phase', ph, '.phase must be a span right after the badge')
 
     # badge-compat, yn-class
     compats = [t for t in q(main, 'table') if L['consumer'] in header_cells(t)]

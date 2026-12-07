@@ -100,6 +100,10 @@
   /* upd: nothing to order; the old consumer is broken only until it is refreshed (a tab reloaded, a client restarted) */
   .brk.upd { background: var(--muted); border-color: var(--muted); } .brk.upd::before { content: "↻ "; }
   .brk.no { color: var(--b-ink); background: var(--b-bg); border-color: var(--b-edge); } .brk.no::before { content: "✓ "; }
+  /* Change phase (expand, migrate, contract, or both at once), next to the badge. Outlined, never filled: the badge carries the verdict,
+     the phase says which step of a parallel change this is. swap, the one that skips the safe middle, gets the solid line; the others dashed */
+  .phase { display: inline-block; font: 600 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px 6px; color: var(--fg); border: 1.5px dashed var(--line-2); vertical-align: top; }
+  .phase.swap { border-style: solid; border-color: var(--fg); }
 
   /* Summary: left is the decision (badge, conclusion, warning, rollback), right is what changes for the user.
      The rollout order, when it has two or more steps, is a third card across both (.order) */

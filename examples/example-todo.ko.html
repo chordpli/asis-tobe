@@ -100,6 +100,10 @@
   /* upd: nothing to order; the old consumer is broken only until it is refreshed (a tab reloaded, a client restarted) */
   .brk.upd { background: var(--muted); border-color: var(--muted); } .brk.upd::before { content: "↻ "; }
   .brk.no { color: var(--b-ink); background: var(--b-bg); border-color: var(--b-edge); } .brk.no::before { content: "✓ "; }
+  /* Change phase (expand, migrate, contract, or both at once), next to the badge. Outlined, never filled: the badge carries the verdict,
+     the phase says which step of a parallel change this is. swap, the one that skips the safe middle, gets the solid line; the others dashed */
+  .phase { display: inline-block; font: 600 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px 6px; color: var(--fg); border: 1.5px dashed var(--line-2); vertical-align: top; }
+  .phase.swap { border-style: solid; border-color: var(--fg); }
 
   /* Summary: left is the decision (badge, conclusion, warning, rollback), right is what changes for the user.
      The rollout order, when it has two or more steps, is a third card across both (.order) */
@@ -116,6 +120,9 @@
   /* Restore the top margin so .card p does not remove it from .note. A memo right after a table (.tw) does not stick to the table border */
   .card .note, .card .tw + p { margin-top: 10px; }
   .card ul, .card ol { margin: 0; padding-left: 20px; font-size: 14px; }
+  /* A memo written as a list keeps its markers inside the dashed box */
+  ul.note, ol.note, .card ul.note, .card ol.note { margin-top: 10px; padding: 8px 11px 8px 29px; font-size: 13.5px; }
+  .note li + li { margin-top: 3px; }
   .verdict { font-size: 18.5px; line-height: 1.45; font-weight: 700; letter-spacing: -.01em; }
   .warn { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1.5px solid var(--fg); border-radius: 10px; background: var(--raised); font-size: 14px; }
   .warn b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; background: var(--fg); color: var(--surface); align-self: start; white-space: nowrap; }
@@ -212,6 +219,8 @@
   .p-head .st.d { border-color: var(--fg); color: var(--surface); background: var(--fg); }
   .p-nav { display: none; gap: 6px; margin-top: 12px; justify-content: flex-end; }
   .js .scn:not(.all) .p-nav { display: flex; }
+  /* Inside a panel no two blocks touch: a comparison, a 같음 line, a log list or a diff that follows another block keeps its distance */
+  .panel > * + .split, .panel > * + .side, .panel > * + .logs, .panel > * + .dv { margin-top: 10px; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
   .side { position: relative; border-radius: 10px; padding: 10px 13px 12px; min-width: 0; font-size: 14.5px; background: var(--surface); border: 1px solid var(--line); }
   .side p { margin: 6px 0 0; }
@@ -263,6 +272,43 @@
   .erd .rel.add { stroke: var(--b-edge); stroke-width: 1.8; }
   .erd .rel.del { stroke: var(--a-edge); stroke-dasharray: 5 4; }
   .erd-key { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  /* Topology (which running parts call which): inline SVG printed by scripts/topology.py. It reuses the pair, the wrap and the
+     wide/narrow switch of the entity diagram. Dashed is AS-IS only, as everywhere else on the page */
+  svg.topo { display: block; margin: 0 auto; max-width: 100%; height: auto; font: 13px system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  .topo .zone { fill: color-mix(in srgb, var(--surface) 55%, transparent); stroke: var(--line-2); stroke-width: 1; }
+  .topo .zone.add { stroke: var(--b-edge); stroke-width: 1.5; }
+  .topo .zone.del { stroke: var(--a-edge); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .topo .zl { font-size: 11.5px; font-weight: 700; fill: var(--muted); }
+  .topo .zl .zt { font-weight: 400; }
+  .topo .zl.over { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .topo .box { fill: var(--surface); stroke: var(--fg); stroke-width: 1.2; }
+  .topo .nm { font-weight: 600; fill: var(--fg); }
+  .topo .sb { font-size: 11.5px; fill: var(--muted); }
+  .topo .nd.add .box { stroke: var(--b-edge); stroke-width: 2.2; }
+  .topo .nd.del .box { stroke: var(--a-edge); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .topo .nd.del .nm, .topo .nd.del .sb { fill: var(--a-ink); }
+  .topo .mk { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; }
+  .topo .ms { font: 700 12px var(--mono); fill: var(--fg); }
+  .topo .nd.add .mk { fill: var(--b-edge); stroke: var(--b-edge); } .topo .nd.add .ms { fill: var(--on-b); }
+  .topo .nd.del .mk { fill: var(--a-bg); stroke: var(--a-edge); stroke-dasharray: 3 2; } .topo .nd.del .ms { fill: var(--a-ink); }
+  .topo .ln { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+  .topo .ln.thin { stroke: var(--muted); stroke-width: 1; }
+  .topo .ln.add { stroke: var(--b-edge); stroke-width: 2; } .topo .ln.add.thin { stroke-width: 1.2; }
+  .topo .ln.del { stroke: var(--a-edge); stroke-dasharray: 5 4; }
+  .topo .ah { fill: var(--fg); } .topo .ah.thin { fill: var(--muted); }
+  .topo .ah.add { fill: var(--b-edge); } .topo .ah.del { fill: var(--a-edge); }
+  .topo .bd { fill: var(--fg); stroke: var(--surface); stroke-width: 2; }
+  .topo .bd.add { fill: var(--b-edge); }
+  .topo .bd.del { fill: var(--a-bg); stroke: var(--a-edge); stroke-width: 1.5; stroke-dasharray: 3 2; }
+  .topo .bt { font: 700 11px var(--sans); fill: var(--surface); font-variant-numeric: tabular-nums; }
+  .topo .bt.add { fill: var(--on-b); } .topo .bt.del { fill: var(--a-ink); }
+  .topo .bt.two { font-size: 9.5px; letter-spacing: -.4px; }
+  .topo-steps { margin: 10px 0 0; padding-left: 26px; font-size: 13.5px; }
+  .topo-steps li { margin: 2px 0; }
+  .topo-steps li::marker { font-weight: 700; font-variant-numeric: tabular-nums; }
+  ul.topo-steps { margin-top: 4px; list-style: "– "; color: var(--muted); }
+  ul.topo-steps b { color: var(--fg); }
+  .topo-steps b { font-weight: 600; margin-right: 6px; }
   /* Long payload lines wrap instead of pushing the page sideways at 420px. Diff tables (.dl) keep their own white-space */
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   /* Code blocks in a side (full payload, model code): the side already has a background, so the code carries none.
@@ -459,6 +505,11 @@
   .stage.wide .cut { top: 30px; bottom: 0; left: calc(100% * var(--p, .5)); }
   /* When only one side has a real artifact: the missing side is one line in the top band, the existing side is a single capture */
   .missing { max-width: 880px; padding: 8px 12px; margin: 0 0 12px; border: 1.5px dashed var(--line-2); border-radius: 8px; color: var(--muted); font-size: 13px; background: var(--surface); }
+  /* After a comparison, a table or a line of text it keeps its distance; right under a stage bar the bar's own margin is enough.
+     Inside a scenario panel it is as wide as the comparison above it */
+  * + .missing { margin-top: 10px; }
+  .stage-bar + .missing { margin-top: 0; }
+  .panel > .missing { max-width: none; }
   .stage.solo .shots { grid-template-columns: 1fr; max-width: 280px; }
   .stage.solo.wide .shots { max-width: 860px; }
   .notes { min-width: 0; }
@@ -594,6 +645,7 @@
   <section class="sum" aria-label="요약">
     <div class="card">
       <span class="brk upd">새로고침 전까지 깨짐</span>
+      <span class="phase swap">한 번에 교체</span>
       <p class="verdict">할 일을 목록으로 나누고 태그와 마감, 마감 기준 알림을 쓸 수 있다. 기존 할 일은 모두 기본 목록으로 들어간다.</p>
       <div class="warn"><b>새로고침 전까지</b><span>배포 전에 열어 둔 화면에서 할 일을 추가하면 영어 오류 문구가 뜨고 저장되지 않는다. 그 화면을 새로고침하면 풀린다.</span></div>
       <div class="warn back"><b>되돌리기 불가</b><span>배포 뒤에 이전 버전으로 돌아가면 서버가 시작하지 못한다. 돌아가려면 배포 전에 떠 둔 DB 파일 백업으로 바꿔야 하고, 그 뒤에 쓴 내용은 잃는다. <code>Error: Migrate(VersionMissing(3))</code></span></div>

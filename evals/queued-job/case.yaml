@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: queued-job
+description: "A reminder job's payload key is renamed while reminders are queued for their due time: new code cannot read the jobs old code queued, and nothing drains them."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

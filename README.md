@@ -8,7 +8,7 @@ A Claude Code skill that shows, on **one HTML page**, what a single change does 
 
 The page is for reviewers, QA, and planners to read before they open the code. The first screen alone should tell them whether the change is safe to merge, what breaks, and whether it can be rolled back.
 
-![Summary screen: compatibility badge, verdict, warnings, rollback, rollout order, what changes for users, and three question cards](docs/images/en/summary.png)
+![Summary screen: compatibility badge and change phase, verdict, warnings, rollback, rollout order, what changes for users, and three question cards](docs/images/en/summary.png)
 
 Full example documents: [English](examples/example-todo.en.html), [한국어](examples/example-todo.ko.html)
 

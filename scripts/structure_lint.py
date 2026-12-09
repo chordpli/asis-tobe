@@ -9,7 +9,9 @@ What it finds:
 - badge: not exactly one .brk, or it does not carry exactly one of yes, ord, upd, no. Keep one badge with one class
 - phase: the Data or API spec layer is on and the decision card does not have exactly one span.phase right after the badge, its class is not
   one of expand, migrate, contract, swap, or its text is not that class's label (확장 단계, 옮기기 단계, 축소 단계, 한 번에 교체 / Expand step,
-  Migrate step, Contract step, Swap in one release). Also: a .phase while both layers are off. Rules: references/compatibility.md, "Change phase"
+  Migrate step, Contract step, Swap in one release). Also: a .phase while both layers are off, and an expand step whose badge is yes or ord,
+  or whose rollback is 되돌리기 불가 / No rollback, with no sentence starting 확장 단계지만 / Expand step, yet that says why.
+  Rules: references/compatibility.md, "Change phase"
 - badge-compat: the badge is not the worst value in the compatibility table's 2nd column (yes > ord > upd > no), the table is missing while the badge is not no, or a row has no known .yn value. Change the badge or the row.
   Also: a 확인하지 못함 / Not verified row under the badge no. Make the row 아니오 with evidence that nothing it could use changed, or the
   badge yes (a contract change with a consumer you could not look at). With such a row, yes is allowed above the worst checked row
@@ -85,6 +87,8 @@ LANG = {
         'chip_max': 14,
         'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '한 번에 교체'},
         'phase_layers': ('데이터', 'API 스펙'),
+        'phase_why': r'확장 단계지만',
+        'back_no': '되돌리기 불가',
     },
     'en': {
         'consumer': 'Consumer',
@@ -113,6 +117,8 @@ LANG = {
         'chip_max': 18,
         'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Swap in one release'},
         'phase_layers': ('Data', 'API contract'),
+        'phase_why': r'Expand step, yet',
+        'back_no': 'No rollback',
     },
 }
 
@@ -422,6 +428,12 @@ def lint(src):
                 hit('warn', b, f'rollback label 「{label}」 is not one of {" / ".join(L["back"])}')
             elif ('ok' in b.cls) != (label == L['back_ok']):
                 hit('warn', b, f'class "ok" must be on .warn.back exactly when the label is {L["back_ok"]}')
+        expand = any('expand' in ph.cls for ph in phases)
+        odd = [w for w, bad in ((f'badge {badge}', badge in ('yes', 'ord')),
+                                (L['back_no'], any(text(q1(b, 'b') or b) == L['back_no'] for b in backs))) if bad]
+        if expand and odd and not re.search(L['phase_why'], text(main)):
+            hit('phase', phases[0], f'an expand step with {" and ".join(odd)}: say why in a sentence starting 「{L["phase_why"]}」, '
+                'or recheck the phase and the rows (references/compatibility.md, "Change phase")')
         ships = q(summ, 'p', 'ship')
         orders = [t for t in q(summ, 'table') if all(h in header_cells(t) for h in L['order_head'])]
         if len(ships) + len(orders) != 1:

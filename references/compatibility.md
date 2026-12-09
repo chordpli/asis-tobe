@@ -37,7 +37,7 @@ A badge that reads 「호환」 while a consumer was never checked is the most d
 
 ## Change phase
 
-A stored or shared shape is changed safely over separate releases (parallel change, also called expand and contract: Danilo Sato, "ParallelChange", martinfowler.com). Expand adds the new shape next to the old one. Migrate moves readers, writers, and existing data to it. Contract removes the old shape once nothing uses it. Each phase has a typical verdict, so name the phase before filling the rows. A badge or rollback that disagrees with the phase's usual verdict needs a second look at the rows.
+A stored or shared shape is changed safely over separate releases (parallel change, also called expand and contract: Danilo Sato, "ParallelChange", martinfowler.com). Expand adds the new shape next to the old one. Migrate moves readers, writers, and existing data to it. Contract removes the old shape once nothing uses it. Each phase has a typical verdict, so name the phase before filling the rows. A badge or rollback that disagrees with the phase's usual verdict needs a second look at the rows. When an expand still ends with a badge of `yes` or `ord`, or with 「되돌리기 불가」, the page says why in one sentence that starts 「확장 단계지만」 ("Expand step, yet"): in the `.note` under the compatibility table for the badge, in the rollback body for the rollback. `structure_lint.py` reports it missing.
 
 Name it only when the Data or API spec layer changed. One phase for the whole change; with parts in several phases, the riskiest one (swap, then contract, migrate, expand). It is a tag right after the badge (`<span class="phase expand">확장 단계</span>`), and `structure_lint.py` checks it.
 

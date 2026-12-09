@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.6 (2026-12-09)
+
+### What the skill checks
+
+- **An expand that does not behave like one.** When an expand step still ends with a badge of breaking change or 「배포 순서를 어기면 깨짐」, or with 「되돌리기 불가」, the page says why in one sentence that starts 「확장 단계지만」. `scripts/structure_lint.py` reports it missing (`phase`).
+
+### The document
+
+- The README's summary captures show the phase tag.
+
+### Evals
+
+- Graders that looked for a phrase anywhere on the page now look where the rules put it: the rollback label, the warning label, the first cell of a compatibility row, the note under the rollout order, the line under 「변경 없는 레이어」. A phrase quoted elsewhere, or inside a sentence that denies it, no longer passes.
+
 ## 1.1.5 (2026-12-09)
 
 ### What the skill checks

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.5 (2026-12-09)
+
+### What the skill checks
+
+- **Consumers outside the repo.** A consumer the repo says exists but cannot show (another team's app, a partner, a public API's users) now counts. A contract with such a consumer is judged by the contract, as semantic versioning and API diff tools judge it: when the change removes, renames, narrows, or redefines something that consumer might use, the badge is breaking change even though every checked row is fine. Its row says 「확인하지 못함」 and the warning, labelled 「리포 밖 호출처」, names who must confirm. A change that only adds keeps 「호환」, with that consumer's row 「아니오」. `scripts/structure_lint.py` reports 「호환」 above a 「확인하지 못함」 row.
+- **Evals.** Two new cases with the same outside consumer: `outside-caller` (a response field renamed: breaking change) and `outside-caller-add` (a field added: plain 「호환」).
+
+### Fixed
+
+- The README said the adapter note holds six things; it holds seven since flags were added.
+
 ## 1.1.4 (2026-12-07)
 
 ### What the skill checks

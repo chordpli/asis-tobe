@@ -1,7 +1,7 @@
 {
   "name": "asis-tobe",
   "description": "Explains one change (a PR, branch, working tree, PR bundle, or issue) as a single HTML page: AS-IS and TO-BE side by side for data, API contract, behavior, screen, and user impact, with the impact chain, a compatibility verdict, rollback, and the merge and rollout order.",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "author": {
     "name": "chordpli",
     "url": "https://github.com/chordpli"

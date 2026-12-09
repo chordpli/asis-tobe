@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.1.7 (2026-12-09)
+
+### The document is written as facts, not HTML
+
+- The model writes `doc.json` ([references/doc-json.md](references/doc-json.md), starting from `references/doc.skeleton.json`) instead of filling a copy of `template.html`. `scripts/render.py` turns it into the page, and `build.py doc.json --out doc.html` runs it before the usual include, image, and shell steps.
+- What used to be written by hand and then linted is now computed: the badge and its text from the compatibility rows, the warning label, the rollback style, the layer pills and the 「변경 없는 레이어」 section, the scenario picker and tallies, the scope line's marked counts, the 「나머지 n건」 and 「(n행)」 counts, ids and fixed labels in either language.
+- The build refuses a file that does not fit and names every field at once (`compat.rows[0].breaks: expected one of …`), including any `{{…}}` hint left in.
+- Text fields take three marks (`` `code` ``, `**bold**`, `[link](#s2)`); everything else is shown as written, so no escaping.
+- `template.html` stays as the markup `render.py` follows. `build.py` still takes a finished or hand-written HTML body, for rebuilding older documents.
+- The example documents are rebuilt from `examples/example-todo/doc.{ko,en}.json`; their text is unchanged.
+
+### What the skill checks
+
+- **Data written before the deploy.** (The 1.1.6 skill already found these rows in both new cases, `queued-job` and `queued-drain`; the rule writes down what it was doing, it did not change a verdict.) Jobs already queued, messages, cache entries, sessions, and client-stored state in the old shape are read by new code. Each kind gets a row 「배포 전에 쌓인 …」: 「아니오」 when new code reads both shapes, 「순서를 어기면」 when draining first avoids it (a rollout row 「큐 비우기」), 「만료 전까지」 when they expire, 「예」 when nothing drains or expires them.
+- **New clients on an old server.** During a rolling deploy a page served by a new instance can call an old one: a row 「배포 중 새 화면 → 구버전 서버」, 「배포가 끝날 때까지」 when the old one rejects or drops what the new page sends. A client that adopted the new contract also bounds the rollback: 「되돌리기 가능」 holds until that client ships.
+- **Downtime.** When the only safe order stops every old instance before a new one starts, a tag 「중단 필요」 sits next to the badge and the stop is a rollout row. `scripts/structure_lint.py` checks its place, wording, and badge.
+- The badge 「새로고침 전까지 깨짐」 family adds 「만료 전까지」 and 「배포가 끝날 때까지」.
+
+- `evidence_check.py` skips a hex value the text names as a checksum (「md5 `fbaa536a`」) instead of reporting it as an unknown commit.
+- Two identical captures shown as evidence of 「같음」 are a stage with `same: true`; `structure_lint.py` no longer asks it for boxes.
+
+### Evals
+
+- Every case was run once with the doc.json flow (all full marks), the 15 problems the runs reported were fixed, and the three cases that hit most were run again: no refused build.
+- Three new cases: `queued-job` (reminders queued ahead in the old shape), `queued-drain` (the same rename where draining the queue first avoids it) and `rolling-new-page` (a new page reaching an old instance). `rolling-deploy` also checks 「중단 필요」.
+- `evals/grade.py` grades runs made without `claude plugin eval` and appends them to `evals/LEDGER.md`, which records every run since 1.1.3. A case whose verdict a release changes is run three times.
+
 ## 1.1.6 (2026-12-09)
 
 ### What the skill checks

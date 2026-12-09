@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: rolling-new-page
+description: "A page served by the server starts sending a new field while three instances are replaced one at a time: a new page that reaches an old instance loses the field until the deploy ends."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

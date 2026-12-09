@@ -37,7 +37,7 @@ Per-layer rules, read in step 4 for each layer that changed: [references/layers.
 
 ### Working files
 
-Work in a folder outside the repos. At the start, copy [references/template.html](references/template.html) there as `body.html`: it is the document's body, and steps 4 to 8 fill it section by section. **Read [references/document.md](references/document.md) before you write anything into it**: it says where each fact goes. Scripts print HTML; save each output next to `body.html` under the name its include line uses (`erd.html`, `model-1.diff.html`, `payload-1.diff.html`, `s1-p2.diff.html`). Step 9 builds the document (`<doc.html>`) from the body. Every gate reads the built document, so the gates named in steps 7, 8, and 9 run after that build, and again after every fix. For two languages keep one body per language in the same folder (`body.ko.html`, `body.en.html`); `code_diff.py` and `erd.py` take `--lang`, so save their output once per language too (`erd.en.html`).
+Work in a folder outside the repos. At the start, copy [references/doc.skeleton.json](references/doc.skeleton.json) there as `doc.json`: it holds the document's facts, and steps 4 to 8 fill it section by section. You never write HTML: `scripts/build.py` renders the JSON into the page, with every class, id, fixed label, and count. **Read [references/document.md](references/document.md) before you write anything into it**: it says where each fact goes, and [references/doc-json.md](references/doc-json.md) gives each field's shape. Scripts print HTML; save each output next to `doc.json` and name the file in an `include` block (`erd.html`, `model-1.diff.html`, `payload-1.diff.html`, `s1-p2.diff.html`). Step 9 builds the document (`<doc.html>`) from `doc.json`. Every gate reads the built document, so the gates named in steps 7, 8, and 9 run after that build, and again after every fix. For two languages keep one file per language in the same folder (`doc.ko.json`, `doc.en.json`); `code_diff.py` and `erd.py` take `--lang`, so save their output once per language too (`erd.en.html`).
 
 ### 1. Set the scope
 
@@ -85,7 +85,7 @@ If only the place that computes a value moves (e.g. the server's `ERROR` is now 
 - **Behavior**: `입력·상태 | AS-IS | TO-BE | 근거(테스트 이름)` (input/state | AS-IS | TO-BE | evidence (test name)). When the change adds, removes, or rewires a part that runs on its own (a service, a function, a scheduled job, a queue, a database server, an outside account), also the topology of the parts involved, before and after (`scripts/topology.py`).
 - **Screen**: **read [references/screens.md](references/screens.md) ("Capture") before capturing.** Skip capturing only when the platform cannot be captured (e.g. native) or step 3 found the branch unreachable; then write 「실물 없음: <이유>」 plus test assertion strings. If unsure, capture. Decide the badge (step 6) before you take the two builds apart: a badge that is not 「호환」 needs its broken state captured too. Keep the builds and the seeded copies of the data until step 10 has re-measured what it needs; the servers themselves can be stopped and started again.
 
-Scripts print HTML. Save each output to a file next to your `body.html`; the template's include lines pull the files in when you build (step 9). Never paste script output into the body, and never write a diff or a diagram by hand: you give `erd.py` and `topology.py` names and relations, never coordinates. A figure neither script draws (a flow of steps, a sequence, a state machine) is a table.
+Scripts print HTML. Save each output to a file next to your `doc.json` and name it in an `include` block; the build pulls the files in (step 9). Never paste script output into the JSON, and never write a diff or a diagram by hand: you give `erd.py` and `topology.py` names and relations, never coordinates. A figure neither script draws (a flow of steps, a sequence, a state machine) is a table.
 
 ### 4b. Fill the scenario rail
 
@@ -121,11 +121,13 @@ One summary badge, the worst row:
 3. `.brk upd` (「새로고침 전까지 깨짐」, "broken until refreshed"). An old consumer already running is broken only until it is refreshed.
 4. `.brk no` (「호환」, "compatible"). Breaks in no order. Never with a consumer outside the repo you could not look at when this change removes, narrows, or redefines something it might use: that is `yes`, judged by the contract, with a 「리포 밖 호출처」 warning ("Consumers you could not look at" in the reference).
 
-Three questions are asked of every change, whatever the consumer. The reference has the rule for each, and for each kind of consumer (a page the server serves, an installed app, nothing released yet).
+Five questions are asked of every change, whatever the consumer. The reference has the rule for each, and for each kind of consumer (a page the server serves, an installed app, nothing released yet).
 
 - What does the old consumer read? A released version that reads a removed or changed field breaks when the server ships first.
 - What does it send? A request the new server now rejects breaks it. So does a request the server accepts while clearing a field the old consumer has never heard of: 200, and the data is gone.
-- What does old server code do while it still runs beside the new one? During a rolling deploy it reads and writes the migrated data. How the service is deployed: [references/adapters.md](references/adapters.md), "Deploy method".
+- What does old server code do while it still runs beside the new one? During a rolling deploy it reads and writes the migrated data. How the service is deployed: [references/adapters.md](references/adapters.md), "Deploy method". When the only safe order stops every old instance first, shipping needs downtime, and the summary says so.
+- What did old code leave behind? Jobs already queued, cache entries, sessions, client-stored state in the old shape are read by new code.
+- What does a new client meet on an old server? A page served by a new instance can call an old one during a rolling deploy, and a client that adopted the new contract breaks if the server is rolled back.
 
 `yes`, `ord`, or `upd`: write that one breakage in a `.warn` block directly under the summary conclusion (rules in [references/document.md](references/document.md)). Data that shipping itself loses or hides gets a second `.warn`, labelled 「기존 데이터」, whatever the badge.
 
@@ -141,7 +143,7 @@ Then number the merge and rollout order: per PR 「즉시 머지 가능」 ("rea
 
 ### 7. Mark the changed spots on screens
 
-**Read [references/screens.md](references/screens.md) ("Stage layout", "Boxes") before this step.** Every screenshot pair gets boxes on the changed spots; never leave just the picture. Coordinates: `python3 -I <skill>/scripts/diff_boxes.py <ASIS.png> <TOBE.png>` (same scenario, same viewport width). One side only or no capture: `.stage.solo` or `<p class="missing">`, no script.
+**Read [references/screens.md](references/screens.md) ("Stage layout", "Boxes") before this step.** Every screenshot pair gets boxes on the changed spots; never leave just the picture. Coordinates: `python3 -I <skill>/scripts/diff_boxes.py <ASIS.png> <TOBE.png>` (same scenario, same viewport width). One side only or no capture: that side `null` with `missing`, or a `missing` block in the panel; no script.
 
 Gate, run on the built document (step 9) for every document, with or without screen pairs:
 
@@ -161,8 +163,8 @@ NODE_PATH=<node_modules containing puppeteer-core> node <skill>/scripts/render_c
 
 ### 9. Produce the document
 
-- **Finish the body.** By now `body.html` holds the scenarios, the layer sections, and the screen stages. Fill what is left by [references/document.md](references/document.md): the header, the summary cards, the question cards, the base table. Replace every `{{…}}` placeholder; keep Korean fixed labels in a Korean edition and swap them for en strings in an English one. Leave the comments: they are instructions, and the build removes them. The template holds no styles or scripts, and you do not need to read them.
-- **Build.** `python3 -I <skill>/scripts/build.py body.html --out <doc.html> --lang <ko|en>`. It puts the body in the shell (styles and scripts), pulls in the files the include lines name (step 4), removes the comments, and puts every screenshot inside the HTML. The result is one file that still opens after being sent anywhere. Build before the gates of steps 7 and 8: they read the built document. To fix something, edit `body.html` and build again; never edit the built file.
+- **Finish the facts.** By now `doc.json` holds the scenarios, the layer sections, and the screen stages. Fill what is left by [references/document.md](references/document.md): the header, the summary, the question cards, the base table. Replace every `{{…}}` hint. Fixed labels are not yours to write: `lang` picks them.
+- **Build.** `python3 -I <skill>/scripts/build.py doc.json --out <doc.html>`. It checks the JSON against [references/doc-json.md](references/doc-json.md) and names every field that does not fit, then renders the page, computes what is derived (the badge from the compatibility rows, the layer pills, the scenario tallies, the scope line's marked counts), pulls in the include files (step 4), and puts every screenshot inside the HTML. The result is one file that still opens after being sent anywhere. Build before the gates of steps 7 and 8: they read the built document. To fix something, edit `doc.json` and build again; never edit the built file.
 - Save location: the project's documentation rules or its adapter note if any (e.g. `docs/<repo>/<YYYYMMDD>_<slug>/asis-tobe.html` plus an index update). Otherwise `~/Downloads/asis-tobe-<slug>.html`. Report the absolute path. Keep `body.html`, the included files, and the PNGs in your work folder (the markdown edition needs the PNGs); do not leave them next to the document.
 - Gate: `python3 -I <skill>/scripts/structure_lint.py <doc.html>`. It reads the structure, not the facts: placeholders left in, a scenario without its six cells, a changed-cell count that does not match the rail, a badge that is not the worst row of the compatibility table, a box number without its callout, scope-line counts that differ from the page. Finish only when every count is 0. Until step 10 the scope line says 「다시 돌리지 않음」, which is true at that point; step 10 replaces it with the numbers.
 - On request, a markdown edition for the PR body (see document.md).
@@ -176,7 +178,7 @@ A document that passes `structure_lint`, `text_lint`, and `render_check` can sti
 3. **Boundaries need both sides.** 「<sha> 부터 그린다」 is confirmed only by two outputs: the first sha that does it and the build just before it that does not. With N released builds, record the result per build (a row each), not a summary sentence written from memory. An unverified boundary is 「추정:」.
 4. **Follow each newly written value to its other readers.** For every value this change starts writing or stops writing, find the flows that copy, restore, revert, duplicate, export, or delete the owning record, and the update requests an old consumer still sends for it (step 6). Start from the entry points (routes, commands, jobs): the words alone match unrelated code (a `restore` constructor, a `Duplicate` error). State in one line whether each flow carries the value (e.g. 「버전 되돌리기는 이 필드를 되돌리지 않는다. <file:line>」). A project with no such flow at all gets one line saying so with the 0-hit grep. These lines go in a short list (`<ul>`) at the end of the Data section, one flow per item. Not found in the time available: 「확인하지 못함」, not silence.
 5. **Stacked PRs.** If a PR's base is another PR's branch, the rollout table says which PR must merge first and into what, even when it is already merged.
-6. **Fix and re-gate.** Correct `body.html`, write the counts in the scope line ([references/document.md](references/document.md), "Scope line"), build again, then rerun step 9's `structure_lint`, step 8's `text_lint`, and step 7's `render_check`. Fast path: a change with no released consumer, no counts, and one repo usually has under five claims. Check them and move on.
+6. **Fix and re-gate.** Correct `doc.json`, set `scope.rerun` and `scope.fixed` ([references/document.md](references/document.md), "Scope line"), build again, then rerun step 9's `structure_lint`, step 8's `text_lint`, and step 7's `render_check`. Fast path: a change with no released consumer, no counts, and one repo usually has under five claims. Check them and move on.
 
 ## Report (보고)
 

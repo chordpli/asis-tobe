@@ -1,0 +1,1334 @@
+{
+  "lang": "ko",
+  "title": "할 일을 여러 목록으로 나누고 태그와 마감을 붙인다",
+  "lead": "할 일 앱에 목록, 태그, 마감, 마감 기준 알림, 발송 기록을 더한다. 저장 구조가 바뀌어 서버가 시작할 때 기존 데이터를 새 구조로 옮긴다.",
+  "repos": [
+    "example-todo"
+  ],
+  "prs": 0,
+  "date": "2026-11-13",
+  "unchanged": [],
+  "summary": {
+    "phase": "swap",
+    "downtime": false,
+    "verdict": "할 일을 목록으로 나누고 태그와 마감, 마감 기준 알림을 쓸 수 있다. 기존 할 일은 모두 기본 목록으로 들어간다.",
+    "warn": "배포 전에 열어 둔 화면에서 할 일을 추가하면 영어 오류 문구가 뜨고 저장되지 않는다. 그 화면을 새로고침하면 풀린다.",
+    "data_warn": null,
+    "rollback": {
+      "kind": "no",
+      "text": "배포 뒤에 이전 버전으로 돌아가면 서버가 시작하지 못한다. 돌아가려면 배포 전에 떠 둔 DB 파일 백업으로 바꿔야 하고, 그 뒤에 쓴 내용은 잃는다. `Error: Migrate(VersionMissing(3))`"
+    },
+    "ship": null,
+    "order": {
+      "rows": [
+        {
+          "step": 1,
+          "pr": "작업 트리 커밋",
+          "commit": "커밋 전",
+          "after": "없음"
+        },
+        {
+          "step": 2,
+          "pr": "서버 재시작",
+          "commit": "없음",
+          "after": "1 의 커밋"
+        },
+        {
+          "step": 3,
+          "pr": "열린 화면 새로고침",
+          "commit": "없음",
+          "after": "2 의 재시작"
+        }
+      ],
+      "note": "2에서 마이그레이션이 돈다. 배포된 버전은 없다. 리모트, 태그, 배포 워크플로가 모두 없다."
+    }
+  },
+  "user_changes": {
+    "rows": [
+      [
+        "할 일 추가",
+        "제목만 입력",
+        "보던 목록에 추가, 마감 선택"
+      ],
+      [
+        "목록 만들고 옮기기",
+        "없음",
+        "목록을 만들어 할 일을 옮김"
+      ],
+      [
+        "태그 달고 거르기",
+        "없음",
+        "태그 10개까지, 태그별 보기"
+      ],
+      [
+        "마감 정하기",
+        "없음",
+        "마감 표시와 「마감 지난 일」 보기"
+      ],
+      [
+        "알림 걸기",
+        "정한 시각에만",
+        "마감 몇 분 전에도 가능"
+      ],
+      [
+        "보낸 알림 확인",
+        "없음",
+        "「최근 알림」에서 30일치"
+      ]
+    ],
+    "note": "기존 할 일은 모두 「Inbox」 목록으로 들어가고 알림은 그대로 남는다."
+  },
+  "scope": {
+    "rerun": 30,
+    "fixed": 2
+  },
+  "asks": {
+    "decide": {
+      "items": [
+        {
+          "text": "목록 id 가 없는 추가 요청은 거절한다. 없을 때 기본 목록에 넣으면 열어 둔 화면도 계속 추가할 수 있다. 그렇게 할까?",
+          "ev": "`src/web/dto.rs:35`"
+        },
+        {
+          "text": "기본 목록 이름이 영어 「Inbox」다. 한국어 이름으로 바꿀까?",
+          "ev": "`migrations/0003_lists_tags_due.sql:38`"
+        },
+        {
+          "text": "목록을 지우면 안의 할 일과 알림도 지워진다. 「지우기」를 한 번 더 누르는 확인으로 충분한가?",
+          "ev": "`static/index.html:401`"
+        },
+        {
+          "text": "발송 기록은 30일 뒤에 지운다. 이 기간이 맞나?",
+          "ev": "`src/application/reminder_service.rs:41`"
+        },
+        {
+          "text": "친절한 문구를 정해 두지 않은 오류는 서버의 영어 문구가 그대로 뜬다. 한국어로 바꿀까?",
+          "ev": "`static/index.html:120`, `:142`"
+        },
+        {
+          "text": "같은 알림이 두 번 올 수 있다. 빠지는 것보다 중복을 택했다. 받아들일 수 있나?",
+          "ev": "`src/web/dto.rs:363`"
+        },
+        {
+          "text": "두 곳에서 같은 할 일을 고치면 늦은 쪽의 수정 내용을 버린다. 합치기가 필요한가?",
+          "ev": "`static/index.html:601`"
+        },
+        {
+          "text": "화면의 마감 기준 알림은 10분, 30분, 1시간, 3시간, 1일 전 다섯 가지다. 더 필요한가?",
+          "ev": "`static/index.html:193`"
+        },
+        {
+          "text": "태그는 할 일 하나에 10개까지, 색은 7가지에 기본은 회색이다. 이대로 둘까?",
+          "ev": "`src/domain/todo.rs:133`, `src/domain/tag.rs:40`"
+        },
+        {
+          "text": "목록 이름은 50자, 태그 이름은 30자까지다. 이대로 둘까?",
+          "ev": "`src/domain/list.rs:24`, `src/domain/tag.rs:16`"
+        }
+      ]
+    },
+    "read": {
+      "size": {
+        "files": 32,
+        "add": 4051,
+        "del": 928,
+        "new": 13,
+        "new_lines": 1271
+      },
+      "files": [
+        {
+          "path": "migrations/0003_lists_tags_due.sql",
+          "why": "테이블 둘을 다시 만들어 기존 행을 옮긴다"
+        },
+        {
+          "path": "static/index.html",
+          "why": "화면 전체, +566줄"
+        },
+        {
+          "path": "src/web/dto.rs",
+          "why": "요청과 응답의 모양, +239줄"
+        }
+      ],
+      "premises": [
+        "순서 잠금은 프로세스 하나 기준이라고 주석이 밝힌다. `src/application/context.rs:17`",
+        "마이그레이션은 트랜잭션 밖에서 외래 키를 끄고 직접 묶는다고 헤더가 밝힌다. `migrations/0003_lists_tags_due.sql:1`, `:4`"
+      ],
+      "tests": "`src` 단위 23→28, `tests/api.rs` 7→10, `tests/migrations.rs` 1→3, `tests/services.rs` 19→39. 실행 결과: 통과 80개"
+    },
+    "check": {
+      "items": [
+        "이전 버전 화면을 열어 둔 채 서버만 새 버전으로 바꾸고 할 일을 추가한다. 빨간 영어 문구가 뜨고, 새로고침한 뒤에는 추가돼야 한다.",
+        "새 버전으로 한 번 띄운 DB 파일로 이전 버전을 띄운다. 서버가 시작하지 못해야 한다.",
+        "이전 버전에서 할 일 셋과 알림 하나를 만들고 새 버전을 띄운다. 셋 다 「Inbox」에 있고 알림이 남아야 한다.",
+        "목록 「회사」를 만들고 할 일 하나를 「수정」에서 그 목록으로 옮긴다. 왼쪽의 「회사」 숫자가 1이 돼야 한다.",
+        "할 일에 마감을 정하고 「알림」에서 「마감 30분 전」을 건다. 마감 30분 전 시각이 알림 목록에 보여야 한다.",
+        "열어 둔 이전 화면에서 다른 목록에 있는 할 일을 위로 옮긴다. 영어 문구가 뜨고 순서는 그대로여야 한다.",
+        "같은 할 일을 두 곳에서 고치는 경우는 테스트로 확인했다. `version_conflict_is_409`"
+      ],
+      "get": "TO-BE 는 커밋 전 작업 트리, AS-IS 는 `git archive 8243b68` 로 꺼낸 복사본",
+      "run": "`cargo build` 뒤 `PORT=3171 DATABASE_URL=sqlite://<파일> target/debug/example-todo`",
+      "seed": "할 일은 장보기 목록 정리, 분기 보고서 초안, 치과 예약 셋이다. 알림은 치과 예약에 11월 20일 09:00 하나다."
+    }
+  },
+  "scenarios": {
+    "lead": "시나리오 1은 여섯 단계 중 다섯이 바뀌고, 시나리오 2와 3은 AS-IS 에서 할 수 없던 행동이다.",
+    "items": [
+      {
+        "title": "사용자가 할 일을 추가한다",
+        "new": null,
+        "default": 2,
+        "prs": [],
+        "commits": null,
+        "cutover": null,
+        "timeline": null,
+        "cells": [
+          {
+            "name": null,
+            "kind": "mod",
+            "a": "목록 없음",
+            "b": "Inbox 보기",
+            "small": "이미 있는 데이터",
+            "gist": "목록이 생김",
+            "src": "두 서버에 같은 할 일을 API 로 넣었다. `migrations/0003_lists_tags_due.sql:35`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": "할 일 셋과 알림 하나가 있다. 목록이라는 개념이 없다.",
+                "b": "같은 할 일 셋과 알림 하나가 「Inbox」 목록에 있고, 사용자는 그 목록을 보고 있다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "a": "제목만",
+            "b": "+ list_id",
+            "small": "POST /api/todos 본문",
+            "gist": "필수 필드 하나 추가",
+            "src": "예시(테스트 기대값에서 옮김). `crud_flow`, `tests/api.rs:120`. 화면이 보낸 전문은 [API 스펙](#api)에 있다.",
+            "blocks": [
+              {
+                "type": "include",
+                "file": "s1-p2.diff.ko.html"
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "a": "필드 6개",
+            "b": "필드 10개",
+            "small": "POST /api/todos 의 201 응답",
+            "gist": "필드 넷 추가",
+            "src": "`src/web/dto.rs:120`, `crud_flow`",
+            "blocks": [
+              {
+                "type": "fields",
+                "rows": [
+                  {
+                    "field": "list_id",
+                    "type": "UUID",
+                    "change": "add",
+                    "res": "할 일"
+                  },
+                  {
+                    "field": "due_at",
+                    "type": "시각 | null",
+                    "change": "add",
+                    "res": "할 일"
+                  },
+                  {
+                    "field": "tag_ids",
+                    "type": "UUID[]",
+                    "change": "add",
+                    "res": "할 일"
+                  },
+                  {
+                    "field": "version",
+                    "type": "정수",
+                    "change": "add",
+                    "res": "할 일"
+                  },
+                  {
+                    "field": "`id`, `title`, `completed` 외 3개",
+                    "type": null,
+                    "change": "eq",
+                    "res": "할 일"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "a": "한 단",
+            "b": "왼쪽 목록",
+            "small": "할 일 화면",
+            "gist": "왼쪽 목록과 마감 입력",
+            "src": "`static/index.html:73`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": "제목 입력 하나와 할 일 목록이 한 단으로 보인다.",
+                "b": "왼쪽에 보기, 목록, 태그가 생기고 제목 옆에 마감 입력이 붙는다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": "`src/web/mod.rs:71`, AS-IS `src/web/mod.rs:52`. `grep -rniE \"captureException|sentry|gtag|analytics|posthog\" src static Cargo.toml` 종료 코드 1",
+            "blocks": [
+              {
+                "type": "same",
+                "text": "요청 로그는 양쪽 모두 미들웨어 한 곳에서 남긴다. 앱 오류 보고와 분석 이벤트는 해당 없음. 관련 호출을 찾는 grep 이 0건이다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "a": "열 6개",
+            "b": "+ 목록, 버전",
+            "small": "todos 행",
+            "gist": "열 셋 추가",
+            "src": "`migrations/0003_lists_tags_due.sql:48`, `:67`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": "행 하나가 생긴다. 열은 id, 제목, 완료 시각, 순서, 만든 시각, 고친 시각이다.",
+                "b": "같은 행에 목록 id, 버전 1, 빈 마감이 함께 저장된다. 순서는 그 목록 안에서 매긴다.",
+                "rich": true
+              }
+            ]
+          }
+        ],
+        "stages": [
+          {
+            "title": "할 일 「우유 사기」를 추가한 직후",
+            "wide": true,
+            "a": {
+              "src": "s1-stage.a.ko.webp",
+              "w": 980,
+              "h": 447,
+              "alt": "제목 입력과 할 일 네 개가 한 단으로 보인다",
+              "marks": [
+                {
+                  "x": 18.4,
+                  "y": 89.3,
+                  "w": 63.2,
+                  "h": 6.1,
+                  "n": 3,
+                  "out": null
+                }
+              ]
+            },
+            "b": {
+              "src": "s1-stage.b.ko.webp",
+              "w": 980,
+              "h": 447,
+              "alt": "왼쪽에 보기, 목록, 태그가 있고 오른쪽에 Inbox 의 할 일 네 개가 보인다",
+              "marks": [
+                {
+                  "x": 1,
+                  "y": 6.2,
+                  "w": 25.7,
+                  "h": 83,
+                  "n": 1,
+                  "out": null
+                },
+                {
+                  "x": 70.5,
+                  "y": 16.4,
+                  "w": 23.1,
+                  "h": 10.4,
+                  "n": 2,
+                  "out": "down"
+                },
+                {
+                  "x": 28,
+                  "y": 82,
+                  "w": 71,
+                  "h": 6.1,
+                  "n": 3,
+                  "out": null
+                }
+              ]
+            },
+            "missing": null,
+            "offs": null,
+            "capnote": "실제 서버(mock 아님)",
+            "callouts": [
+              {
+                "n": 1,
+                "side": "b",
+                "b": "왼쪽에 보기, 목록, 태그 세 묶음이 생긴다. 「Inbox」 옆 숫자는 남은 할 일 수다."
+              },
+              {
+                "n": 2,
+                "side": "b",
+                "b": "제목 옆에 마감을 고르는 입력이 붙는다. 비워 두어도 된다."
+              },
+              {
+                "n": 3,
+                "side": "both",
+                "a": "「⠿ 를 끌거나, 항목에서 Alt+↑/↓ 로 순서를 바꿀 수 있어요.」",
+                "b": "「⠿ 를 끌어 순서를 바꾸거나 왼쪽 목록에 놓아 옮길 수 있어요. 항목에서 Alt+↑/↓ 도 돼요.」"
+              }
+            ],
+            "note": "제목이 「할 일」에서 보고 있는 목록 이름 「Inbox」로 바뀐 것은 1번에 딸린 변화라 따로 표시하지 않았다."
+          },
+          {
+            "title": "배포 전에 열어 둔 화면에서 추가한다",
+            "wide": true,
+            "a": {
+              "src": "s1-stage-2.a.ko.webp",
+              "w": 680,
+              "h": 469,
+              "alt": "이전 화면에서 우유 사기를 추가해 할 일이 네 개가 됐다",
+              "marks": [
+                {
+                  "x": 4.8,
+                  "y": 71.5,
+                  "w": 90.4,
+                  "h": 12.1,
+                  "n": 1,
+                  "out": "down"
+                }
+              ]
+            },
+            "b": {
+              "src": "s1-stage-2.b.ko.webp",
+              "w": 680,
+              "h": 469,
+              "alt": "같은 화면에서 세탁소 들르기를 추가하자 빨간 영어 오류 문구가 뜨고 목록은 그대로다",
+              "marks": [
+                {
+                  "x": 4.6,
+                  "y": 30.2,
+                  "w": 90.8,
+                  "h": 11.2,
+                  "n": 1,
+                  "out": "down"
+                }
+              ]
+            },
+            "missing": null,
+            "offs": null,
+            "capnote": "실제 서버(mock 아님)",
+            "callouts": [
+              {
+                "n": 1,
+                "side": "both",
+                "a": "서버가 이전 버전일 때는 「우유 사기」가 목록 끝에 추가된다.",
+                "b": "서버만 새 버전이 되면 「Failed to deserialize the JSON body into the target type: missing field \\`list_id\\` at line 1 column 31」이 뜬다. 입력한 「세탁소 들르기」는 저장되지 않는다."
+              }
+            ],
+            "note": "양쪽 모두 이전 버전의 화면이다. 한 탭을 열어 둔 채 같은 포트의 서버만 새 버전으로 바꿨다."
+          }
+        ]
+      },
+      {
+        "title": "사용자가 목록을 만들고 할 일을 옮긴다",
+        "new": "이전 코드에 목록 API 와 화면이 없다. `git grep -n \"api/lists\" 8243b68 -- src static` 0건",
+        "default": 2,
+        "prs": [],
+        "commits": null,
+        "cutover": null,
+        "timeline": null,
+        "cells": [
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": "시나리오 1의 준비와 같은 데이터다.",
+            "blocks": [
+              {
+                "type": "same",
+                "text": "시나리오 1을 마친 상태다. 할 일 넷과 알림 하나가 있다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "POST 2건",
+            "small": "요청 두 건",
+            "gist": "새 요청",
+            "src": "화면이 보낸 요청을 기록했다. id 는 `<id>` 로 줄였다. `static/index.html:147`, `:598`",
+            "blocks": [
+              {
+                "type": "include",
+                "file": "s2-p2.diff.ko.html"
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "201, 200",
+            "small": "목록 201, 이동 200",
+            "gist": "새 응답",
+            "src": "`move_reorders_and_crosses_lists`, `src/web/handlers/todos.rs:54`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "목록 만들기는 새 목록을 돌려준다. 이동은 옮겨 간 목록의 할 일을 순서대로 돌려주고, 옮긴 할 일의 버전은 2가 된다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "회사 1",
+            "small": "목록 「회사」",
+            "gist": "새 화면",
+            "src": "`static/index.html:357`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "왼쪽 목록에 「회사」가 생기고 숫자가 Inbox 3, 회사 1 이 된다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": null,
+            "blocks": [
+              {
+                "type": "same",
+                "text": "시나리오 1의 로그와 같은 근거다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "버전 1→2",
+            "small": "lists 와 todos 행",
+            "gist": "행 추가와 이동",
+            "src": "`src/application/todo_service.rs:153`, `migrations/0003_lists_tags_due.sql:25`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "lists 에 행 하나가 생긴다. 옮긴 할 일은 목록 id 가 바뀌고 새 목록의 맨 끝 순서를 받는다."
+              }
+            ]
+          }
+        ],
+        "stages": [
+          {
+            "title": "「분기 보고서 초안」을 「회사」로 옮긴 뒤",
+            "wide": true,
+            "a": null,
+            "b": {
+              "src": "s2-stage.b.ko.webp",
+              "w": 980,
+              "h": 455,
+              "alt": "왼쪽 목록에 Inbox 3 과 회사 1 이 있고 오른쪽에 회사 목록의 분기 보고서 초안이 보인다",
+              "marks": [
+                {
+                  "x": 1,
+                  "y": 39.4,
+                  "w": 25.7,
+                  "h": 25.9,
+                  "n": 1,
+                  "out": "up"
+                },
+                {
+                  "x": 28.1,
+                  "y": 33.4,
+                  "w": 70.7,
+                  "h": 12.4,
+                  "n": 2,
+                  "out": "up"
+                }
+              ]
+            },
+            "missing": "이전 화면에는 목록을 만들거나 고르는 곳이 없다.",
+            "offs": null,
+            "capnote": "실제 서버(mock 아님)",
+            "callouts": [
+              {
+                "n": 1,
+                "side": "b",
+                "b": "목록에 「회사」가 생겼다. 숫자는 「Inbox」 3, 「회사」 1 이다."
+              },
+              {
+                "n": 2,
+                "side": "b",
+                "b": "「분기 보고서 초안」이 「회사」 목록에 보인다."
+              }
+            ],
+            "note": null
+          }
+        ]
+      },
+      {
+        "title": "사용자가 마감 30분 전 알림을 건다",
+        "new": "이전 코드에 마감 필드가 없다. `git grep -nE \"due_at|before_due\" 8243b68 -- src static` 0건",
+        "default": 2,
+        "prs": [],
+        "commits": null,
+        "cutover": null,
+        "timeline": null,
+        "cells": [
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": "시나리오 1의 준비와 같은 데이터다.",
+            "blocks": [
+              {
+                "type": "same",
+                "text": "「치과 예약」에 11월 20일 09:00 알림이 하나 걸려 있다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "PATCH, POST",
+            "small": "요청 두 건",
+            "gist": "새 요청",
+            "src": "화면이 보낸 요청을 기록했다. id 는 `<id>` 로 줄였다. `static/index.html:585`, `:650`",
+            "blocks": [
+              {
+                "type": "include",
+                "file": "s3-p2.diff.ko.html"
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "anchor due",
+            "small": "알림 201 응답",
+            "gist": "새 응답",
+            "src": "`src/web/dto.rs:299`, `src/domain/reminder.rs:169`, `reminder_endpoints`",
+            "blocks": [
+              {
+                "type": "fields",
+                "rows": [
+                  {
+                    "field": "anchor",
+                    "type": "\"due\"",
+                    "change": "add",
+                    "res": "알림"
+                  },
+                  {
+                    "field": "before_due_minutes",
+                    "type": "30",
+                    "change": "add",
+                    "res": "알림"
+                  },
+                  {
+                    "field": "remind_at",
+                    "type": null,
+                    "change": "mod",
+                    "res": "서버가 마감에서 30분을 빼서 채운다"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "마감 30분 전",
+            "small": "할 일의 알림 패널",
+            "gist": "새 화면",
+            "src": "`static/index.html:320`, `:500`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "할 일 아래에 「마감 11. 20. (금) 오후 02:00」이 붙고 알림 목록에 「마감 30분 전 (11. 20. (금) 오후 01:30)」이 생긴다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": null,
+            "blocks": [
+              {
+                "type": "same",
+                "text": "시나리오 1의 로그와 같은 근거다."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "13:30 알림",
+            "small": "todos 와 reminders 행",
+            "gist": "마감과 알림 저장",
+            "src": "`src/application/todo_service.rs:142`, `src/domain/reminder.rs:215`, `reanchor_follows_due_changes`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "할 일에 마감이 저장되고 버전이 2가 된다. 알림 행은 마감 기준이고 30분 전이다. 나중에 마감을 바꾸면 이 알림 시각도 다시 계산한다."
+              }
+            ]
+          }
+        ],
+        "stages": [
+          {
+            "title": "「치과 예약」에 마감과 알림을 건 뒤",
+            "wide": true,
+            "a": null,
+            "b": {
+              "src": "s3-stage.b.ko.webp",
+              "w": 980,
+              "h": 530,
+              "alt": "치과 예약 아래에 마감이 보이고 알림 패널에 마감 30분 전 알림이 있다",
+              "marks": [
+                {
+                  "x": 35,
+                  "y": 44.7,
+                  "w": 16,
+                  "h": 4.8,
+                  "n": 1,
+                  "out": "up"
+                },
+                {
+                  "x": 33.4,
+                  "y": 63.7,
+                  "w": 63.2,
+                  "h": 6.5,
+                  "n": 2,
+                  "out": "down"
+                },
+                {
+                  "x": 33.4,
+                  "y": 71.2,
+                  "w": 12.5,
+                  "h": 7.4,
+                  "n": 3,
+                  "out": null
+                }
+              ]
+            },
+            "missing": "이전 화면에는 마감 입력과 마감 기준 알림 선택이 없다.",
+            "offs": null,
+            "capnote": "실제 서버(mock 아님)",
+            "callouts": [
+              {
+                "n": 1,
+                "side": "b",
+                "b": "제목 아래에 「마감 11. 20. (금) 오후 02:00」이 보인다."
+              },
+              {
+                "n": 2,
+                "side": "b",
+                "b": "알림 목록에 「마감 30분 전 (11. 20. (금) 오후 01:30)」이 생긴다."
+              },
+              {
+                "n": 3,
+                "side": "b",
+                "b": "알림 종류를 고른다. 「정한 시각에」 하나와 마감 10분 전부터 1일 전까지 다섯 가지다."
+              }
+            ],
+            "note": "알림 시각 입력의 기본값은 캡처한 시각의 한 시간 뒤라 찍을 때마다 다르다."
+          }
+        ]
+      }
+    ]
+  },
+  "base": {
+    "rows": [
+      [
+        "asis",
+        "example-todo",
+        "8243b68",
+        "작업을 시작한 커밋"
+      ],
+      [
+        "tobe",
+        "example-todo",
+        "커밋 전",
+        "작업 트리와 추적하지 않는 새 파일 13개"
+      ],
+      [
+        "캡처 AS-IS 쪽",
+        "example-todo",
+        "8243b68",
+        "시나리오 1의 두 스테이지. 실제 서버, 1280×800, ko-KR, Asia/Seoul"
+      ],
+      [
+        "캡처 TO-BE 쪽",
+        "example-todo",
+        "커밋 전",
+        "모든 스테이지. 폭 980px 로 잘랐고 둘째 스테이지만 680px 다"
+      ],
+      [
+        "박스",
+        "example-todo",
+        "커밋 전",
+        "브라우저가 읽은 요소 위치를 썼고 테두리만 넓혔다"
+      ],
+      [
+        "바이너리",
+        "example-todo",
+        "둘 다",
+        "sha256 앞자리 AS-IS `ea0dab25`, TO-BE `ac7cff9f`"
+      ]
+    ],
+    "runs": [
+      [
+        1,
+        "`8243b68` 화면, 커밋 전 서버",
+        "열어 둔 화면의 요청 7종",
+        "2종 거절, 5종 성공"
+      ],
+      [
+        2,
+        "커밋 전",
+        "AS-IS 데이터로 시작",
+        "할 일 3개 Inbox, 알림 1개 유지"
+      ],
+      [
+        3,
+        "8243b68",
+        "옮긴 데이터로 시작",
+        "시작 실패"
+      ]
+    ]
+  },
+  "chain": {
+    "lead": "목록 id 가 필수가 되면서 열어 둔 화면의 추가가 막히고, 마감 필드는 마감 기준 알림으로 이어진다.",
+    "branches": [
+      {
+        "label": "목록 id 가 필수가 된다",
+        "nodes": [
+          {
+            "layer": "데이터",
+            "claim": "목록 테이블이 생기고 할 일마다 목록 id 가 필수다.",
+            "where": "example-todo, migrations",
+            "ev": [
+              "migrations/0003_lists_tags_due.sql:25",
+              "migrations/0003_lists_tags_due.sql:50"
+            ],
+            "mark": "add",
+            "focal": false,
+            "cross": false
+          },
+          {
+            "layer": "API 스펙",
+            "claim": "할 일 추가 요청에서 `list_id` 가 필수다.",
+            "where": "example-todo, web",
+            "ev": [
+              "src/web/dto.rs:35"
+            ],
+            "mark": "mod",
+            "focal": true,
+            "cross": true
+          },
+          {
+            "layer": "화면",
+            "claim": "새 화면은 보고 있는 목록의 id 를 함께 보내고, 열려 있던 AS-IS 화면은 제목만 보낸다.",
+            "where": "example-todo, static",
+            "ev": [
+              "static/index.html:787",
+              "AS-IS `static/index.html:76`"
+            ],
+            "mark": "mod",
+            "focal": false,
+            "cross": false
+          },
+          {
+            "layer": "사용자",
+            "claim": "할 일을 목록별로 나눠 본다. 열어 둔 화면은 새로고침해야 다시 추가할 수 있다.",
+            "where": null,
+            "ev": [],
+            "mark": null,
+            "focal": true,
+            "cross": false
+          }
+        ]
+      },
+      {
+        "label": "마감과 마감 기준 알림",
+        "nodes": [
+          {
+            "layer": "데이터",
+            "claim": "할 일에 마감이, 알림에 기준과 분 단위 간격이 생긴다.",
+            "where": "example-todo, migrations",
+            "ev": [
+              "migrations/0003_lists_tags_due.sql:52",
+              "migrations/0003_lists_tags_due.sql:74"
+            ],
+            "mark": "add",
+            "focal": false,
+            "cross": false
+          },
+          {
+            "layer": "동작",
+            "claim": "마감을 바꾸면 같은 트랜잭션에서 마감 기준 알림의 시각을 다시 계산한다.",
+            "where": "example-todo, application",
+            "ev": [
+              "src/application/todo_service.rs:142",
+              "src/domain/reminder.rs:215"
+            ],
+            "mark": "add",
+            "focal": false,
+            "cross": false
+          },
+          {
+            "layer": "사용자",
+            "claim": "마감 몇 분 전에 알림을 받고, 마감을 미루면 알림도 따라 움직인다.",
+            "where": null,
+            "ev": [],
+            "mark": null,
+            "focal": false,
+            "cross": false
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "layer": "api",
+      "lead": "기존 요청 가운데 할 일 추가만 필수 필드가 늘었고, 나머지는 필드와 엔드포인트가 더해졌다.",
+      "blocks": [
+        {
+          "type": "table",
+          "head": "api_fields",
+          "rows": [
+            [
+              "추가 요청 `list_id`",
+              "없음",
+              "필수",
+              "어느 목록에 넣을지 정한다"
+            ],
+            [
+              "추가 요청 `due_at`, `tag_ids`",
+              "없음",
+              "선택",
+              "없음"
+            ],
+            [
+              "할 일 응답 `list_id`, `due_at`, `tag_ids`, `version`",
+              "없음",
+              "항상 들어감",
+              "없음"
+            ],
+            [
+              "수정 요청 `due_at`, `tag_ids`, `version`",
+              "없음",
+              "선택",
+              "`version` 이 다르면 고치지 않는다"
+            ],
+            [
+              "이동 요청 `after`",
+              "빠지면 맨 앞",
+              "빠지면 맨 끝",
+              "같은 이름인데 빠졌을 때의 뜻이 바뀌었다"
+            ],
+            [
+              "이동 요청 `list_id`",
+              "없음",
+              "선택",
+              "주면 그 목록으로 옮긴다"
+            ],
+            [
+              "이동 응답",
+              "할 일 전체",
+              "옮겨 간 목록의 할 일",
+              "같은 배열인데 범위가 줄었다"
+            ],
+            [
+              "할 일 조회",
+              "쿼리 없음",
+              "쿼리 4개 선택",
+              "순서가 목록 순서, 그 안의 순서다"
+            ],
+            [
+              "알림 요청 `remind_at`",
+              "필수",
+              "`before_due_minutes` 와 둘 중 하나",
+              "없음"
+            ],
+            [
+              "알림 응답 `anchor`, `before_due_minutes`",
+              "없음",
+              "항상 들어감",
+              "없음"
+            ],
+            [
+              "SSE `reminder` 이벤트",
+              "`reminder_id`, `todo_id` 항상 값",
+              "`delivery_id` 추가, 두 id 는 null 가능",
+              "같은 이벤트가 두 번 올 수 있다"
+            ]
+          ],
+          "cmp": true,
+          "fold": "필드별 전후 표"
+        },
+        {
+          "type": "note",
+          "text": "새 엔드포인트는 10개다. 목록 5개, 태그 4개, 발송 기록 1개다. 생성 코드(codegen)는 이 리포에 없다."
+        },
+        {
+          "type": "src",
+          "text": "근거: `src/web/dto.rs:34`, `:83`, `:292`, `:365`, `src/web/mod.rs:38`. AS-IS 는 `src/web/dto.rs:41`"
+        },
+        {
+          "type": "details",
+          "summary": "payload 전문",
+          "blocks": [
+            {
+              "type": "include",
+              "file": "payload-1.diff.ko.html"
+            },
+            {
+              "type": "include",
+              "file": "payload-2.diff.ko.html"
+            },
+            {
+              "type": "include",
+              "file": "payload-3.diff.ko.html"
+            },
+            {
+              "type": "src",
+              "text": "출처: 두 버전의 실제 서버에 같은 동작을 해서 기록한 요청과 응답이다. 실행마다 달라지는 id 와 시각은 가리고 비교했다. 테스트는 요청을 코드 안에서 만들고 필드별로 확인해 전문이 없다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "layer": "data",
+      "lead": "테이블 둘이 여섯이 되고, 기존 두 테이블은 다시 만들어 행을 옮긴다.",
+      "blocks": [
+        {
+          "type": "include",
+          "file": "erd.ko.html"
+        },
+        {
+          "type": "src",
+          "text": "근거: `migrations/0003_lists_tags_due.sql`, AS-IS 는 `migrations/0002_ordering_and_reminders.sql`"
+        },
+        {
+          "type": "details",
+          "summary": "모델 코드 전후",
+          "blocks": [
+            {
+              "type": "include",
+              "file": "model-1.diff.ko.html"
+            },
+            {
+              "type": "include",
+              "file": "model-2.diff.ko.html"
+            },
+            {
+              "type": "include",
+              "file": "model-3.diff.ko.html"
+            },
+            {
+              "type": "include",
+              "file": "model-4.diff.ko.html"
+            },
+            {
+              "type": "include",
+              "file": "model-5.diff.ko.html"
+            },
+            {
+              "type": "src",
+              "text": "출처: AS-IS `src/domain/todo.rs:50`, `src/domain/reminder.rs:73`. TO-BE `src/domain/todo.rs:119`, `src/domain/reminder.rs:99`, `src/domain/list.rs:48`, `src/domain/tag.rs:72`, `src/domain/delivery.rs:16`"
+            }
+          ]
+        },
+        {
+          "type": "details",
+          "summary": "필드 전체 표",
+          "blocks": [
+            {
+              "type": "table",
+              "head": "data_fields",
+              "rows": [
+                [
+                  "`lists`",
+                  "없음",
+                  "이름은 대소문자 무시 유일. 행 「Inbox」를 고정 id 로 넣는다",
+                  "`0003:25`, `:35`"
+                ],
+                [
+                  "`todos.list_id`",
+                  "없음",
+                  "NOT NULL, 목록 삭제 시 함께 삭제. 기존 행은 Inbox id",
+                  "`0003:50`, `:60`"
+                ],
+                [
+                  "`todos.due_at`",
+                  "없음",
+                  "NULL 허용. 기존 행은 NULL",
+                  "`0003:52`"
+                ],
+                [
+                  "`todos.version`",
+                  "없음",
+                  "기본 1. 기존 행은 1",
+                  "`0003:55`"
+                ],
+                [
+                  "`todos` 순서 인덱스",
+                  "`(position)`",
+                  "`(list_id, position)`",
+                  "`0003:67`"
+                ],
+                [
+                  "`reminders.anchor`",
+                  "없음",
+                  "기본 `absolute`. 기존 행은 `absolute`",
+                  "`0003:74`, `:88`"
+                ],
+                [
+                  "`reminders.offset_minutes`",
+                  "없음",
+                  "마감 기준일 때 0~43200, 반복 불가",
+                  "`0003:82`"
+                ],
+                [
+                  "`tags`, `todo_tags`",
+                  "없음",
+                  "이름 유일, 색 7가지. 어느 쪽을 지워도 연결이 지워진다",
+                  "`0003:100`, `:107`"
+                ],
+                [
+                  "`reminder_deliveries`",
+                  "없음",
+                  "할 일이나 알림을 지우면 id 만 NULL 이 된다",
+                  "`0003:117`"
+                ]
+              ],
+              "cmp": true,
+              "fold": null
+            },
+            {
+              "type": "src",
+              "text": "`0003` 은 `migrations/0003_lists_tags_due.sql` 이다."
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "목록 삭제는 그 목록의 할 일과 알림, 태그 연결을 함께 지운다. `migrations/0003_lists_tags_due.sql:50`, `:73`, `:108`",
+            "할 일이나 알림을 지워도 발송 기록은 남고, 제목은 보낼 때 값을 복사해 둔 것이다. `migrations/0003_lists_tags_due.sql:116`",
+            "마감 변경은 마감 기준 알림의 시각에 옮겨 적힌다. `src/application/todo_service.rs:142`",
+            "발송 기록은 보낸 지 30일이 지나면 지운다. `src/infrastructure/sqlite/delivery_repo.rs:111`",
+            "복사, 복원, 내보내기 흐름은 없다. 라우트 14개가 만들기, 읽기, 고치기, 옮기기, 지우기뿐이다. `src/web/mod.rs:36`"
+          ]
+        }
+      ]
+    },
+    {
+      "layer": "behavior",
+      "lead": "같은 입력에 결과가 달라지는 경우는 일곱 가지다.",
+      "blocks": [
+        {
+          "type": "table",
+          "head": "inputs",
+          "rows": [
+            [
+              "옛 요청을 보내면: 제목만 넣은 추가",
+              "만들어진다",
+              "거절한다. `list_id` 필수",
+              "기록한 요청, `src/web/dto.rs:35`"
+            ],
+            [
+              "기존 행",
+              "목록 없음",
+              "모두 Inbox, 알림 유지",
+              "`phase2_rows_are_migrated_to_phase3_without_losing_reminders`"
+            ],
+            [
+              "읽은 뒤 다른 곳에서 먼저 고친 할 일을 수정",
+              "나중 것이 덮어쓴다",
+              "충돌로 거절한다",
+              "`version_conflict_is_409`"
+            ],
+            [
+              "다른 목록의 할 일 뒤로 이동",
+              "목록이 하나라 일어나지 않음",
+              "거절한다",
+              "`move_reorders_and_crosses_lists`"
+            ],
+            [
+              "마지막 목록 삭제",
+              "없음",
+              "거절한다",
+              "`list_endpoints`"
+            ],
+            [
+              "알림이 울림",
+              "이벤트만 보낸다",
+              "발송 기록을 쓰고 이벤트를 보낸다",
+              "`sse_stream_delivers_fired_reminder_and_log_records_it`"
+            ],
+            [
+              "알림을 보낸 뒤의 서버 로그",
+              "「reminders dispatched」",
+              "「reminders delivered」",
+              "`src/application/dispatcher.rs:31`, AS-IS `:22`"
+            ]
+          ],
+          "cmp": true,
+          "fold": "입력별 전후 표"
+        }
+      ]
+    },
+    {
+      "layer": "user",
+      "lead": "요약 표에 없는 행동 넷도 이 작업 트리 커밋에 들어 있다.",
+      "blocks": [
+        {
+          "type": "table",
+          "head": "user_action",
+          "head_last": "작업 트리 커밋",
+          "rows": [
+            [
+              "같은 할 일을 두 곳에서 고친다",
+              "나중 것이 덮어쓴다",
+              "늦은 쪽에 「다른 곳에서 먼저 바뀌었어요.」로 시작하는 문구가 뜬다",
+              "포함"
+            ],
+            [
+              "목록 이름을 바꾸고 순서를 옮긴다",
+              "없음",
+              "왼쪽 목록의 「이름」과 화살표로 한다",
+              "포함"
+            ],
+            [
+              "목록을 지운다",
+              "없음",
+              "「지우기」를 한 번 더 눌러야 지워진다. 마지막 목록은 못 지운다",
+              "포함"
+            ],
+            [
+              "할 일을 왼쪽 목록에 끌어 놓는다",
+              "없음",
+              "그 목록의 맨 끝으로 옮겨진다",
+              "포함"
+            ]
+          ],
+          "cmp": true,
+          "fold": null
+        },
+        {
+          "type": "src",
+          "text": "근거: `static/index.html:121`, `:397`, `:415`, `:731`"
+        }
+      ]
+    }
+  ],
+  "compat": {
+    "lead": "깨지는 호출처 2곳, 그대로인 호출처 5곳, 해당 없음 2곳, 확인하지 못함 1곳.",
+    "rows": [
+      {
+        "consumer": "열려 있던 AS-IS 화면: 할 일 추가",
+        "breaks": "upd",
+        "until": "reload",
+        "counts_as": null,
+        "old": "제목만 보낸다. AS-IS `static/index.html:76`",
+        "when": "서버가 새 버전이 된 뒤 추가하면 422 `invalid_body`, 「missing field \\`list_id\\`」",
+        "safe": "새로고침하면 풀린다"
+      },
+      {
+        "consumer": "열려 있던 AS-IS 화면: 다른 목록 할 일 사이로 순서 이동",
+        "breaks": "upd",
+        "until": "reload",
+        "counts_as": null,
+        "old": "이웃 id 만 보낸다. AS-IS `static/index.html:79`",
+        "when": "목록이 둘 이상이고 이웃이 다른 목록이면 422 `invalid_move`, 「move target not found」",
+        "safe": "새로고침하면 풀린다"
+      },
+      {
+        "consumer": "열려 있던 AS-IS 화면: 완료 체크와 제목 수정",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "바꿀 필드만 보낸다. AS-IS `static/index.html:77`",
+        "when": "없음. 200. 보내지 않은 필드는 그대로 둔다. `src/application/todo_service.rs:23`",
+        "safe": "처음부터"
+      },
+      {
+        "consumer": "열려 있던 AS-IS 화면: 한 목록 안의 순서 이동",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "AS-IS `static/index.html:79`",
+        "when": "없음. 200",
+        "safe": "처음부터"
+      },
+      {
+        "consumer": "열려 있던 AS-IS 화면: 알림 추가, 할 일 삭제",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "AS-IS `static/index.html:78`, `:82`",
+        "when": "없음. 201, 204",
+        "safe": "처음부터"
+      },
+      {
+        "consumer": "열려 있던 AS-IS 화면: 목록 읽기와 알림 수신",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "제목과 알림 id 만 읽는다. AS-IS `static/index.html:363`",
+        "when": "없음. 늘어난 필드는 읽지 않는다. 추정: 알림 수신은 코드로만 확인했다",
+        "safe": "처음부터"
+      },
+      {
+        "consumer": "새 화면",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "쓰지 않는다",
+        "when": "없음. 서버 바이너리에 들어 있어 함께 나간다. `src/web/handlers/mod.rs:10`",
+        "safe": "처음부터"
+      },
+      {
+        "consumer": "배포 중 구버전 서버",
+        "breaks": "na",
+        "until": null,
+        "counts_as": null,
+        "old": "프로세스 하나를 전제한다. `src/application/context.rs:17`",
+        "when": "없음. 둘을 함께 띄우면 구버전은 옮긴 DB 에서 시작하지 못한다",
+        "safe": "해당 없음"
+      },
+      {
+        "consumer": "배포된 버전: 없음",
+        "breaks": "na",
+        "until": null,
+        "counts_as": null,
+        "old": "리모트 0개, 태그 0개, `.github` 없음",
+        "when": "없음",
+        "safe": "해당 없음"
+      },
+      {
+        "consumer": "리포 밖 호출처",
+        "breaks": "unverified",
+        "until": null,
+        "counts_as": null,
+        "old": "리포 안에서는 찾을 수 없다",
+        "when": "제목만 보내는 추가가 있으면 첫 행과 같다",
+        "safe": "확인하지 못함"
+      }
+    ],
+    "partial": "화면이 서버 바이너리에 들어 있어 한쪽만 나간 상태는 없다. 남는 것은 이미 열려 있던 화면뿐이다."
+  },
+  "unintended": []
+}

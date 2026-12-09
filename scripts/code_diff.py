@@ -22,7 +22,7 @@ side by side and unified. The reader switches with the buttons in the head.
   (after --start-b). For the request cell of a scenario; only for what can break because of that line.
 - --view unified opens unified first (the scenario panels are narrow). Default: side by side, unified on a narrow screen.
 - --verb POST puts the HTTP method in its own box before the label; then --label holds the path and what it is (「/api/todos 요청 본문」).
-- Save the output to a file next to your body.html (> s1-p2.diff.html); the template's include line pulls it in when build.py runs.
+- Save the output to a file next to your doc.json (> s1-p2.diff.html) and name it in an include block; build.py pulls it in.
   Standard library only.
 """
 import difflib

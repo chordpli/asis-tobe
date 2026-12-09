@@ -168,7 +168,8 @@ A note holds seven things: the command that captures screens, where the API spec
 ```text
 SKILL.md                  The skill: principles and the ten steps
 references/
-  template.html           Document body to fill (no styles or scripts)
+  doc-json.md             The shape of doc.json, the facts the model writes
+  doc.skeleton.json       Starting doc.json; build.py renders it into the page
   shell.html              Styles and scripts; build.py wraps the body in it
   document.md             Rules for the summary, question cards, and layer sections
   scenario-rail.md        Rules for the six scenario steps

@@ -5,9 +5,10 @@
 
 What it finds:
 - placeholder: a {{ or }} is left in the text or an attribute. Fill it or delete the element. Not counted: line diffs (.dv) and <pre>, which hold real code; inline <code> still counts
-- comment: an HTML comment is left. build.py removes the template's comments, so this document was not built by it or was edited afterwards. Build it again from body.html
+- comment: an HTML comment is left. build.py removes the template's comments, so this document was not built by it or was edited afterwards. Build it again from doc.json
 - badge: not exactly one .brk, or it does not carry exactly one of yes, ord, upd, no. Keep one badge with one class
-- phase: the Data or API spec layer is on and the decision card does not have exactly one span.phase right after the badge, its class is not
+- phase: a .downtime that is not a span right after the badge, is not worded 중단 필요 / Needs downtime, or sits on a badge other than ord or yes.
+  Also: the Data or API spec layer is on and the decision card does not have exactly one span.phase right after the badge, its class is not
   one of expand, migrate, contract, swap, or its text is not that class's label (확장 단계, 옮기기 단계, 축소 단계, 한 번에 교체 / Expand step,
   Migrate step, Contract step, Swap in one release). Also: a .phase while both layers are off, and an expand step whose badge is yes or ord,
   or whose rollback is 되돌리기 불가 / No rollback, with no sentence starting 확장 단계지만 / Expand step, yet that says why.
@@ -35,7 +36,7 @@ What it finds:
 - solo: a .stage.solo does not have one frame and a p.missing, or a two-sided stage does not have two frames
 - img: a capture has no alt, width, or height
 - pair-size: the two captures of a stage differ in width or height. Crop them to the same size
-- no-marks: a two-sided stage has no .mark box. Mark what changed
+- no-marks: a two-sided stage has no .mark box. Mark what changed (a .stage.same, two identical captures shown as evidence, has none)
 - chain-len: an impact path branch has more than seven nodes, or there are more than three branches. Merge or split
 - chain-focal: the whole path has not one or two .focal nodes
 - chain-label: with two or more branches, a branch is not preceded by its p.src 「갈래 n: …」 / "Branch n: …" label
@@ -64,7 +65,7 @@ from html.parser import HTMLParser
 LANG = {
     'ko': {
         'consumer': '호출처',
-        'yn': [('yes', r'^예$'), ('ord', r'^순서를 어기면$'), ('upd', r'^(새로고침|재시작|업데이트) 전까지$'), ('no', r'^아니오$')],
+        'yn': [('yes', r'^예$'), ('ord', r'^순서를 어기면$'), ('upd', r'^((새로고침|재시작|업데이트|만료) 전까지|배포가 끝날 때까지)$'), ('no', r'^아니오$')],
         'yn_skip': r'^(해당 없음|확인하지 못함)$',
         'existing': '기존 데이터',
         'outside': '리포 밖 호출처',
@@ -88,12 +89,13 @@ LANG = {
         'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '한 번에 교체'},
         'phase_layers': ('데이터', 'API 스펙'),
         'phase_why': r'확장 단계지만',
+        'downtime': '중단 필요',
         'back_no': '되돌리기 불가',
     },
     'en': {
         'consumer': 'Consumer',
         'yn': [('yes', r'^yes$'), ('ord', r'^(breaks )?(if|when) (the )?(rollout |deploy )?order is (wrong|violated|broken|not kept)$'),
-               ('upd', r'^until (re)?(loaded|reloaded|restarted|updated)$'), ('no', r'^no$')],
+               ('upd', r'^until (re)?(loaded|reloaded|restarted|updated|expired)$|^until the deploy ends$'), ('no', r'^no$')],
         'yn_skip': r'^(not applicable|not verified)$',
         'existing': 'Existing data',
         'outside': 'Outside the repo',
@@ -118,6 +120,7 @@ LANG = {
         'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Swap in one release'},
         'phase_layers': ('Data', 'API contract'),
         'phase_why': r'Expand step, yet',
+        'downtime': 'Needs downtime',
         'back_no': 'No rollback',
     },
 }
@@ -366,10 +369,22 @@ def lint(src):
             hit('phase', ph, f'.phase classes {sorted(ph.cls)} need exactly one of {", ".join(L["phase"])}')
         elif text(ph) != L['phase'][next(iter(kinds))]:
             hit('phase', ph, f'.phase.{next(iter(kinds))} reads 「{text(ph)}」, write 「{L["phase"][next(iter(kinds))]}」')
-        if brks and sibling(brks[0], 1) is not ph:
+        nxt = sibling(brks[0], 1) if brks else None
+        if nxt is not None and 'downtime' in nxt.cls:
+            nxt = sibling(nxt, 1)
+        if brks and nxt is not ph:
             hit('phase', ph, '.phase must be a span right after the badge')
         elif ph.tag != 'span':
             hit('phase', ph, '.phase must be a span right after the badge')
+
+    # downtime tag: right after the badge, fixed wording, only with ord or yes
+    for dt in q(main, None, 'downtime'):
+        if dt.tag != 'span' or not brks or sibling(brks[0], 1) is not dt:
+            hit('phase', dt, '.downtime must be a span right after the badge')
+        if text(dt) != L['downtime']:
+            hit('phase', dt, f'.downtime reads 「{text(dt)}」, write 「{L["downtime"]}」')
+        if badge not in ('ord', 'yes'):
+            hit('phase', dt, f'.downtime goes with a badge of ord or yes, not {badge}')
 
     # badge-compat, yn-class
     compats = [t for t in q(main, 'table') if L['consumer'] in header_cells(t)]
@@ -616,7 +631,7 @@ def lint(src):
                 nums.append(int(text(n)))
             else:
                 hit('marks', mk, 'a .mark without a numbered .n')
-        if not solo and not q(st, None, 'mark'):
+        if not solo and 'same' not in st.cls and not q(st, None, 'mark'):
             hit('no-marks', st, 'two-sided stage has no .mark')
         calls = []
         for ol in q(st, 'ol', 'callouts'):

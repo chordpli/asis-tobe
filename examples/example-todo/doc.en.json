@@ -1,0 +1,1335 @@
+{
+  "lang": "en",
+  "title": "Split todos into multiple lists and add tags and due dates",
+  "lead": "Adds lists, tags, due dates, due-based reminders, and a delivery log to the todo app. The storage schema changes, so the server migrates existing data to the new schema when it starts.",
+  "repos": [
+    "example-todo"
+  ],
+  "prs": 0,
+  "date": "2026-11-13",
+  "unchanged": [],
+  "summary": {
+    "phase": "swap",
+    "downtime": false,
+    "verdict": "Users can split todos into lists and use tags, due dates, and due-based reminders. All existing todos go into the default list.",
+    "warn": "Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.",
+    "data_warn": null,
+    "rollback": {
+      "kind": "no",
+      "text": "Going back to the old version after the deploy leaves the server unable to start. The way back is a backup of the DB file taken before the deploy, and everything written after it is lost. `Error: Migrate(VersionMissing(3))`"
+    },
+    "ship": null,
+    "order": {
+      "rows": [
+        {
+          "step": 1,
+          "pr": "Commit the working tree",
+          "commit": "Uncommitted",
+          "after": "None"
+        },
+        {
+          "step": 2,
+          "pr": "Restart the server",
+          "commit": "None",
+          "after": "Commit of 1"
+        },
+        {
+          "step": 3,
+          "pr": "Reload open screens",
+          "commit": "None",
+          "after": "Restart of 2"
+        }
+      ],
+      "note": "The migration runs in step 2. No version is deployed. The repo has no remote, no tag, and no deploy workflow."
+    }
+  },
+  "user_changes": {
+    "rows": [
+      [
+        "Add a todo",
+        "Title only",
+        "Added to the list in view, optional due date"
+      ],
+      [
+        "Create a list and move todos",
+        "Not possible",
+        "Create lists and move todos into them"
+      ],
+      [
+        "Tag todos and filter by tag",
+        "Not possible",
+        "Up to 10 tags, a view per tag"
+      ],
+      [
+        "Set a due date",
+        "Not possible",
+        "Due date shown, plus the “Overdue” view"
+      ],
+      [
+        "Set a reminder",
+        "At a set time only",
+        "Also some minutes before the due date"
+      ],
+      [
+        "Review sent reminders",
+        "Not possible",
+        "30 days in “Recent reminders”"
+      ]
+    ],
+    "note": "All existing todos go into the “Inbox” list, and their reminders stay as they are."
+  },
+  "scope": {
+    "rerun": 30,
+    "fixed": 2
+  },
+  "asks": {
+    "decide": {
+      "items": [
+        {
+          "text": "An add request without a list id is rejected. Putting it in the default list instead would keep open screens working. Should it?",
+          "ev": "`src/web/dto.rs:35`"
+        },
+        {
+          "text": "The default list has an English name, “Inbox”. Should it get a Korean name?",
+          "ev": "`migrations/0003_lists_tags_due.sql:38`"
+        },
+        {
+          "text": "Deleting a list also deletes its todos and their reminders. Is one more press, on “Yes, delete”, enough confirmation?",
+          "ev": "`static/index.html:401`"
+        },
+        {
+          "text": "The delivery log is deleted after 30 days. Is this period right?",
+          "ev": "`src/application/reminder_service.rs:41`"
+        },
+        {
+          "text": "An error with no friendly message defined shows the server's English text as is. Should it be in Korean?",
+          "ev": "`static/index.html:120`, `:142`"
+        },
+        {
+          "text": "The same reminder can arrive twice. The code prefers a duplicate to a missed reminder. Is that acceptable?",
+          "ev": "`src/web/dto.rs:363`"
+        },
+        {
+          "text": "When the same todo is edited in two places, the later edit is discarded. Is merging needed?",
+          "ev": "`static/index.html:601`"
+        },
+        {
+          "text": "The screen offers five due-based reminders: 10 minutes, 30 minutes, 1 hour, 3 hours, and 1 day before. Are more needed?",
+          "ev": "`static/index.html:193`"
+        },
+        {
+          "text": "A todo takes up to 10 tags. Tags come in 7 colors, and the default is gray. Keep it this way?",
+          "ev": "`src/domain/todo.rs:133`, `src/domain/tag.rs:40`"
+        },
+        {
+          "text": "List names take up to 50 characters and tag names up to 30. Keep it this way?",
+          "ev": "`src/domain/list.rs:24`, `src/domain/tag.rs:16`"
+        }
+      ]
+    },
+    "read": {
+      "size": {
+        "files": 32,
+        "add": 4051,
+        "del": 928,
+        "new": 13,
+        "new_lines": 1271
+      },
+      "files": [
+        {
+          "path": "migrations/0003_lists_tags_due.sql",
+          "why": "recreates two tables and moves the existing rows"
+        },
+        {
+          "path": "static/index.html",
+          "why": "the whole screen, +566 lines"
+        },
+        {
+          "path": "src/web/dto.rs",
+          "why": "request and response shapes, +239 lines"
+        }
+      ],
+      "premises": [
+        "A comment states that the ordering lock assumes a single process. `src/application/context.rs:17`",
+        "The header states that the migration turns foreign keys off outside a transaction and wraps its statements itself. `migrations/0003_lists_tags_due.sql:1`, `:4`"
+      ],
+      "tests": "`src` unit 23→28, `tests/api.rs` 7→10, `tests/migrations.rs` 1→3, `tests/services.rs` 19→39. Run result: 80 passed"
+    },
+    "check": {
+      "items": [
+        "Keep the old version's screen open, switch only the server to the new version, and add a todo. A red English message must appear, and after a reload the todo must be added.",
+        "Start the old version on a DB file that the new version has already started on once. The server must fail to start.",
+        "Create three todos and one reminder in the old version, then start the new version. All three must be in “Inbox” and the reminder must remain.",
+        "Create the list “Work” and move one todo into it from “Edit”. The count next to “Work” on the left must become 1.",
+        "Set a due date on a todo, then under “Reminders” choose “30 minutes before due”. The reminder list must show the time 30 minutes before the due date.",
+        "On the old screen left open, move up a todo that is in another list. The English message must appear and the order must stay the same.",
+        "Editing the same todo in two places was verified by a test. `version_conflict_is_409`"
+      ],
+      "get": "TO-BE is the uncommitted working tree, AS-IS is a copy extracted with `git archive 8243b68`",
+      "run": "`cargo build`, then `PORT=3171 DATABASE_URL=sqlite://<file> target/debug/example-todo`",
+      "seed": "three todos, `Sort the grocery list`, `Draft quarterly report`, and `Dentist appointment`. One reminder, on `Dentist appointment`, for 2026-11-20 at 09:00."
+    }
+  },
+  "scenarios": {
+    "lead": "In scenario 1, five of the six steps change. Scenarios 2 and 3 are actions that were not possible in AS-IS.",
+    "items": [
+      {
+        "title": "The user adds a todo",
+        "new": null,
+        "default": 2,
+        "prs": [],
+        "commits": null,
+        "cutover": null,
+        "timeline": null,
+        "cells": [
+          {
+            "name": null,
+            "kind": "mod",
+            "a": "No lists",
+            "b": "Inbox in view",
+            "small": "Existing data",
+            "gist": "Lists appear",
+            "src": "the same todos were inserted into both servers through the API. `migrations/0003_lists_tags_due.sql:35`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": "There are three todos and one reminder. Lists do not exist as a concept.",
+                "b": "The same three todos and one reminder are in the “Inbox” list, and the user is viewing that list."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "a": "Title only",
+            "b": "+ list_id",
+            "small": "POST /api/todos body",
+            "gist": "One required field added",
+            "src": "an example taken from the test's expected values. `crud_flow`, `tests/api.rs:120`. The full payload the screen sent is under [API contract](#api).",
+            "blocks": [
+              {
+                "type": "include",
+                "file": "s1-p2.diff.en.html"
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "a": "6 fields",
+            "b": "10 fields",
+            "small": "201 response of POST /api/todos",
+            "gist": "Four fields added",
+            "src": "`src/web/dto.rs:120`, `crud_flow`",
+            "blocks": [
+              {
+                "type": "fields",
+                "rows": [
+                  {
+                    "field": "list_id",
+                    "type": "UUID",
+                    "change": "add",
+                    "res": "Todo"
+                  },
+                  {
+                    "field": "due_at",
+                    "type": "timestamp | null",
+                    "change": "add",
+                    "res": "Todo"
+                  },
+                  {
+                    "field": "tag_ids",
+                    "type": "UUID[]",
+                    "change": "add",
+                    "res": "Todo"
+                  },
+                  {
+                    "field": "version",
+                    "type": "integer",
+                    "change": "add",
+                    "res": "Todo"
+                  },
+                  {
+                    "field": "`id`, `title`, `completed`, and 3 more",
+                    "type": null,
+                    "change": "eq",
+                    "res": "Todo"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "a": "One column",
+            "b": "Lists on left",
+            "small": "Todo screen",
+            "gist": "Lists on the left, due-date input",
+            "src": "`static/index.html:73`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": "One title input and the todos are shown in a single column.",
+                "b": "Views, lists, and tags appear on the left, and a due-date input sits next to the title."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": "`src/web/mod.rs:71`, AS-IS `src/web/mod.rs:52`. `grep -rniE \"captureException|sentry|gtag|analytics|posthog\" src static Cargo.toml` exit code 1",
+            "blocks": [
+              {
+                "type": "same",
+                "text": "Both sides write the request log in one middleware. App error reporting and analytics events: not applicable. A grep for such calls finds 0 hits."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "a": "6 columns",
+            "b": "+ list, version",
+            "small": "todos row",
+            "gist": "Three columns added",
+            "src": "`migrations/0003_lists_tags_due.sql:48`, `:67`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": "One row is created. Its columns are id, title, completion time, position, creation time, and update time.",
+                "b": "The same row also stores the list id, version 1, and an empty due date. The position is assigned within that list.",
+                "rich": true
+              }
+            ]
+          }
+        ],
+        "stages": [
+          {
+            "title": "right after adding the todo “Buy milk”",
+            "wide": true,
+            "a": {
+              "src": "s1-stage.a.en.webp",
+              "w": 980,
+              "h": 447,
+              "alt": "A title input and four todos are shown in a single column",
+              "marks": [
+                {
+                  "x": 18.4,
+                  "y": 89.3,
+                  "w": 63.2,
+                  "h": 6.1,
+                  "n": 3,
+                  "out": null
+                }
+              ]
+            },
+            "b": {
+              "src": "s1-stage.b.en.webp",
+              "w": 980,
+              "h": 447,
+              "alt": "Views, lists, and tags are on the left, and the four todos of Inbox are on the right",
+              "marks": [
+                {
+                  "x": 1,
+                  "y": 6.2,
+                  "w": 25.7,
+                  "h": 83,
+                  "n": 1,
+                  "out": null
+                },
+                {
+                  "x": 70.2,
+                  "y": 16.4,
+                  "w": 23.2,
+                  "h": 10.4,
+                  "n": 2,
+                  "out": "down"
+                },
+                {
+                  "x": 28,
+                  "y": 82,
+                  "w": 71,
+                  "h": 6.1,
+                  "n": 3,
+                  "out": null
+                }
+              ]
+            },
+            "missing": null,
+            "offs": null,
+            "capnote": "Real server (not a mock)",
+            "callouts": [
+              {
+                "n": 1,
+                "side": "b",
+                "b": "Three groups appear on the left: views, lists, and tags. The number next to “Inbox” is the count of remaining todos."
+              },
+              {
+                "n": 2,
+                "side": "b",
+                "b": "An input for choosing a due date sits next to the title. It can be left empty."
+              },
+              {
+                "n": 3,
+                "side": "both",
+                "a": "“Drag ⠿, or press Alt+↑/↓ on an item, to reorder.”",
+                "b": "“Drag ⠿ to reorder, or drop an item on a list on the left to move it. Alt+↑/↓ on an item works too.”"
+              }
+            ],
+            "note": "The heading changed from “Todos” to “Inbox”, the name of the list in view. That change follows from box 1, so it has no box of its own."
+          },
+          {
+            "title": "adding from a screen opened before the deploy",
+            "wide": true,
+            "a": {
+              "src": "s1-stage-2.a.en.webp",
+              "w": 680,
+              "h": 469,
+              "alt": "On the old screen, a todo was added and there are now four todos",
+              "marks": [
+                {
+                  "x": 4.8,
+                  "y": 71.5,
+                  "w": 90.4,
+                  "h": 12.1,
+                  "n": 1,
+                  "out": "down"
+                }
+              ]
+            },
+            "b": {
+              "src": "s1-stage-2.b.en.webp",
+              "w": 680,
+              "h": 469,
+              "alt": "On the same screen, adding another todo shows a red English error message and the todos are unchanged",
+              "marks": [
+                {
+                  "x": 4.6,
+                  "y": 30.2,
+                  "w": 90.8,
+                  "h": 11.2,
+                  "n": 1,
+                  "out": "down"
+                }
+              ]
+            },
+            "missing": null,
+            "offs": null,
+            "capnote": "Real server (not a mock)",
+            "callouts": [
+              {
+                "n": 1,
+                "side": "both",
+                "a": "While the server is the old version, “Buy milk” is added at the end.",
+                "b": "Once only the server is the new version, the screen shows “Failed to deserialize the JSON body into the target type: missing field \\`list_id\\` at line 1 column 35”. The entered “Stop by the dry cleaner” is not saved."
+              }
+            ],
+            "note": "Both sides are the old version's screen. One tab stayed open while only the server on the same port was switched to the new version."
+          }
+        ]
+      },
+      {
+        "title": "The user creates a list and moves a todo",
+        "new": "The old code has no list API and no list screen. `git grep -n \"api/lists\" 8243b68 -- src static` 0 hits",
+        "default": 2,
+        "prs": [],
+        "commits": null,
+        "cutover": null,
+        "timeline": null,
+        "cells": [
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": "the same data as the setup of scenario 1.",
+            "blocks": [
+              {
+                "type": "same",
+                "text": "The state after scenario 1. There are four todos and one reminder."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "2 POSTs",
+            "small": "Two requests",
+            "gist": "New requests",
+            "src": "recorded from the requests the screen sent. Ids are shortened to `<id>`. `static/index.html:147`, `:598`",
+            "blocks": [
+              {
+                "type": "include",
+                "file": "s2-p2.diff.en.html"
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "201, 200",
+            "small": "List 201, move 200",
+            "gist": "New responses",
+            "src": "`move_reorders_and_crosses_lists`, `src/web/handlers/todos.rs:54`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "Creating a list returns the new list. The move returns the todos of the destination list in order, and the version of the moved todo becomes 2."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "Work 1",
+            "small": "The list “Work”",
+            "gist": "New screen",
+            "src": "`static/index.html:357`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "“Work” appears in the lists on the left, and the counts become Inbox 3 and Work 1."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": null,
+            "blocks": [
+              {
+                "type": "same",
+                "text": "The evidence is the same as for the logs of scenario 1."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "Version 1→2",
+            "small": "lists and todos rows",
+            "gist": "Row added, todo moved",
+            "src": "`src/application/todo_service.rs:153`, `migrations/0003_lists_tags_due.sql:25`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "One row is created in lists. The moved todo gets the new list id and the last position in the new list."
+              }
+            ]
+          }
+        ],
+        "stages": [
+          {
+            "title": "after moving “Draft quarterly report” to “Work”",
+            "wide": true,
+            "a": null,
+            "b": {
+              "src": "s2-stage.b.en.webp",
+              "w": 980,
+              "h": 455,
+              "alt": "The lists on the left show Inbox 3 and the new list 1, and the right shows the moved todo in the new list",
+              "marks": [
+                {
+                  "x": 1,
+                  "y": 39.4,
+                  "w": 25.7,
+                  "h": 25.9,
+                  "n": 1,
+                  "out": "up"
+                },
+                {
+                  "x": 28.1,
+                  "y": 33.4,
+                  "w": 70.7,
+                  "h": 12.4,
+                  "n": 2,
+                  "out": "up"
+                }
+              ]
+            },
+            "missing": "the old screen has no place to create or choose a list.",
+            "offs": null,
+            "capnote": "Real server (not a mock)",
+            "callouts": [
+              {
+                "n": 1,
+                "side": "b",
+                "b": "“Work” appears in the lists. The counts are “Inbox” 3 and “Work” 1."
+              },
+              {
+                "n": 2,
+                "side": "b",
+                "b": "“Draft quarterly report” is shown in the “Work” list."
+              }
+            ],
+            "note": null
+          }
+        ]
+      },
+      {
+        "title": "The user sets a reminder 30 minutes before due",
+        "new": "The old code has no due-date field. `git grep -nE \"due_at|before_due\" 8243b68 -- src static` 0 hits",
+        "default": 2,
+        "prs": [],
+        "commits": null,
+        "cutover": null,
+        "timeline": null,
+        "cells": [
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": "the same data as the setup of scenario 1.",
+            "blocks": [
+              {
+                "type": "same",
+                "text": "“Dentist appointment” has one reminder, for 2026-11-20 at 09:00."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "PATCH, POST",
+            "small": "Two requests",
+            "gist": "New requests",
+            "src": "recorded from the requests the screen sent. Ids are shortened to `<id>`. `static/index.html:585`, `:650`",
+            "blocks": [
+              {
+                "type": "include",
+                "file": "s3-p2.diff.en.html"
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "anchor due",
+            "small": "Reminder 201 response",
+            "gist": "New response",
+            "src": "`src/web/dto.rs:299`, `src/domain/reminder.rs:169`, `reminder_endpoints`",
+            "blocks": [
+              {
+                "type": "fields",
+                "rows": [
+                  {
+                    "field": "anchor",
+                    "type": "\"due\"",
+                    "change": "add",
+                    "res": "Reminder"
+                  },
+                  {
+                    "field": "before_due_minutes",
+                    "type": "30",
+                    "change": "add",
+                    "res": "Reminder"
+                  },
+                  {
+                    "field": "remind_at",
+                    "type": null,
+                    "change": "mod",
+                    "res": "The server fills it with the due date minus 30 minutes"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "30 min before due",
+            "small": "The todo's reminder panel",
+            "gist": "New screen",
+            "src": "`static/index.html:320`, `:500`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "“Due Fri, 11/20, 02:00 PM” appears under the todo. “30 minutes before due (Fri, 11/20, 01:30 PM)” appears in the reminder list."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "same",
+            "small": null,
+            "src": null,
+            "blocks": [
+              {
+                "type": "same",
+                "text": "The evidence is the same as for the logs of scenario 1."
+              }
+            ]
+          },
+          {
+            "name": null,
+            "kind": "add",
+            "b": "13:30 reminder",
+            "small": "todos and reminders rows",
+            "gist": "Due date and reminder saved",
+            "src": "`src/application/todo_service.rs:142`, `src/domain/reminder.rs:215`, `reanchor_follows_due_changes`",
+            "blocks": [
+              {
+                "type": "split",
+                "a": null,
+                "b": "The due date is saved on the todo and its version becomes 2. The reminder row is due-based, 30 minutes before. If the due date changes later, the time of this reminder is recalculated too."
+              }
+            ]
+          }
+        ],
+        "stages": [
+          {
+            "title": "after setting a due date and a reminder on “Dentist appointment”",
+            "wide": true,
+            "a": null,
+            "b": {
+              "src": "s3-stage.b.en.webp",
+              "w": 980,
+              "h": 530,
+              "alt": "The due date shows under the todo, and the reminder panel has a reminder 30 minutes before due",
+              "marks": [
+                {
+                  "x": 35,
+                  "y": 44.7,
+                  "w": 18.8,
+                  "h": 4.8,
+                  "n": 1,
+                  "out": "up"
+                },
+                {
+                  "x": 33.4,
+                  "y": 63.7,
+                  "w": 55.4,
+                  "h": 6.5,
+                  "n": 2,
+                  "out": null
+                },
+                {
+                  "x": 33.4,
+                  "y": 71.2,
+                  "w": 19.6,
+                  "h": 7.4,
+                  "n": 3,
+                  "out": null
+                }
+              ]
+            },
+            "missing": "the old screen has no due-date input and no due-based reminder option.",
+            "offs": null,
+            "capnote": "Real server (not a mock)",
+            "callouts": [
+              {
+                "n": 1,
+                "side": "b",
+                "b": "“Due Fri, 11/20, 02:00 PM” is shown under the title."
+              },
+              {
+                "n": 2,
+                "side": "b",
+                "b": "“30 minutes before due (Fri, 11/20, 01:30 PM)” appears in the reminder list."
+              },
+              {
+                "n": 3,
+                "side": "b",
+                "b": "The user chooses the reminder type: “At a set time”, or one of five from 10 minutes to 1 day before due."
+              }
+            ],
+            "note": "The reminder time input defaults to one hour after the capture time, so it differs in every capture."
+          }
+        ]
+      }
+    ]
+  },
+  "base": {
+    "rows": [
+      [
+        "asis",
+        "example-todo",
+        "8243b68",
+        "The commit the work started from"
+      ],
+      [
+        "tobe",
+        "example-todo",
+        "Uncommitted",
+        "Working tree, plus 13 untracked new files"
+      ],
+      [
+        "Captures, AS-IS side",
+        "example-todo",
+        "8243b68",
+        "Both stages of scenario 1. Real server, 1280×800, en-US, Asia/Seoul"
+      ],
+      [
+        "Captures, TO-BE side",
+        "example-todo",
+        "Uncommitted",
+        "All stages. Cropped to 980px wide, except the second stage at 680px"
+      ],
+      [
+        "Boxes",
+        "example-todo",
+        "Uncommitted",
+        "Element positions as read by the browser, border widened. Two boxes in the last stage were resized to clear the text"
+      ],
+      [
+        "Binaries",
+        "example-todo",
+        "Both",
+        "sha256 prefix: AS-IS `ea0dab25`, TO-BE `ac7cff9f`"
+      ]
+    ],
+    "runs": [
+      [
+        1,
+        "`8243b68` screen, uncommitted server",
+        "7 request types from the open screen",
+        "2 rejected, 5 succeeded"
+      ],
+      [
+        2,
+        "Uncommitted",
+        "Start on AS-IS data",
+        "3 todos in Inbox, 1 reminder kept"
+      ],
+      [
+        3,
+        "8243b68",
+        "Start on migrated data",
+        "Failed to start"
+      ]
+    ],
+    "note": "The English captures were taken on 2026-11-16 from copies of both versions whose interface text was translated to English. The Korean title in the test example of scenario 1 is written in English the same way. Behavior and code are otherwise the same. The binaries of the copies have the sha256 prefixes `04176e00` for AS-IS and `9faf45c8` for TO-BE."
+  },
+  "chain": {
+    "lead": "The list id becomes required, which blocks adding from a screen left open. The due-date field leads to due-based reminders.",
+    "branches": [
+      {
+        "label": "the list id becomes required",
+        "nodes": [
+          {
+            "layer": "Data",
+            "claim": "A lists table is added, and every todo requires a list id.",
+            "where": "example-todo, migrations",
+            "ev": [
+              "migrations/0003_lists_tags_due.sql:25",
+              "migrations/0003_lists_tags_due.sql:50"
+            ],
+            "mark": "add",
+            "focal": false,
+            "cross": false
+          },
+          {
+            "layer": "API contract",
+            "claim": "`list_id` is required in the add-todo request.",
+            "where": "example-todo, web",
+            "ev": [
+              "src/web/dto.rs:35"
+            ],
+            "mark": "mod",
+            "focal": true,
+            "cross": true
+          },
+          {
+            "layer": "Screen",
+            "claim": "The new screen also sends the id of the list in view. An AS-IS screen that was already open sends the title only.",
+            "where": "example-todo, static",
+            "ev": [
+              "static/index.html:787",
+              "AS-IS `static/index.html:76`"
+            ],
+            "mark": "mod",
+            "focal": false,
+            "cross": false
+          },
+          {
+            "layer": "User",
+            "claim": "Users view todos by list. A screen left open can add todos again only after a reload.",
+            "where": null,
+            "ev": [],
+            "mark": null,
+            "focal": true,
+            "cross": false
+          }
+        ]
+      },
+      {
+        "label": "due dates and due-based reminders",
+        "nodes": [
+          {
+            "layer": "Data",
+            "claim": "Todos get a due date. Reminders get an anchor and an offset in minutes.",
+            "where": "example-todo, migrations",
+            "ev": [
+              "migrations/0003_lists_tags_due.sql:52",
+              "migrations/0003_lists_tags_due.sql:74"
+            ],
+            "mark": "add",
+            "focal": false,
+            "cross": false
+          },
+          {
+            "layer": "Behavior",
+            "claim": "Changing the due date recalculates the time of due-based reminders in the same transaction.",
+            "where": "example-todo, application",
+            "ev": [
+              "src/application/todo_service.rs:142",
+              "src/domain/reminder.rs:215"
+            ],
+            "mark": "add",
+            "focal": false,
+            "cross": false
+          },
+          {
+            "layer": "User",
+            "claim": "Users get a reminder some minutes before the due date. When they postpone the due date, the reminder moves with it.",
+            "where": null,
+            "ev": [],
+            "mark": null,
+            "focal": false,
+            "cross": false
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "layer": "api",
+      "lead": "Of the existing requests, only add-todo gains a required field. The rest is added fields and added endpoints.",
+      "blocks": [
+        {
+          "type": "table",
+          "head": "api_fields",
+          "rows": [
+            [
+              "Add request `list_id`",
+              "None",
+              "Required",
+              "Decides which list the todo goes into"
+            ],
+            [
+              "Add request `due_at`, `tag_ids`",
+              "None",
+              "Optional",
+              "None"
+            ],
+            [
+              "Todo response `list_id`, `due_at`, `tag_ids`, `version`",
+              "None",
+              "Always present",
+              "None"
+            ],
+            [
+              "Update request `due_at`, `tag_ids`, `version`",
+              "None",
+              "Optional",
+              "If `version` differs, the todo is not updated"
+            ],
+            [
+              "Move request `after`",
+              "Omitted: first position",
+              "Omitted: last position",
+              "Same name, but what omitting it means has changed"
+            ],
+            [
+              "Move request `list_id`",
+              "None",
+              "Optional",
+              "If given, the todo moves to that list"
+            ],
+            [
+              "Move response",
+              "All todos",
+              "Todos of the destination list",
+              "Same array, but its scope is narrower"
+            ],
+            [
+              "List todos",
+              "No query parameters",
+              "4 optional query parameters",
+              "Ordered by list order, then by position within the list"
+            ],
+            [
+              "Reminder request `remind_at`",
+              "Required",
+              "Either this or `before_due_minutes`",
+              "None"
+            ],
+            [
+              "Reminder response `anchor`, `before_due_minutes`",
+              "None",
+              "Always present",
+              "None"
+            ],
+            [
+              "SSE `reminder` event",
+              "`reminder_id`, `todo_id` always set",
+              "`delivery_id` added; the two ids can be null",
+              "The same event can arrive twice"
+            ]
+          ],
+          "cmp": true,
+          "fold": "Before and after by field"
+        },
+        {
+          "type": "note",
+          "text": "There are 10 new endpoints: 5 for lists, 4 for tags, and 1 for the delivery log. This repo has no generated client (codegen)."
+        },
+        {
+          "type": "src",
+          "text": "Evidence: `src/web/dto.rs:34`, `:83`, `:292`, `:365`, `src/web/mod.rs:38`. AS-IS: `src/web/dto.rs:41`"
+        },
+        {
+          "type": "details",
+          "summary": "Full payload",
+          "blocks": [
+            {
+              "type": "include",
+              "file": "payload-1.diff.en.html"
+            },
+            {
+              "type": "include",
+              "file": "payload-2.diff.en.html"
+            },
+            {
+              "type": "include",
+              "file": "payload-3.diff.en.html"
+            },
+            {
+              "type": "src",
+              "text": "Source: requests and responses recorded by doing the same actions on real servers of both versions. Ids and timestamps differ on every run, so they were masked before comparing. The tests build requests in code and check them field by field, so they hold no full payload."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "layer": "data",
+      "lead": "Two tables become six. The two existing tables are recreated and their rows moved.",
+      "blocks": [
+        {
+          "type": "include",
+          "file": "erd.en.html"
+        },
+        {
+          "type": "src",
+          "text": "Evidence: `migrations/0003_lists_tags_due.sql`. AS-IS: `migrations/0002_ordering_and_reminders.sql`"
+        },
+        {
+          "type": "details",
+          "summary": "Model code, before and after",
+          "blocks": [
+            {
+              "type": "include",
+              "file": "model-1.diff.en.html"
+            },
+            {
+              "type": "include",
+              "file": "model-2.diff.en.html"
+            },
+            {
+              "type": "include",
+              "file": "model-3.diff.en.html"
+            },
+            {
+              "type": "include",
+              "file": "model-4.diff.en.html"
+            },
+            {
+              "type": "include",
+              "file": "model-5.diff.en.html"
+            },
+            {
+              "type": "src",
+              "text": "Source: AS-IS `src/domain/todo.rs:50`, `src/domain/reminder.rs:73`. TO-BE `src/domain/todo.rs:119`, `src/domain/reminder.rs:99`, `src/domain/list.rs:48`, `src/domain/tag.rs:72`, `src/domain/delivery.rs:16`"
+            }
+          ]
+        },
+        {
+          "type": "details",
+          "summary": "All fields",
+          "blocks": [
+            {
+              "type": "table",
+              "head": "data_fields",
+              "rows": [
+                [
+                  "`lists`",
+                  "None",
+                  "Name is unique, ignoring case. The row “Inbox” is inserted with a fixed id",
+                  "`0003:25`, `:35`"
+                ],
+                [
+                  "`todos.list_id`",
+                  "None",
+                  "NOT NULL, deleted together with its list. Existing rows get the Inbox id",
+                  "`0003:50`, `:60`"
+                ],
+                [
+                  "`todos.due_at`",
+                  "None",
+                  "Nullable. Existing rows are NULL",
+                  "`0003:52`"
+                ],
+                [
+                  "`todos.version`",
+                  "None",
+                  "Default 1. Existing rows are 1",
+                  "`0003:55`"
+                ],
+                [
+                  "`todos` position index",
+                  "`(position)`",
+                  "`(list_id, position)`",
+                  "`0003:67`"
+                ],
+                [
+                  "`reminders.anchor`",
+                  "None",
+                  "Default `absolute`. Existing rows are `absolute`",
+                  "`0003:74`, `:88`"
+                ],
+                [
+                  "`reminders.offset_minutes`",
+                  "None",
+                  "0 to 43200 when due-based; cannot repeat",
+                  "`0003:82`"
+                ],
+                [
+                  "`tags`, `todo_tags`",
+                  "None",
+                  "Unique name, 7 colors. Deleting either side deletes the link",
+                  "`0003:100`, `:107`"
+                ],
+                [
+                  "`reminder_deliveries`",
+                  "None",
+                  "Deleting the todo or the reminder only sets its id to NULL",
+                  "`0003:117`"
+                ]
+              ],
+              "cmp": true,
+              "fold": null
+            },
+            {
+              "type": "src",
+              "text": "`0003` is `migrations/0003_lists_tags_due.sql`."
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Deleting a list also deletes its todos, their reminders, and their tag links. `migrations/0003_lists_tags_due.sql:50`, `:73`, `:108`",
+            "Deleting a todo or a reminder keeps the delivery log. The title in it is a copy made at send time. `migrations/0003_lists_tags_due.sql:116`",
+            "A due-date change is carried over to the time of due-based reminders. `src/application/todo_service.rs:142`",
+            "A delivery log entry is deleted 30 days after it was sent. `src/infrastructure/sqlite/delivery_repo.rs:111`",
+            "There is no copy, restore, or export flow. The 14 routes only create, read, update, move, and delete. `src/web/mod.rs:36`"
+          ]
+        }
+      ]
+    },
+    {
+      "layer": "behavior",
+      "lead": "The same input gives a different result in seven cases.",
+      "blocks": [
+        {
+          "type": "table",
+          "head": "inputs",
+          "rows": [
+            [
+              "An old request is sent: an add with the title only",
+              "Created",
+              "Rejected. `list_id` is required",
+              "Recorded request, `src/web/dto.rs:35`"
+            ],
+            [
+              "Existing rows",
+              "No lists",
+              "All in Inbox, reminders kept",
+              "`phase2_rows_are_migrated_to_phase3_without_losing_reminders`"
+            ],
+            [
+              "Updating a todo that was changed elsewhere after it was read",
+              "The later write overwrites",
+              "Rejected as a conflict",
+              "`version_conflict_is_409`"
+            ],
+            [
+              "Moving after a todo in another list",
+              "Cannot happen with a single list",
+              "Rejected",
+              "`move_reorders_and_crosses_lists`"
+            ],
+            [
+              "Deleting the last list",
+              "Not possible",
+              "Rejected",
+              "`list_endpoints`"
+            ],
+            [
+              "A reminder fires",
+              "Sends the event only",
+              "Writes the delivery log and sends the event",
+              "`sse_stream_delivers_fired_reminder_and_log_records_it`"
+            ],
+            [
+              "Server log after reminders are sent",
+              "“reminders dispatched”",
+              "“reminders delivered”",
+              "`src/application/dispatcher.rs:31`, AS-IS `:22`"
+            ]
+          ],
+          "cmp": true,
+          "fold": "Before and after by input"
+        }
+      ]
+    },
+    {
+      "layer": "user",
+      "lead": "Four actions that are not in the summary table are also in this working tree commit.",
+      "blocks": [
+        {
+          "type": "table",
+          "head": "user_action",
+          "head_last": "Working tree commit",
+          "rows": [
+            [
+              "Edit the same todo in two places",
+              "The later write overwrites",
+              "The later side sees a message that starts with “It was changed somewhere else first.”",
+              "Included"
+            ],
+            [
+              "Rename a list and change its order",
+              "Not possible",
+              "Done with “Rename” and the arrows in the lists on the left",
+              "Included"
+            ],
+            [
+              "Delete a list",
+              "Not possible",
+              "Deleted only after one more press, on “Yes, delete”. The last list cannot be deleted",
+              "Included"
+            ],
+            [
+              "Drag a todo onto a list on the left",
+              "Not possible",
+              "It moves to the end of that list",
+              "Included"
+            ]
+          ],
+          "cmp": true,
+          "fold": null
+        },
+        {
+          "type": "src",
+          "text": "Evidence: `static/index.html:121`, `:397`, `:415`, `:731`"
+        }
+      ]
+    }
+  ],
+  "compat": {
+    "lead": "2 consumers break, 5 are unaffected, 2 are not applicable, and 1 is not verified.",
+    "rows": [
+      {
+        "consumer": "Open AS-IS screen: add a todo",
+        "breaks": "upd",
+        "until": "reload",
+        "counts_as": null,
+        "old": "Sends the title only. AS-IS `static/index.html:76`",
+        "when": "An add after the server becomes the new version gets 422 `invalid_body`, “missing field \\`list_id\\`”",
+        "safe": "Fixed by a reload"
+      },
+      {
+        "consumer": "Open AS-IS screen: reorder to between todos of another list",
+        "breaks": "upd",
+        "until": "reload",
+        "counts_as": null,
+        "old": "Sends the neighbor id only. AS-IS `static/index.html:79`",
+        "when": "With two or more lists and a neighbor in another list, it gets 422 `invalid_move`, “move target not found”",
+        "safe": "Fixed by a reload"
+      },
+      {
+        "consumer": "Open AS-IS screen: complete a todo, edit its title",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "Sends only the fields it changes. AS-IS `static/index.html:77`",
+        "when": "Never. 200. Fields it does not send keep their values. `src/application/todo_service.rs:23`",
+        "safe": "From the start"
+      },
+      {
+        "consumer": "Open AS-IS screen: reorder within one list",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "AS-IS `static/index.html:79`",
+        "when": "Never. 200",
+        "safe": "From the start"
+      },
+      {
+        "consumer": "Open AS-IS screen: add a reminder, delete a todo",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "AS-IS `static/index.html:78`, `:82`",
+        "when": "Never. 201, 204",
+        "safe": "From the start"
+      },
+      {
+        "consumer": "Open AS-IS screen: read the todos, receive reminders",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "Reads the title and the reminder id only. AS-IS `static/index.html:363`",
+        "when": "Never. It does not read the added fields. Assumed: receiving reminders was checked in code only",
+        "safe": "From the start"
+      },
+      {
+        "consumer": "New screen",
+        "breaks": "no",
+        "until": null,
+        "counts_as": null,
+        "old": "Does not use it",
+        "when": "Never. It is embedded in the server binary and ships with it. `src/web/handlers/mod.rs:10`",
+        "safe": "From the start"
+      },
+      {
+        "consumer": "Old server during the deploy",
+        "breaks": "na",
+        "until": null,
+        "counts_as": null,
+        "old": "The code assumes a single process. `src/application/context.rs:17`",
+        "when": "Never. Run side by side, the old version cannot start on the migrated DB",
+        "safe": "Not applicable"
+      },
+      {
+        "consumer": "Deployed versions: none",
+        "breaks": "na",
+        "until": null,
+        "counts_as": null,
+        "old": "0 remotes, 0 tags, no `.github`",
+        "when": "Never",
+        "safe": "Not applicable"
+      },
+      {
+        "consumer": "Consumers outside the repo",
+        "breaks": "unverified",
+        "until": null,
+        "counts_as": null,
+        "old": "Cannot be found from inside the repo",
+        "when": "If one adds with the title only, same as the first row",
+        "safe": "Not verified"
+      }
+    ],
+    "partial": "the screen is embedded in the server binary, so there is no state where only one side has shipped. What remains is screens that were already open."
+  },
+  "unintended": []
+}

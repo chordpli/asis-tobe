@@ -1,0 +1,37 @@
+<div class="dv" data-view="split" data-narrow="unified">
+  <div class="dv-head">
+    <span class="path">Todo (src/domain/todo.rs)</span>
+    <span class="stat" aria-label="4 lines added, 0 lines removed"><span class="p">+4</span><span class="m">−0</span></span>
+    <span class="seg nojs-hide" role="group" aria-label="Diff view"><button type="button" data-view="split" aria-pressed="true">Split</button><button type="button" data-view="unified" aria-pressed="false">Unified</button></span>
+  </div>
+  <div class="dv-body">
+    <table class="dl v-uni" aria-label="Todo (src/domain/todo.rs) diff, unified view">
+      <tr><td class="ln">50</td><td class="ln">119</td><td class="sg"></td><td class="cd">pub struct Todo {</td></tr>
+      <tr><td class="ln">51</td><td class="ln">120</td><td class="sg"></td><td class="cd">    id: TodoId,</td></tr>
+      <tr class="add"><td class="ln"></td><td class="ln">121</td><td class="sg"><span class="vh">Added</span>+</td><td class="cd">    list_id: ListId,</td></tr>
+      <tr><td class="ln">52</td><td class="ln">122</td><td class="sg"></td><td class="cd">    title: Title,</td></tr>
+      <tr class="add"><td class="ln"></td><td class="ln">123</td><td class="sg"><span class="vh">Added</span>+</td><td class="cd">    due_at: Option&lt;DateTime&lt;Utc&gt;&gt;,</td></tr>
+      <tr><td class="ln">53</td><td class="ln">124</td><td class="sg"></td><td class="cd">    completed_at: Option&lt;DateTime&lt;Utc&gt;&gt;,</td></tr>
+      <tr class="add"><td class="ln"></td><td class="ln">125</td><td class="sg"><span class="vh">Added</span>+</td><td class="cd">    tags: BTreeSet&lt;TagId&gt;,</td></tr>
+      <tr><td class="ln">54</td><td class="ln">126</td><td class="sg"></td><td class="cd">    position: Position,</td></tr>
+      <tr class="add"><td class="ln"></td><td class="ln">127</td><td class="sg"><span class="vh">Added</span>+</td><td class="cd">    version: i64,</td></tr>
+      <tr><td class="ln">55</td><td class="ln">128</td><td class="sg"></td><td class="cd">    created_at: DateTime&lt;Utc&gt;,</td></tr>
+      <tr><td class="ln">56</td><td class="ln">129</td><td class="sg"></td><td class="cd">    updated_at: DateTime&lt;Utc&gt;,</td></tr>
+      <tr><td class="ln">57</td><td class="ln">130</td><td class="sg"></td><td class="cd">}</td></tr>
+    </table>
+    <table class="dl sp v-split" aria-label="Todo (src/domain/todo.rs) diff, split view">
+      <tr><td class="ln">50</td><td class="sg"></td><td class="cd">pub struct Todo {</td><td class="ln mid">119</td><td class="sg"></td><td class="cd">pub struct Todo {</td></tr>
+      <tr><td class="ln">51</td><td class="sg"></td><td class="cd">    id: TodoId,</td><td class="ln mid">120</td><td class="sg"></td><td class="cd">    id: TodoId,</td></tr>
+      <tr><td class="ln gap"></td><td class="sg gap"></td><td class="cd gap"></td><td class="ln mid add">121</td><td class="sg add">+</td><td class="cd add">    list_id: ListId,</td></tr>
+      <tr><td class="ln">52</td><td class="sg"></td><td class="cd">    title: Title,</td><td class="ln mid">122</td><td class="sg"></td><td class="cd">    title: Title,</td></tr>
+      <tr><td class="ln gap"></td><td class="sg gap"></td><td class="cd gap"></td><td class="ln mid add">123</td><td class="sg add">+</td><td class="cd add">    due_at: Option&lt;DateTime&lt;Utc&gt;&gt;,</td></tr>
+      <tr><td class="ln">53</td><td class="sg"></td><td class="cd">    completed_at: Option&lt;DateTime&lt;Utc&gt;&gt;,</td><td class="ln mid">124</td><td class="sg"></td><td class="cd">    completed_at: Option&lt;DateTime&lt;Utc&gt;&gt;,</td></tr>
+      <tr><td class="ln gap"></td><td class="sg gap"></td><td class="cd gap"></td><td class="ln mid add">125</td><td class="sg add">+</td><td class="cd add">    tags: BTreeSet&lt;TagId&gt;,</td></tr>
+      <tr><td class="ln">54</td><td class="sg"></td><td class="cd">    position: Position,</td><td class="ln mid">126</td><td class="sg"></td><td class="cd">    position: Position,</td></tr>
+      <tr><td class="ln gap"></td><td class="sg gap"></td><td class="cd gap"></td><td class="ln mid add">127</td><td class="sg add">+</td><td class="cd add">    version: i64,</td></tr>
+      <tr><td class="ln">55</td><td class="sg"></td><td class="cd">    created_at: DateTime&lt;Utc&gt;,</td><td class="ln mid">128</td><td class="sg"></td><td class="cd">    created_at: DateTime&lt;Utc&gt;,</td></tr>
+      <tr><td class="ln">56</td><td class="sg"></td><td class="cd">    updated_at: DateTime&lt;Utc&gt;,</td><td class="ln mid">129</td><td class="sg"></td><td class="cd">    updated_at: DateTime&lt;Utc&gt;,</td></tr>
+      <tr><td class="ln">57</td><td class="sg"></td><td class="cd">}</td><td class="ln mid">130</td><td class="sg"></td><td class="cd">}</td></tr>
+    </table>
+  </div>
+</div>

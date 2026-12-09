@@ -1,34 +1,43 @@
 #!/usr/bin/env python3
-"""Builds the finished document: puts the body you filled inside the shell (styles and scripts), as one self-contained HTML file.
+"""Builds the finished document: renders doc.json (or takes the body you filled) and puts it inside the shell (styles and
+scripts), as one self-contained HTML file.
 
+    python3 -I build.py doc.json --out DOC.html [--title "..."] [--shell shell.html]
     python3 -I build.py BODY.html --out DOC.html [--lang ko|en] [--title "..."] [--key ISSUE-123] [--shell shell.html]
 
-BODY.html is your filled copy of references/template.html. Only its <main> ... </main> is used. You never read or copy the
-styles and scripts: they live in references/shell.html and this script adds them.
+doc.json holds the document's facts in the shape of references/doc-json.md. render.py (next to this script) checks it and
+writes the <main> ... </main> body; a file that does not fit is refused with every error named by its JSON path (exit 2).
+--lang and --key default to the file's `lang` and `key`. The steps below then run on that body, with doc.json's folder as
+the folder of the body.
+
+doc.json is the normal input. BODY.html is the legacy and rebuild path: a hand-filled copy of references/template.html from
+before doc.json, or a finished document (below). Only its <main> ... </main> is used. You never read or copy the styles and
+scripts: they live in references/shell.html and this script adds them.
 
 What it does, in this order:
-1. Includes. A line `<!-- include: NAME -->` is replaced by the content of the file NAME, looked up next to BODY.html
-   (a file in that folder or below it; a path that leaves the folder is an error).
+1. Includes. A line `<!-- include: NAME -->` is replaced by the content of the file NAME, looked up next to the input
+   (a file in that folder or below it; a path that leaves the folder is an error). In doc.json that line is a block of type include.
    Save the output of code_diff.py and erd.py to files and include them; do not paste script output into the body.
    A missing file is an error: either produce it or delete the include line.
 2. Comments. Every other HTML comment in <main> is removed. The template's comments are instructions; leave them in the body
    while you work, they do not reach the document.
-3. Images. <img src="..."> pointing at a local file (relative to BODY.html, absolute, or file://) is replaced by its content
+3. Images. <img src="..."> pointing at a local file (relative to the input, absolute, or file://) is replaced by its content
    as a data URI, so the one file can be shared as it is. http(s) and data: sources are left alone. A missing file is an error:
    no image of the document may still point at the disk.
-4. Shell. The result goes into the shell with the language and the title. --lang defaults to the lang of BODY.html if it is
-   a whole document, else ko. --title defaults to the text of the first <h1>; --key puts an issue key before it.
+4. Shell. The result goes into the shell with the language and the title. --lang defaults to doc.json's lang, or the lang of
+   BODY.html if it is a whole document, else ko. --title defaults to the text of the first <h1>; --key puts an issue key before it.
 
 BODY.html may also be a finished document from an earlier build: its <main> is taken and wrapped in the current shell.
 That is how an old document gets the current styles and scripts without being written again.
 
 Prints one JSON line: includes, comments (removed), images (inlined), placeholders (`{{` still in the body you wrote, before
 includes; a finished body has 0), big (images over 1.5 MB: capture at a smaller viewport or scale), bytes, out.
-Run the gates (structure_lint.py, text_lint.py, render_check.mjs) on DOC.html, fix BODY.html, and build again.
+Run the gates (structure_lint.py, text_lint.py, render_check.mjs) on DOC.html, fix doc.json (or BODY.html), and build again.
 Standard library only.
 """
 import base64
 import html
+import importlib.util
 import json
 import mimetypes
 import os
@@ -70,7 +79,7 @@ def parse_args(argv):
             rest.append(a)
             i += 1
     if len(rest) != 1 or not opts['out']:
-        die('usage: build.py BODY.html --out DOC.html [--lang ko|en] [--title "..."] [--key ISSUE-123] [--shell shell.html]')
+        die('usage: build.py doc.json|BODY.html --out DOC.html [--lang ko|en] [--title "..."] [--key ISSUE-123] [--shell shell.html]')
     return rest[0], opts
 
 
@@ -106,8 +115,16 @@ def main(argv):
     for slot in ('%%LANG%%', '%%TITLE%%', '%%MAIN%%'):
         if shell.count(slot) != 1:
             die(f'{shell_path}: expected exactly one {slot}')
-    source = read(body_path)
     base = os.path.dirname(os.path.abspath(body_path))
+    if body_path.lower().endswith('.json'):
+        spec = importlib.util.spec_from_file_location('render', os.path.join(here, 'render.py'))
+        render = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(render)
+        source, doc = render.render_file(body_path)
+        opts['lang'] = opts['lang'] or doc['lang']
+        opts['key'] = opts['key'] or doc.get('key')
+    else:
+        source = read(body_path)
     m = MAIN.search(source)
     if not m:
         die(f'{body_path}: no <main> ... </main>')

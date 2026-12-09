@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: outside-caller-add
+description: "The same API gains a response field and loses nothing: an outside caller cannot break, so the badge stays plain 호환 with no outside-caller warning."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

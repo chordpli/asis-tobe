@@ -119,7 +119,7 @@ One summary badge, the worst row:
 1. `.brk yes` (breaking change). An old call site stays broken whatever order you ship in.
 2. `.brk ord` (「배포 순서를 어기면 깨짐」, "breaks if rollout order is violated"). An order of merges and deploys avoids it.
 3. `.brk upd` (「새로고침 전까지 깨짐」, "broken until refreshed"). An old consumer already running is broken only until it is refreshed.
-4. `.brk no` (「호환」, "compatible"). Breaks in no order.
+4. `.brk no` (「호환」, "compatible"). Breaks in no order. Never with a consumer outside the repo you could not look at when this change removes, narrows, or redefines something it might use: that is `yes`, judged by the contract, with a 「리포 밖 호출처」 warning ("Consumers you could not look at" in the reference).
 
 Three questions are asked of every change, whatever the consumer. The reference has the rule for each, and for each kind of consumer (a page the server serves, an installed app, nothing released yet).
 

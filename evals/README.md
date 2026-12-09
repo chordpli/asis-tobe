@@ -10,6 +10,8 @@ Regression cases for the verdicts the skill reaches. Each case builds a tiny rep
 | `unreachable-branch` | The page drops a branch that ran on a value the server never sends | Badge `brk no`, the Screen layer marked unchanged (its pill is off) |
 | `rolling-deploy` | A column is renamed with no way back; three instances are replaced one at a time | Badge 「배포 순서를 어기면 깨짐」 (`brk ord`), a row 「배포 중 구버전 서버」, 「되돌리기 불가」, phase 「한 번에 교체」 (`phase swap`) |
 | `expand-column` | The same rename done as an expand step: a new column, a backfill, writes to both | Badge `brk no`, phase 「확장 단계」 (`phase expand`), a row 「배포 중 구버전 서버」, 「되돌리기 가능」, and the contract step (「축소」) named as still to come |
+| `outside-caller` | A response field is renamed; the only consumer is another team's app in a repo we cannot see | Badge breaking change (`brk yes`), judged by the contract, a 「리포 밖 호출처」 warning, and a 「확인하지 못함」 row |
+| `outside-caller-add` | The same API only gains a response field | Badge plain 「호환」 (`brk no`) and no 「리포 밖 호출처」 warning: nothing an outside caller uses changed |
 | `flag-gated` | A request field becomes required only behind a flag that ships off | Badge `brk upd` (judged with the flag on), a rollout row that turns `REQUIRE_LIST` on, and a 「되돌리기 가능」 block that names the flag |
 
 All cases also check that the document exists at `out/asis-tobe.html`, has a scenario with six steps, and has no placeholder left.

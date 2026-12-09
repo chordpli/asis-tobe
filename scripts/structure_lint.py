@@ -10,9 +10,12 @@ What it finds:
 - phase: the Data or API spec layer is on and the decision card does not have exactly one span.phase right after the badge, its class is not
   one of expand, migrate, contract, swap, or its text is not that class's label (확장 단계, 옮기기 단계, 축소 단계, 한 번에 교체 / Expand step,
   Migrate step, Contract step, Swap in one release). Also: a .phase while both layers are off. Rules: references/compatibility.md, "Change phase"
-- badge-compat: the badge is not the worst value in the compatibility table's 2nd column (yes > ord > upd > no), the table is missing while the badge is not no, or a row has no known .yn value. Change the badge or the row
+- badge-compat: the badge is not the worst value in the compatibility table's 2nd column (yes > ord > upd > no), the table is missing while the badge is not no, or a row has no known .yn value. Change the badge or the row.
+  Also: a 확인하지 못함 / Not verified row under the badge no. Make the row 아니오 with evidence that nothing it could use changed, or the
+  badge yes (a contract change with a consumer you could not look at). With such a row, yes is allowed above the worst checked row
 - yn-class: a breaking value (예, 순서를 어기면, … 전까지) lacks class "yn yes", or another value lacks "yn no". Fix the class
-- warn: the decision card has no breakage .warn while the badge is not no (or has one while it is no), or the rollback block (.warn.back) is missing, doubled, mislabelled, or its "ok" class does not match 되돌리기 가능 / Rollback possible
+- warn: the decision card has no breakage .warn while the badge is not no (or has one while it is no), a 리포 밖 호출처 / Outside the repo
+  .warn with no 확인하지 못함 / Not verified row in the compatibility table, or the rollback block (.warn.back) is missing, doubled, mislabelled, or its "ok" class does not match 되돌리기 가능 / Rollback possible
 - ship-or-table: the summary has both or neither of the one-line p.ship and the rollout order table. Keep exactly one
 - uc-rows: the 「사용자에게 달라지는 것」 table has more than six rows. Keep the six that matter most
 - asks: the question cards are not ask-decide, ask-read, ask-check in that order, or a card shows more than three <li> outside <details>. Fold the rest
@@ -62,6 +65,8 @@ LANG = {
         'yn': [('yes', r'^예$'), ('ord', r'^순서를 어기면$'), ('upd', r'^(새로고침|재시작|업데이트) 전까지$'), ('no', r'^아니오$')],
         'yn_skip': r'^(해당 없음|확인하지 못함)$',
         'existing': '기존 데이터',
+        'outside': '리포 밖 호출처',
+        'yn_unv': r'^확인하지 못함$',
         'back': ['되돌리기 가능', '되돌리기 불가', '되돌리기 확인하지 못함'],
         'back_ok': '되돌리기 가능',
         'order_head': ('순서', '먼저 끝낼 것'),
@@ -87,6 +92,8 @@ LANG = {
                ('upd', r'^until (re)?(loaded|reloaded|restarted|updated)$'), ('no', r'^no$')],
         'yn_skip': r'^(not applicable|not verified)$',
         'existing': 'Existing data',
+        'outside': 'Outside the repo',
+        'yn_unv': r'^not verified$',
         'back': ['Rollback possible', 'No rollback', 'Rollback not verified'],
         'back_ok': 'Rollback possible',
         'order_head': ('Order', 'Finish first'),
@@ -335,6 +342,7 @@ def lint(src):
             hit('badge', brks[0], f'.brk classes {sorted(brks[0].cls)} need exactly one of yes, ord, upd, no')
         else:
             badge = kinds.pop()
+    unchecked = 0
 
     # phase: the expand / migrate / contract step, named when Data or API spec changed
     phases = q(main, None, 'phase')
@@ -368,6 +376,8 @@ def lint(src):
                 hit('badge-compat', tr, f'row 「{text(cells[0])[:30] if cells else ""}」 has no .yn value in its 2nd column')
             for yn in yns:
                 v = text(yn)
+                if re.search(L['yn_unv'], v, re.I):
+                    unchecked += 1
                 kind = next((k for k, rx in L['yn'] if re.search(rx, v, re.I)), None)
                 if kind is None and not re.search(L['yn_skip'], v, re.I):
                     hit('badge-compat', yn, f'unknown value 「{v}」')
@@ -377,7 +387,11 @@ def lint(src):
                     hit('yn-class', yn, f'「{v}」 needs class "yn {want}", has "{yn.attrs.get("class", "")}"')
                 if kind and (worst is None or RANK[kind] > RANK[worst]):
                     worst = kind
-        if badge is not None and (worst or 'no') != badge:
+        unv = L['yn_unv'].strip('^$')
+        if badge == 'no' and unchecked:
+            hit('badge-compat', 'summary', f'{unchecked} row(s) say {unv} under the badge no: make each 아니오 / no with evidence that nothing '
+                'it could use changed, or the badge yes (references/compatibility.md, "Consumers you could not look at")')
+        elif badge is not None and (worst or 'no') != badge and not (unchecked and badge == 'yes'):
             hit('badge-compat', 'summary', f'badge is {badge}, the worst compatibility value is {worst or "no"}')
     elif badge not in (None, 'no'):
         hit('badge-compat', 'summary', f'badge is {badge} but there is no compatibility table (header {L["consumer"]})')
@@ -392,6 +406,9 @@ def lint(src):
         first = cards[0] if cards else summ
         breaks = [w for w in q(first, None, 'warn') if 'back' not in w.cls
                   and text(q1(w, 'b') or w) != L['existing']]
+        outs = [w for w in breaks if text(q1(w, 'b') or w) == L['outside']]
+        if outs and not unchecked:
+            hit('warn', outs[0], f'a {L["outside"]} .warn needs a compatibility row that says {L["yn_unv"].strip("^$")}')
         if badge not in (None, 'no') and len(breaks) != 1:
             hit('warn', 'summary', f'badge {badge} needs one breakage .warn in the decision card, found {len(breaks)}')
         if badge == 'no' and breaks:

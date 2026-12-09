@@ -54,7 +54,7 @@ You can also call it directly with `/asis-tobe`. The document is written in Kore
 
 ### The first screen is enough to decide
 
-- **One badge.** The worst case among “Compatible”, “Broken until reloaded”, “Breaks if rollout order is wrong”, and “breaking change”.
+- **One badge.** The worst case among “Compatible”, “Broken until reloaded”, “Breaks if rollout order is wrong”, and “breaking change”. A consumer outside the repo that could not be checked is judged by the contract: if the change removes, renames, or narrows something it might use, the badge is “breaking change” and a warning names who must confirm.
 - **The change phase.** When data or the API contract changes, a tag next to the badge says which step of an expand-and-contract change this is: expand, migrate, contract, or a swap that does both in one release. Each has a usual verdict, so a badge that disagrees with it gets a second look.
 - **A one-sentence verdict.** In the user's words, with no field names or status codes.
 - **Warnings and rollback.** Who runs into what, and whether the previous version can come back after shipping. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
@@ -152,7 +152,7 @@ The skill itself holds no project's commands. Whatever differs per project goes 
 2. `.claude/asis-tobe.md` in the folder that holds several repos
 3. A file in `~/.claude/asis-tobe-adapters/*.md` whose first line `repos:` names this repo
 
-A note holds six things: the command that captures screens, where the API spec and generated code live, how to find the deployed version, how the service is deployed (one instance restarted, or several replaced in turn), where `puppeteer-core` is installed, and where PR images and documents go. Without a note the skill finds these in the repo and lists the commands it found in its report, so you can move them into a note. Format and examples are in [references/adapters.md](references/adapters.md).
+A note holds seven things: the command that captures screens, where the API spec and generated code live, how to find the deployed version, how the service is deployed (one instance restarted, or several replaced in turn), where flags are kept and where their production value is, where `puppeteer-core` is installed, and where PR images and documents go. Without a note the skill finds these in the repo and lists the commands it found in its report, so you can move them into a note. Format and examples are in [references/adapters.md](references/adapters.md).
 
 ## Output
 

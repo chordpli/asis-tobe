@@ -30,7 +30,7 @@
   Table headers: 필드 Field · 변경 Change · 리소스 Resource · 시맨틱 변경 Semantic change · 입력과 상태 Input or state · 근거 Evidence
            호출처 Consumer · 구 스펙 사용 Uses old contract · breaking 조건 Breaks when · 안전해지는 시점 Safe after
            이슈 AC와 사용자 행동 Acceptance criterion (no issue: 사용자 행동 User action) · 맡은 PR Covered by
-  Badge: breaking change · 배포 순서를 어기면 깨짐 Breaks if rollout order is wrong · 새로고침 전까지 깨짐 Broken until reloaded · 호환 Compatible
+  Badge: breaking change · 배포 순서를 어기면 깨짐 Breaks if rollout order is wrong · 새로고침 전까지 깨짐 Broken until reloaded · 호환 Compatible · 리포 밖 호출처 Outside the repo
   Phase: 확장 단계 Expand step · 옮기기 단계 Migrate step · 축소 단계 Contract step · 한 번에 교체 Swap in one release · 켜기 turn on
 -->
 <main>
@@ -66,7 +66,8 @@
       <span class="phase {{expand|migrate|contract|swap}}">{{the label for the class you picked}}</span>
       <!-- Conclusion within 100 characters for ko, 160 for en. In the user's words: no field names, status codes, or other identifiers -->
       <p class="verdict">{{one-sentence verdict: what changes, and what differs for whom}}</p>
-      <!-- For every badge except no; delete the block if no. Label: 배포 순서 for badge yes or ord, 새로고침 전까지 (or 재시작, 업데이트) for badge upd.
+      <!-- For every badge except no; delete the block if no. Label: 배포 순서 for badge yes or ord (리포 밖 호출처 when yes comes from an
+           outside consumer you could not look at: who was not checked, what would break them, who can confirm), 새로고침 전까지 (or 재시작, 업데이트) for badge upd.
            Body: who experiences what, and until when; two sentences at most. The rollout order table covers the preventing order -->
       <div class="warn"><b>{{배포 순서 / 새로고침 전까지}}</b><span>{{who experiences what, and until when}}</span></div>
       <!-- Only when shipping loses or hides data users already have (a restart empties what AS-IS kept in memory, rows are not carried over).

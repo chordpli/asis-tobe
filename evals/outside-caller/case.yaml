@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: outside-caller
+description: "A response field is renamed in an API whose only consumer is another team's app in a repo we cannot see: judged by the contract, it is a breaking change, and the warning names who must confirm."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

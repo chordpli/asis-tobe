@@ -37,11 +37,14 @@ EN_VAGUE = ['robust', 'clean', 'powerful', 'effective', 'efficient', 'intuitive'
 
 P = r'(?=[이가은는을를의에와과도로만,.)」\s]|$)'
 NB = r'(?<![가-힣])'
+# Words that, right before 칸, name a box on the screen rather than a field: 「날짜 칸」 is the date input, not a payload field
+SCREEN_BOX = ('입력', '여섯', '걸친', '날짜', '제목', '검색', '이름', '메모', '내용', '비밀번호', '이메일', '주소', '숫자', '텍스트', '체크', '선택')
+
 # Pairs of words for one concept. The first is the glossary word. Particles after the noun are allowed; longer words (판정, 칸막이) are not matches
 TERM_PAIRS = [
     ('버전', NB + r'버전' + P, NB + r'판' + P),
-    # 칸 is also the template's rail cell (「여섯 칸」) and an on-screen input box (「입력 칸」); those are not the API field
-    ('필드', NB + r'필드' + P, r'(?<!입력 )(?<!여섯 )(?<!걸친 )(?<![가-힣])칸' + P),
+    # 칸 is also the template's rail cell (「여섯 칸」) and an on-screen input box (「입력 칸」, 「날짜 칸」, 「제목 칸」); those are not the API field
+    ('필드', NB + r'필드' + P, ''.join(f'(?<!{w} )' for w in SCREEN_BOX) + r'(?<![가-힣])칸' + P),
     ('호출처', NB + r'호출처' + P, r'소비자' + P + r'|읽는 곳|쓰는 곳'),
     ('스토어 배포 빌드', r'스토어 배포|구버전 앱', r'옛 앱|스토어 판'),
     ('영향 경로', r'영향 경로', NB + r'사슬' + P),

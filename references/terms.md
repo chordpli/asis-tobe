@@ -7,7 +7,7 @@ Developers, QA, and planners read the document together. Write in words the indu
 | Do not use (쓰지 않는 말) | Use in ko (쓰는 말 (ko)) | en | Plain explanation, added in parentheses on first use (쉬운 풀이) |
 |---|---|---|---|
 | 층 | 레이어 | layer | The unit for splitting a change into views. In order: data (DB), API spec, behavior, screen, user |
-| 칸 | 필드 | field | One value inside a response or table. E.g. `status` |
+| 칸 | 필드 | field | One value inside a response or table. E.g. `status`. 칸 after what a screen box holds (「날짜 칸」, 「제목 칸」, 「입력 칸」) is that box on the screen and may stay |
 | 계약 | API 스펙 | API contract | The promise the server makes about what shape it will answer in |
 | 의미 변화 | 시맨틱 변경 | semantic change | Name and type stay the same but the meaning of the value changes |
 | 소비자, 읽는 곳 | 호출처 | consumer | Code that actually reads and uses that field |

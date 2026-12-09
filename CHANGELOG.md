@@ -18,6 +18,7 @@
 - **Downtime.** When the only safe order stops every old instance before a new one starts, a tag 「중단 필요」 sits next to the badge and the stop is a rollout row. `scripts/structure_lint.py` checks its place, wording, and badge.
 - The badge 「새로고침 전까지 깨짐」 family adds 「만료 전까지」 and 「배포가 끝날 때까지」.
 
+- `text_lint.py` no longer reports 「날짜 칸」, 「제목 칸」 and the like as 칸 mixed with 필드: 칸 after what a screen box holds names that box, not a field (references/terms.md). Four runs had renamed the screen's boxes to 「입력란」 to get past it.
 - `evidence_check.py` skips a hex value the text names as a checksum (「md5 `fbaa536a`」) instead of reporting it as an unknown commit.
 - Two identical captures shown as evidence of 「같음」 are a stage with `same: true`; `structure_lint.py` no longer asks it for boxes.
 

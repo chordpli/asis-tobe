@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the AS-IS and TO-BE entity diagrams of the Data layer as inline SVG and prints an HTML fragment.
 
-    python3 -I erd.py spec.json [--lang ko|en] > erd.html     # next to body.html; the Data section's include line pulls it in
+    python3 -I erd.py spec.json [--lang ko|en] > erd.html     # next to doc.json; an include block in the Data section pulls it in
 
 spec.json:
 {

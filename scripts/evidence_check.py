@@ -16,7 +16,7 @@ What it finds:
 - missing-file: the path exists at the expected side in none of the repos (TO-BE ref or the disk; AS-IS commit)
 - line-range: the file exists but has fewer lines than N (or M), or the range is empty or reversed
 - asis-only: a reference not marked AS-IS that resolves only at the AS-IS commit (the file was removed or renamed; the document should label it AS-IS)
-- unknown-sha: a sha that is a commit in none of the repos
+- unknown-sha: a sha that is a commit in none of the repos (a hex value right after md5, sha1, sha256, checksum, 체크섬, or 해시 is taken for a checksum and skipped)
 - unchecked: an AS-IS reference when no repo was given an ASIS commit (informational)
 - bad-path: a path with a `..` segment or starting with `/` or `-` plus a source extension; it is never given to git or the disk
 
@@ -135,7 +135,9 @@ class Refs(HTMLParser):
             self.refs.append({'kind': 'file', 'text': text, 'line': c['line'], 'asis': p_asis, 'path': path,
                               'n': int(m.group(1)), 'm': int(m.group(2)) if m.group(2) else None})
             return
-        if SHA_RX.match(text) and re.search(r'\d', text) and re.search('[a-f]', text) and 'sha256' not in c['block'].lower():
+        # A checksum is hex too: skip a value the text just before names as one (md5 fbaa536a, 체크섬 …)
+        checksum = re.search(r'(md5|sha1|sha256|checksum|체크섬|해시)\W{0,3}$', c['prior'][-24:], re.I)
+        if SHA_RX.match(text) and re.search(r'\d', text) and re.search('[a-f]', text) and 'sha256' not in c['block'].lower() and not checksum:
             self.refs.append({'kind': 'sha', 'text': text, 'line': c['line'], 'asis': asis})
             return
         ref = parse_file_ref(text)

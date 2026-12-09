@@ -168,7 +168,8 @@ PR 본문에 넣을 전후 비교도 같이 만들어줘
 ```text
 SKILL.md                  스킬 본문: 원칙과 열 단계
 references/
-  template.html           채울 문서 본문 (스타일과 스크립트 없음)
+  doc-json.md             모델이 쓰는 사실 파일 doc.json 의 모양
+  doc.skeleton.json       doc.json 의 시작본. build.py 가 이것을 페이지로 그려요
   shell.html              스타일과 스크립트. build.py 가 본문을 여기에 넣어요
   document.md             요약, 질문 카드, 레이어 섹션을 채우는 규칙
   scenario-rail.md        시나리오 여섯 단계 규칙

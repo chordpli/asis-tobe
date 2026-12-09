@@ -1,6 +1,6 @@
 # Compatibility table and badge (step 6)
 
-Read this before filling the compatibility table and choosing the badge. Always read the first two sections, "Change phase", "Old server during the deploy", and "Data lost by shipping": they apply to every change. Read "Behind a flag" when a changed path runs only under a flag or a setting. Read the other sections for the kinds of old consumer this change has. Cover only call sites already found; exhaustive risk hunting is a separate review, not this document.
+Read this before filling the compatibility table and choosing the badge. Always read the first two sections, "Change phase", "Old server during the deploy", and "Data lost by shipping": they apply to every change. Read "Behind a flag" when a changed path runs only under a flag or a setting. Read "Data written before the deploy" when the change alters the shape of a queued job, a message, a cache entry, a session, or state a client stores, and "New clients on an old server" when a new client can reach old server code (a rolling deploy, a server rollback after a client shipped). Read the other sections for the kinds of old consumer this change has. Cover only call sites already found; exhaustive risk hunting is a separate review, not this document.
 
 ## The table and the badge
 
@@ -12,7 +12,7 @@ One summary badge: the worst value in the 「깨질 수 있나」 ("can it break
 |---|---|---|
 | 예 | `.brk yes`, 「breaking change」 | An old call site stays broken whatever order you ship in. Nothing short of replacing that call site fixes it. |
 | 순서를 어기면 | `.brk ord`, 「배포 순서를 어기면 깨짐」 ("breaks if rollout order is violated") | There is an order of merges and deploys that avoids the breakage. |
-| 새로고침 전까지 | `.brk upd`, 「새로고침 전까지 깨짐」 ("broken until refreshed") | No order avoids it and none is needed. An old consumer already running is broken only until it is refreshed, by itself or by its user, such as a browser tab reloaded after the deploy. The badge names what refreshes it: 「재시작 전까지 깨짐」 for a client process, 「업데이트 전까지 깨짐」 for an installed app. |
+| 새로고침 전까지 | `.brk upd`, 「새로고침 전까지 깨짐」 ("broken until refreshed") | No order avoids it and none is needed. An old consumer already running is broken only until it is refreshed, by itself or by its user, such as a browser tab reloaded after the deploy. The badge names what refreshes it: 「재시작 전까지 깨짐」 for a client process, 「업데이트 전까지 깨짐」 for an installed app, 「만료 전까지 깨짐」 for a cache entry or session that expires, 「배포가 끝날 때까지 깨짐」 for a window that closes when the last old instance stops. |
 | 아니오 | `.brk no`, 「호환」 ("compatible") | Breaks in no order. |
 
 Two more values do not pick the badge by themselves: 「해당 없음」 for a row that does not apply (「배포된 버전: 없음」, a single instance that restarts), and 「확인하지 못함」 for call sites you could not look at, which a contract change still turns into breaking change (next section). The template badge is a `{{yes|ord|upd|no}}` placeholder with no default; it remains if you do not choose. `structure_lint.py` reports a badge that is not the worst row of the table.
@@ -39,7 +39,7 @@ A badge that reads 「호환」 while a consumer was never checked is the most d
 
 A stored or shared shape is changed safely over separate releases (parallel change, also called expand and contract: Danilo Sato, "ParallelChange", martinfowler.com). Expand adds the new shape next to the old one. Migrate moves readers, writers, and existing data to it. Contract removes the old shape once nothing uses it. Each phase has a typical verdict, so name the phase before filling the rows. A badge or rollback that disagrees with the phase's usual verdict needs a second look at the rows. When an expand still ends with a badge of `yes` or `ord`, or with 「되돌리기 불가」, the page says why in one sentence that starts 「확장 단계지만」 ("Expand step, yet"): in the `.note` under the compatibility table for the badge, in the rollback body for the rollback. `structure_lint.py` reports it missing.
 
-Name it only when the Data or API spec layer changed. One phase for the whole change; with parts in several phases, the riskiest one (swap, then contract, migrate, expand). It is a tag right after the badge (`<span class="phase expand">확장 단계</span>`), and `structure_lint.py` checks it.
+Name it only when the Data or API spec layer changed. One phase for the whole change; with parts in several phases, the riskiest one (swap, then contract, migrate, expand). It is a tag right after the badge (`summary.phase`, [doc-json.md](doc-json.md)), and `structure_lint.py` checks it.
 
 | Phase | Class, label | What the diff does | Usual verdict |
 |---|---|---|---|
@@ -87,6 +87,27 @@ Find how the service is deployed ([adapters.md](adapters.md), "Deploy method"). 
 - 「아니오」 when you showed the previous version running on the migrated data.
 - 「해당 없음」 with the evidence when one instance restarts and nothing runs beside it.
 - 「확인하지 못함」 when you cannot tell how it is deployed.
+
+**Downtime.** When the only safe order stops every old instance before a new one starts (the 「순서를 어기면」 case above with more than one instance, or a migration that old code cannot survive for a moment), shipping takes the service down. A badge of 「배포 순서를 어기면 깨짐」 alone hides that. Put a tag right after the badge, before the phase: 「중단 필요」 ("needs downtime", `summary.downtime: true`), and make the stop a row of the rollout order (「구버전 인스턴스 모두 내리기」). The warning says how long nothing answers: from that stop until the first new instance is up, the migration included. A single instance that restarts is not downtime in this sense: it is how that service always ships. `structure_lint.py` checks the tag's place and wording.
+
+## Data written before the deploy
+
+Old code also leaves data behind that new code reads: jobs already queued, messages in a topic, cache entries, sessions, drafts or settings a client stored. When the change alters their shape (a payload key renamed, a field made required, a serialized class changed), new code meets entries written in the old shape. Add a row per kind: 「배포 전에 쌓인 <작업 / 메시지 / 캐시 / 세션>」 ("<jobs / messages / cache / sessions> written before the deploy"). Read the new consumer's code for what it does with an entry missing the new shape.
+
+- 「아니오」 when new code reads both shapes (a fallback to the old key, a version field), with that line as evidence.
+- 「순서를 어기면」 when emptying them first avoids it: stop the producers, let the queue drain, then deploy. The drain is a row of the rollout order (「큐 비우기」).
+- 「만료 전까지」 when they cannot be drained but expire by themselves (a cache with a TTL, a session); the safe point is the expiry, with the TTL and its `file:line`.
+- 「예」 when nothing drains or expires them (delayed jobs scheduled weeks ahead, stored client state): each will fail when it is read.
+
+A job that fails this way usually fails in the background: the warning says what the person never gets (the reminder, the email), since nothing on a screen tells them. When 「예」 here is what makes the badge breaking change, no rollout order helps, so the warning is labelled 「쌓인 데이터」 ("stored data", `summary.warn_label: "stored"`) instead of 「배포 순서」.
+
+## New clients on an old server
+
+The other direction: new client code meeting old server code.
+
+- **During a rolling deploy.** When the server serves its own page or app bundle and more than one instance runs, a page served by a new instance can send its next request to an old one. Add a row 「배포 중 새 화면 → 구버전 서버」 ("new page to an old server during the deploy") with what the old server does with the new request: rejects it, accepts it and drops a field it does not know, or handles it fine. Dropping or rejecting is 「배포가 끝날 때까지」, safe when the last old instance stops; a dropped value stays lost after that, and the warning says so. Sticky sessions or a switch that moves all traffic at once (blue-green) make it 「해당 없음」, with the config line as evidence.
+- **After a server rollback.** A client that ships on its own (an installed app, another team's service, a page cached by a CDN) may adopt the new contract before the server is rolled back. Rolled back, the server no longer gives it what it needs. The rollback body then names the window: 「되돌리기 가능」 holds until that client ships the new contract (「앱 <버전>이 나가기 전까지」), and the rollout order puts the client after the server has been stable. When the client is in this change and ships in the same unit as the server, there is no window.
+
 
 ## Nothing was ever released
 

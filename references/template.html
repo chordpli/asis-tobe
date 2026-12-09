@@ -1,4 +1,5 @@
-<!-- asis-tobe document body. Copy this file to your work folder as body.html, fill it, then build the document:
+<!-- Now the markup reference that scripts/render.py follows when it renders doc.json (references/doc-json.md); the model no longer fills this file.
+     asis-tobe document body. Copy this file to your work folder as body.html, fill it, then build the document:
        python3 -I <skill>/scripts/build.py body.html --out <doc.html> --lang ko
      Rules for filling: references/document.md. Styles and scripts are in references/shell.html. build.py adds them; you do not read or copy them.
      - Replace every {{…}}. Each one is an English instruction for what goes there.
@@ -30,7 +31,7 @@
   Table headers: 필드 Field · 변경 Change · 리소스 Resource · 시맨틱 변경 Semantic change · 입력과 상태 Input or state · 근거 Evidence
            호출처 Consumer · 구 스펙 사용 Uses old contract · breaking 조건 Breaks when · 안전해지는 시점 Safe after
            이슈 AC와 사용자 행동 Acceptance criterion (no issue: 사용자 행동 User action) · 맡은 PR Covered by
-  Badge: breaking change · 배포 순서를 어기면 깨짐 Breaks if rollout order is wrong · 새로고침 전까지 깨짐 Broken until reloaded · 호환 Compatible · 리포 밖 호출처 Outside the repo
+  Badge: breaking change · 배포 순서를 어기면 깨짐 Breaks if rollout order is wrong · 새로고침 전까지 깨짐 Broken until reloaded · 호환 Compatible · 리포 밖 호출처 Outside the repo · 중단 필요 Needs downtime · 만료 전까지 Until expired · 배포가 끝날 때까지 Until the deploy ends
   Phase: 확장 단계 Expand step · 옮기기 단계 Migrate step · 축소 단계 Contract step · 한 번에 교체 Swap in one release · 켜기 turn on
 -->
 <main>
@@ -60,7 +61,10 @@
            no   호환                     does not break in whatever order it ships -->
       <!-- Badge text: yes「breaking change」 ord「배포 순서를 어기면 깨짐」 upd「새로고침 전까지 깨짐」(or 재시작, 업데이트) no「호환」 -->
       <span class="brk {{yes|ord|upd|no}}">{{the badge text for the class you picked}}</span>
-      <!-- Change phase, right after the badge, only when the Data or API spec layer changed; delete it otherwise.
+      <!-- Downtime, right after the badge and before the phase, only when the only safe order stops every old instance first; delete it otherwise.
+           Rules: references/compatibility.md, "Old server during the deploy" -->
+      <span class="downtime">중단 필요</span>
+      <!-- Change phase, right after the badge (after 중단 필요 when present), only when the Data or API spec layer changed; delete it otherwise.
            Rules: references/compatibility.md, "Change phase". One of, class and label:
              expand 확장 단계 · migrate 옮기기 단계 · contract 축소 단계 · swap 한 번에 교체 -->
       <span class="phase {{expand|migrate|contract|swap}}">{{the label for the class you picked}}</span>

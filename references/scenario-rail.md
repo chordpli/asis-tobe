@@ -2,7 +2,7 @@
 
 Read this before filling the template's 「시나리오별 전후」 ("before/after by scenario") section. Layer sections are evidence; readers see the scenarios first. Reviewers and QA read "if I do it in this order, what changes?" from a one-line rail and click chips to expand one step at a time (patterns from step rails and screen stages, GitHub Files changed, GitHub image diff, Chromatic, the Stripe changelog, and oasdiff).
 
-In an English edition, use the en strings from the fixed-strings comment in [template.html](template.html) for every cell, skeleton, layer, head and table name (e.g. 결과 → Outcome, API 스펙 → API contract). The English names here describe the concepts; the template comment is the source for output labels.
+In an English edition (`"lang": "en"`), the build writes the en strings for every cell, skeleton, layer, head and table name (e.g. 결과 → Outcome, API 스펙 → API contract); a cell's own domain name (`name`) you write in English. The English names here describe the concepts; the template comment is the source for output labels.
 
 ## Choosing scenarios
 
@@ -35,7 +35,7 @@ The skeleton name stays in the markup next to the cell name (`.sk`) so documents
 - **Process vs. Touchpoint.** If the returned value or rule changes, Process changed. If only what the receiver reads grew, Process is 「같음」 ("same") and Touchpoint changed. Example: the server response is unchanged but the app newly reads a field that was already arriving to draw a badge: response cell 「같음」, screen cell changes.
 - **A trigger can be an event with no person.** For batches, settlements, or scheduled jobs, write the event in the trigger cell (「월말 청구 배치가 돈다」). The actor is then that system.
 - **Branch tables go to the Behavior layer section.** If a Process cell needs a table by input branch, put it in the Behavior layer section, keep one representative branch in the panel, and link that section from the evidence line at the end of the panel.
-- **Same is one cell.** The panel of a cell with equal values is `<div class="side same"><b>같음.</b> <근거 한 줄></div>` (same. <one line of evidence>).
+- **Same is one cell.** The panel of a cell with equal values is one `same` block: 「같음.」 and one line of evidence.
 - **Calls, not payload.** If the body is the same and only which calls are made changes (two more GETs when the list opens), the request cell's line diff lists the calls, one per line. A new scenario's diff has added lines only.
 - **Not applicable.** 「해당 없음. <이유>」 ("not applicable. <reason>"). Examples: the screen cell of a server job with no screen, the touchpoint cell of a nightly batch where the acting party sees nothing.
 - **A precondition only TO-BE can produce.** When the scenario starts from a state AS-IS cannot hold (a record that carries a new field), the setup cell is changed (`~`), and its AS-IS side says that this state cannot exist there.
@@ -61,7 +61,7 @@ The scenario head block (`.scn-meta`, id `s<number>-p7`) holds two rows. They ar
 
 ## New feature: 「신설」
 
-When the action is impossible in AS-IS, do not repeat 「없음」 ("none") in every cell. Every cell of a new scenario is marked added (`.kd add`, and `class="d"` on each step of the selection card's mini rail) except a cell that really is the same on both sides, such as a setup that already existed. Put one line in the scenario head: 「AS-IS: 이 행동을 할 수 없다. <근거>」 ("AS-IS: this action is not possible. <evidence>"). Write 「신설」 ("new") instead of the changed-cell count (scenario head and selection card). The rail has only TO-BE chips (`.pill b`); panels fill only the TO-BE side: `<div class="split solo">` with the `.side b` child alone. A cell that really is unchanged in a new scenario (often 로그) keeps `.pill m` 「같음」 with its evidence. If the AS-IS server already did something with the same request (e.g. accepted it and dropped the field), that is the breaking link: say it in the head line and the Behavior section, not in an AS-IS panel.
+When the action is impossible in AS-IS, do not repeat 「없음」 ("none") in every cell. Every cell of a new scenario is `kind: add` except a cell that really is the same on both sides, such as a setup that already existed. Put one line in the scenario head: 「AS-IS: 이 행동을 할 수 없다. <근거>」 ("AS-IS: this action is not possible. <evidence>"). Write 「신설」 ("new") instead of the changed-cell count (scenario head and selection card). Give the scenario `new` (the evidence that AS-IS could not do it): the rail shows only TO-BE chips, and a `split` block has `a: null`. A cell that really is unchanged in a new scenario (often 로그) keeps `.pill m` 「같음」 with its evidence. If the AS-IS server already did something with the same request (e.g. accepted it and dropped the field), that is the breaking link: say it in the head line and the Behavior section, not in an AS-IS panel.
 
 ## Changed-cell count
 

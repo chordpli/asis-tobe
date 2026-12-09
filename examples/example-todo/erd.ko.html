@@ -1,0 +1,411 @@
+<div class="split erd-pair wide">
+<div class="side a"><i class="lt a">AS-IS</i><div class="erd-wrap erd-w"><svg class="erd" role="img" aria-labelledby="erd-asis-title erd-asis-desc" viewBox="0 0 1380 244" width="1380" height="244" style="min-width: 1035px"><title id="erd-asis-title">AS-IS 엔티티 관계도</title><desc id="erd-asis-desc">엔티티 2개, 관계 1개.</desc>
+<path class="rel" d="M624.0 57.0 L696.0 57.0 Q702.0 57.0 702.0 63.0 L702.0 73.0 Q702.0 79.0 708.0 79.0 L724.0 79.0"/>
+<path class="rel end" d="M630.0 52.0V62.0"/>
+<path class="rel end" d="M714.0 79.0L724.0 74.0M714.0 79.0L724.0 84.0"/>
+<g class="ent ">
+<rect class="bg" x="356" y="16" width="268" height="168" rx="6"/>
+<path class="hd" d="M356 46V22a6 6 0 0 1 6 -6H618a6 6 0 0 1 6 6V46Z"/>
+<text class="nm" x="368" y="36">todos</text>
+<text class="key" x="376" y="61">PK</text>
+<text class="fn" x="416" y="61">id</text>
+<text class="ty" x="614" y="61" text-anchor="end">TEXT</text>
+<text class="fn" x="416" y="83">title</text>
+<text class="ty" x="614" y="83" text-anchor="end">TEXT</text>
+<text class="fn" x="416" y="105">completed_at</text>
+<text class="ty" x="614" y="105" text-anchor="end">TEXT?</text>
+<text class="fn" x="416" y="127">position</text>
+<text class="ty" x="614" y="127" text-anchor="end">INTEGER</text>
+<text class="fn" x="416" y="149">created_at</text>
+<text class="ty" x="614" y="149" text-anchor="end">TEXT</text>
+<text class="fn" x="416" y="171">updated_at</text>
+<text class="ty" x="614" y="171" text-anchor="end">TEXT</text>
+<rect class="box" x="356" y="16" width="268" height="168" rx="6"/>
+</g>
+<g class="ent ">
+<rect class="bg" x="724" y="16" width="268" height="212" rx="6"/>
+<path class="hd" d="M724 46V22a6 6 0 0 1 6 -6H986a6 6 0 0 1 6 6V46Z"/>
+<text class="nm" x="736" y="36">reminders</text>
+<text class="key" x="744" y="61">PK</text>
+<text class="fn" x="784" y="61">id</text>
+<text class="ty" x="982" y="61" text-anchor="end">TEXT</text>
+<text class="key" x="744" y="83">FK</text>
+<text class="fn" x="784" y="83">todo_id</text>
+<text class="ty" x="982" y="83" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="105">remind_at</text>
+<text class="ty" x="982" y="105" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="127">repeat_rule</text>
+<text class="ty" x="982" y="127" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="149">status</text>
+<text class="ty" x="982" y="149" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="171">last_fired_at</text>
+<text class="ty" x="982" y="171" text-anchor="end">TEXT?</text>
+<text class="fn" x="784" y="193">created_at</text>
+<text class="ty" x="982" y="193" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="215">updated_at</text>
+<text class="ty" x="982" y="215" text-anchor="end">TEXT</text>
+<rect class="box" x="724" y="16" width="268" height="212" rx="6"/>
+</g>
+</svg></div><div class="erd-wrap erd-n"><svg class="erd" role="img" aria-labelledby="erd-n-asis-title erd-n-asis-desc" viewBox="0 0 320 436" width="320" height="436" style="min-width: 300px"><title id="erd-n-asis-title">AS-IS 엔티티 관계도</title><desc id="erd-n-asis-desc">엔티티 2개, 관계 1개.</desc>
+<path class="rel" d="M280.0 57.0 L290.0 57.0 Q296.0 57.0 296.0 63.0 L296.0 265.0 Q296.0 271.0 290.0 271.0 L280.0 271.0"/>
+<path class="rel end" d="M286.0 52.0V62.0"/>
+<path class="rel end" d="M290.0 271.0L280.0 266.0M290.0 271.0L280.0 276.0"/>
+<g class="ent ">
+<rect class="bg" x="12" y="16" width="268" height="168" rx="6"/>
+<path class="hd" d="M12 46V22a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V46Z"/>
+<text class="nm" x="24" y="36">todos</text>
+<text class="key" x="32" y="61">PK</text>
+<text class="fn" x="72" y="61">id</text>
+<text class="ty" x="270" y="61" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="83">title</text>
+<text class="ty" x="270" y="83" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="105">completed_at</text>
+<text class="ty" x="270" y="105" text-anchor="end">TEXT?</text>
+<text class="fn" x="72" y="127">position</text>
+<text class="ty" x="270" y="127" text-anchor="end">INTEGER</text>
+<text class="fn" x="72" y="149">created_at</text>
+<text class="ty" x="270" y="149" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="171">updated_at</text>
+<text class="ty" x="270" y="171" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="16" width="268" height="168" rx="6"/>
+</g>
+<g class="ent ">
+<rect class="bg" x="12" y="208" width="268" height="212" rx="6"/>
+<path class="hd" d="M12 238V214a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V238Z"/>
+<text class="nm" x="24" y="228">reminders</text>
+<text class="key" x="32" y="253">PK</text>
+<text class="fn" x="72" y="253">id</text>
+<text class="ty" x="270" y="253" text-anchor="end">TEXT</text>
+<text class="key" x="32" y="275">FK</text>
+<text class="fn" x="72" y="275">todo_id</text>
+<text class="ty" x="270" y="275" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="297">remind_at</text>
+<text class="ty" x="270" y="297" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="319">repeat_rule</text>
+<text class="ty" x="270" y="319" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="341">status</text>
+<text class="ty" x="270" y="341" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="363">last_fired_at</text>
+<text class="ty" x="270" y="363" text-anchor="end">TEXT?</text>
+<text class="fn" x="72" y="385">created_at</text>
+<text class="ty" x="270" y="385" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="407">updated_at</text>
+<text class="ty" x="270" y="407" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="208" width="268" height="212" rx="6"/>
+</g>
+</svg></div></div>
+<div class="side b"><i class="lt b">TO-BE</i><div class="erd-wrap erd-w"><svg class="erd" role="img" aria-labelledby="erd-tobe-title erd-tobe-desc" viewBox="0 0 1380 432" width="1380" height="432" style="min-width: 1035px"><title id="erd-tobe-title">TO-BE 엔티티 관계도</title><desc id="erd-tobe-desc">엔티티 6개, 관계 6개.</desc>
+<path class="rel add" d="M280.0 57.0 L328.0 57.0 Q334.0 57.0 334.0 63.0 L334.0 73.0 Q334.0 79.0 340.0 79.0 L356.0 79.0"/>
+<path class="rel end" d="M286.0 52.0V62.0"/>
+<path class="rel add end" d="M346.0 79.0L356.0 74.0M346.0 79.0L356.0 84.0"/>
+<path class="rel" d="M624.0 50.0 L696.0 50.0 Q702.0 50.0 702.0 56.0 L702.0 73.0 Q702.0 79.0 708.0 79.0 L724.0 79.0"/>
+<path class="rel end" d="M630.0 45.0V69.0"/>
+<path class="rel end" d="M714.0 79.0L724.0 74.0M714.0 79.0L724.0 84.0"/>
+<path class="rel add" d="M624.0 57.0 L684.0 57.0 Q690.0 57.0 690.0 63.0 L690.0 331.0 Q690.0 337.0 696.0 337.0 L724.0 337.0"/>
+<path class="rel add end" d="M714.0 337.0L724.0 332.0M714.0 337.0L724.0 342.0"/>
+<path class="rel add" d="M280.0 249.0 L288.0 249.0 Q294.0 249.0 294.0 255.0 L294.0 386.0 Q294.0 392.0 300.0 392.0 L672.0 392.0 Q678.0 392.0 678.0 386.0 L678.0 365.0 Q678.0 359.0 684.0 359.0 L724.0 359.0"/>
+<path class="rel end" d="M286.0 244.0V254.0"/>
+<path class="rel add end" d="M714.0 359.0L724.0 354.0M714.0 359.0L724.0 364.0"/>
+<path class="rel add" d="M992.0 57.0 L1052.0 57.0 Q1058.0 57.0 1058.0 63.0 L1058.0 73.0 Q1058.0 79.0 1064.0 79.0 L1080.0 79.0"/>
+<path class="rel end" d="M998.0 52.0V62.0"/>
+<path class="rel add end" d="M1070.0 79.0L1080.0 74.0M1070.0 79.0L1080.0 84.0"/>
+<path class="rel add" d="M624.0 64.0 L642.0 64.0 Q648.0 64.0 648.0 70.0 L648.0 398.0 Q648.0 404.0 654.0 404.0 L1040.0 404.0 Q1046.0 404.0 1046.0 398.0 L1046.0 107.0 Q1046.0 101.0 1052.0 101.0 L1080.0 101.0"/>
+<path class="rel add end" d="M1070.0 101.0L1080.0 96.0M1070.0 101.0L1080.0 106.0"/>
+<g class="ent add">
+<rect class="bg" x="12" y="16" width="268" height="168" rx="6"/>
+<path class="hd" d="M12 46V22a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V46Z"/>
+<text class="nm" x="24" y="36">lists</text>
+<text class="st" x="270" y="36" text-anchor="end">+ 신설</text>
+<text class="key" x="32" y="61">PK</text>
+<text class="fn" x="72" y="61">id</text>
+<text class="ty" x="270" y="61" text-anchor="end">TEXT</text>
+<text class="key" x="32" y="83">UK</text>
+<text class="fn" x="72" y="83">name</text>
+<text class="ty" x="270" y="83" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="105">position</text>
+<text class="ty" x="270" y="105" text-anchor="end">INTEGER</text>
+<text class="fn" x="72" y="127">version</text>
+<text class="ty" x="270" y="127" text-anchor="end">INTEGER</text>
+<text class="fn" x="72" y="149">created_at</text>
+<text class="ty" x="270" y="149" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="171">updated_at</text>
+<text class="ty" x="270" y="171" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="16" width="268" height="168" rx="6"/>
+</g>
+<g class="ent add">
+<rect class="bg" x="12" y="208" width="268" height="124" rx="6"/>
+<path class="hd" d="M12 238V214a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V238Z"/>
+<text class="nm" x="24" y="228">tags</text>
+<text class="st" x="270" y="228" text-anchor="end">+ 신설</text>
+<text class="key" x="32" y="253">PK</text>
+<text class="fn" x="72" y="253">id</text>
+<text class="ty" x="270" y="253" text-anchor="end">TEXT</text>
+<text class="key" x="32" y="275">UK</text>
+<text class="fn" x="72" y="275">name</text>
+<text class="ty" x="270" y="275" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="297">color</text>
+<text class="ty" x="270" y="297" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="319">created_at</text>
+<text class="ty" x="270" y="319" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="208" width="268" height="124" rx="6"/>
+</g>
+<g class="ent ">
+<rect class="bg" x="356" y="16" width="268" height="234" rx="6"/>
+<path class="hd" d="M356 46V22a6 6 0 0 1 6 -6H618a6 6 0 0 1 6 6V46Z"/>
+<text class="nm" x="368" y="36">todos</text>
+<text class="key" x="376" y="61">PK</text>
+<text class="fn" x="416" y="61">id</text>
+<text class="ty" x="614" y="61" text-anchor="end">TEXT</text>
+<rect class="row add" x="357" y="68" width="266" height="22"/>
+<text class="sym add" x="366" y="83" text-anchor="middle">+</text>
+<text class="key" x="376" y="83">FK</text>
+<text class="fn" x="416" y="83">list_id</text>
+<text class="ty" x="614" y="83" text-anchor="end">TEXT</text>
+<text class="fn" x="416" y="105">title</text>
+<text class="ty" x="614" y="105" text-anchor="end">TEXT</text>
+<rect class="row add" x="357" y="112" width="266" height="22"/>
+<text class="sym add" x="366" y="127" text-anchor="middle">+</text>
+<text class="fn" x="416" y="127">due_at</text>
+<text class="ty" x="614" y="127" text-anchor="end">TEXT?</text>
+<text class="fn" x="416" y="149">completed_at</text>
+<text class="ty" x="614" y="149" text-anchor="end">TEXT?</text>
+<text class="fn" x="416" y="171">position</text>
+<text class="ty" x="614" y="171" text-anchor="end">INTEGER</text>
+<rect class="row add" x="357" y="178" width="266" height="22"/>
+<text class="sym add" x="366" y="193" text-anchor="middle">+</text>
+<text class="fn" x="416" y="193">version</text>
+<text class="ty" x="614" y="193" text-anchor="end">INTEGER</text>
+<text class="fn" x="416" y="215">created_at</text>
+<text class="ty" x="614" y="215" text-anchor="end">TEXT</text>
+<text class="fn" x="416" y="237">updated_at</text>
+<text class="ty" x="614" y="237" text-anchor="end">TEXT</text>
+<rect class="box" x="356" y="16" width="268" height="234" rx="6"/>
+</g>
+<g class="ent ">
+<rect class="bg" x="724" y="16" width="268" height="256" rx="6"/>
+<path class="hd" d="M724 46V22a6 6 0 0 1 6 -6H986a6 6 0 0 1 6 6V46Z"/>
+<text class="nm" x="736" y="36">reminders</text>
+<text class="key" x="744" y="61">PK</text>
+<text class="fn" x="784" y="61">id</text>
+<text class="ty" x="982" y="61" text-anchor="end">TEXT</text>
+<text class="key" x="744" y="83">FK</text>
+<text class="fn" x="784" y="83">todo_id</text>
+<text class="ty" x="982" y="83" text-anchor="end">TEXT</text>
+<rect class="row add" x="725" y="90" width="266" height="22"/>
+<text class="sym add" x="734" y="105" text-anchor="middle">+</text>
+<text class="fn" x="784" y="105">anchor</text>
+<text class="ty" x="982" y="105" text-anchor="end">TEXT</text>
+<rect class="row add" x="725" y="112" width="266" height="22"/>
+<text class="sym add" x="734" y="127" text-anchor="middle">+</text>
+<text class="fn" x="784" y="127">offset_minutes</text>
+<text class="ty" x="982" y="127" text-anchor="end">INTEGER?</text>
+<text class="fn" x="784" y="149">remind_at</text>
+<text class="ty" x="982" y="149" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="171">repeat_rule</text>
+<text class="ty" x="982" y="171" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="193">status</text>
+<text class="ty" x="982" y="193" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="215">last_fired_at</text>
+<text class="ty" x="982" y="215" text-anchor="end">TEXT?</text>
+<text class="fn" x="784" y="237">created_at</text>
+<text class="ty" x="982" y="237" text-anchor="end">TEXT</text>
+<text class="fn" x="784" y="259">updated_at</text>
+<text class="ty" x="982" y="259" text-anchor="end">TEXT</text>
+<rect class="box" x="724" y="16" width="268" height="256" rx="6"/>
+</g>
+<g class="ent add">
+<rect class="bg" x="724" y="296" width="268" height="80" rx="6"/>
+<path class="hd" d="M724 326V302a6 6 0 0 1 6 -6H986a6 6 0 0 1 6 6V326Z"/>
+<text class="nm" x="736" y="316">todo_tags</text>
+<text class="st" x="982" y="316" text-anchor="end">+ 신설</text>
+<text class="key" x="744" y="341">PK FK</text>
+<text class="fn" x="784" y="341">todo_id</text>
+<text class="ty" x="982" y="341" text-anchor="end">TEXT</text>
+<text class="key" x="744" y="363">PK FK</text>
+<text class="fn" x="784" y="363">tag_id</text>
+<text class="ty" x="982" y="363" text-anchor="end">TEXT</text>
+<rect class="box" x="724" y="296" width="268" height="80" rx="6"/>
+</g>
+<g class="ent add">
+<rect class="bg" x="1080" y="16" width="268" height="190" rx="6"/>
+<path class="hd" d="M1080 46V22a6 6 0 0 1 6 -6H1342a6 6 0 0 1 6 6V46Z"/>
+<text class="nm" x="1092" y="36">reminder_deliveries</text>
+<text class="st" x="1338" y="36" text-anchor="end">+ 신설</text>
+<text class="key" x="1100" y="61">PK</text>
+<text class="fn" x="1140" y="61">id</text>
+<text class="ty" x="1338" y="61" text-anchor="end">TEXT</text>
+<text class="key" x="1100" y="83">FK</text>
+<text class="fn" x="1140" y="83">reminder_id</text>
+<text class="ty" x="1338" y="83" text-anchor="end">TEXT?</text>
+<text class="key" x="1100" y="105">FK</text>
+<text class="fn" x="1140" y="105">todo_id</text>
+<text class="ty" x="1338" y="105" text-anchor="end">TEXT?</text>
+<text class="fn" x="1140" y="127">title</text>
+<text class="ty" x="1338" y="127" text-anchor="end">TEXT</text>
+<text class="fn" x="1140" y="149">scheduled_at</text>
+<text class="ty" x="1338" y="149" text-anchor="end">TEXT</text>
+<text class="fn" x="1140" y="171">created_at</text>
+<text class="ty" x="1338" y="171" text-anchor="end">TEXT</text>
+<text class="fn" x="1140" y="193">delivered_at</text>
+<text class="ty" x="1338" y="193" text-anchor="end">TEXT?</text>
+<rect class="box" x="1080" y="16" width="268" height="190" rx="6"/>
+</g>
+</svg></div><div class="erd-wrap erd-n"><svg class="erd" role="img" aria-labelledby="erd-n-tobe-title erd-n-tobe-desc" viewBox="0 0 380 1204" width="380" height="1204" style="min-width: 300px"><title id="erd-n-tobe-title">TO-BE 엔티티 관계도</title><desc id="erd-n-tobe-desc">엔티티 6개, 관계 6개.</desc>
+<path class="rel add" d="M280.0 57.0 L302.0 57.0 Q308.0 57.0 308.0 63.0 L308.0 413.0 Q308.0 419.0 302.0 419.0 L280.0 419.0"/>
+<path class="rel end" d="M286.0 52.0V62.0"/>
+<path class="rel add end" d="M290.0 419.0L280.0 414.0M290.0 419.0L280.0 424.0"/>
+<path class="rel" d="M280.0 390.0 L290.0 390.0 Q296.0 390.0 296.0 396.0 L296.0 671.0 Q296.0 677.0 290.0 677.0 L280.0 677.0"/>
+<path class="rel end" d="M286.0 385.0V409.0"/>
+<path class="rel end" d="M290.0 677.0L280.0 672.0M290.0 677.0L280.0 682.0"/>
+<path class="rel add" d="M280.0 397.0 L326.0 397.0 Q332.0 397.0 332.0 403.0 L332.0 929.0 Q332.0 935.0 326.0 935.0 L280.0 935.0"/>
+<path class="rel add end" d="M290.0 935.0L280.0 930.0M290.0 935.0L280.0 940.0"/>
+<path class="rel add" d="M280.0 249.0 L350.0 249.0 Q356.0 249.0 356.0 255.0 L356.0 951.0 Q356.0 957.0 350.0 957.0 L280.0 957.0"/>
+<path class="rel end" d="M286.0 244.0V254.0"/>
+<path class="rel add end" d="M290.0 957.0L280.0 952.0M290.0 957.0L280.0 962.0"/>
+<path class="rel add" d="M280.0 655.0 L314.0 655.0 Q320.0 655.0 320.0 661.0 L320.0 1055.0 Q320.0 1061.0 314.0 1061.0 L280.0 1061.0"/>
+<path class="rel end" d="M286.0 650.0V660.0"/>
+<path class="rel add end" d="M290.0 1061.0L280.0 1056.0M290.0 1061.0L280.0 1066.0"/>
+<path class="rel add" d="M280.0 404.0 L338.0 404.0 Q344.0 404.0 344.0 410.0 L344.0 1077.0 Q344.0 1083.0 338.0 1083.0 L280.0 1083.0"/>
+<path class="rel add end" d="M290.0 1083.0L280.0 1078.0M290.0 1083.0L280.0 1088.0"/>
+<g class="ent add">
+<rect class="bg" x="12" y="16" width="268" height="168" rx="6"/>
+<path class="hd" d="M12 46V22a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V46Z"/>
+<text class="nm" x="24" y="36">lists</text>
+<text class="st" x="270" y="36" text-anchor="end">+ 신설</text>
+<text class="key" x="32" y="61">PK</text>
+<text class="fn" x="72" y="61">id</text>
+<text class="ty" x="270" y="61" text-anchor="end">TEXT</text>
+<text class="key" x="32" y="83">UK</text>
+<text class="fn" x="72" y="83">name</text>
+<text class="ty" x="270" y="83" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="105">position</text>
+<text class="ty" x="270" y="105" text-anchor="end">INTEGER</text>
+<text class="fn" x="72" y="127">version</text>
+<text class="ty" x="270" y="127" text-anchor="end">INTEGER</text>
+<text class="fn" x="72" y="149">created_at</text>
+<text class="ty" x="270" y="149" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="171">updated_at</text>
+<text class="ty" x="270" y="171" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="16" width="268" height="168" rx="6"/>
+</g>
+<g class="ent add">
+<rect class="bg" x="12" y="208" width="268" height="124" rx="6"/>
+<path class="hd" d="M12 238V214a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V238Z"/>
+<text class="nm" x="24" y="228">tags</text>
+<text class="st" x="270" y="228" text-anchor="end">+ 신설</text>
+<text class="key" x="32" y="253">PK</text>
+<text class="fn" x="72" y="253">id</text>
+<text class="ty" x="270" y="253" text-anchor="end">TEXT</text>
+<text class="key" x="32" y="275">UK</text>
+<text class="fn" x="72" y="275">name</text>
+<text class="ty" x="270" y="275" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="297">color</text>
+<text class="ty" x="270" y="297" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="319">created_at</text>
+<text class="ty" x="270" y="319" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="208" width="268" height="124" rx="6"/>
+</g>
+<g class="ent ">
+<rect class="bg" x="12" y="356" width="268" height="234" rx="6"/>
+<path class="hd" d="M12 386V362a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V386Z"/>
+<text class="nm" x="24" y="376">todos</text>
+<text class="key" x="32" y="401">PK</text>
+<text class="fn" x="72" y="401">id</text>
+<text class="ty" x="270" y="401" text-anchor="end">TEXT</text>
+<rect class="row add" x="13" y="408" width="266" height="22"/>
+<text class="sym add" x="22" y="423" text-anchor="middle">+</text>
+<text class="key" x="32" y="423">FK</text>
+<text class="fn" x="72" y="423">list_id</text>
+<text class="ty" x="270" y="423" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="445">title</text>
+<text class="ty" x="270" y="445" text-anchor="end">TEXT</text>
+<rect class="row add" x="13" y="452" width="266" height="22"/>
+<text class="sym add" x="22" y="467" text-anchor="middle">+</text>
+<text class="fn" x="72" y="467">due_at</text>
+<text class="ty" x="270" y="467" text-anchor="end">TEXT?</text>
+<text class="fn" x="72" y="489">completed_at</text>
+<text class="ty" x="270" y="489" text-anchor="end">TEXT?</text>
+<text class="fn" x="72" y="511">position</text>
+<text class="ty" x="270" y="511" text-anchor="end">INTEGER</text>
+<rect class="row add" x="13" y="518" width="266" height="22"/>
+<text class="sym add" x="22" y="533" text-anchor="middle">+</text>
+<text class="fn" x="72" y="533">version</text>
+<text class="ty" x="270" y="533" text-anchor="end">INTEGER</text>
+<text class="fn" x="72" y="555">created_at</text>
+<text class="ty" x="270" y="555" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="577">updated_at</text>
+<text class="ty" x="270" y="577" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="356" width="268" height="234" rx="6"/>
+</g>
+<g class="ent ">
+<rect class="bg" x="12" y="614" width="268" height="256" rx="6"/>
+<path class="hd" d="M12 644V620a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V644Z"/>
+<text class="nm" x="24" y="634">reminders</text>
+<text class="key" x="32" y="659">PK</text>
+<text class="fn" x="72" y="659">id</text>
+<text class="ty" x="270" y="659" text-anchor="end">TEXT</text>
+<text class="key" x="32" y="681">FK</text>
+<text class="fn" x="72" y="681">todo_id</text>
+<text class="ty" x="270" y="681" text-anchor="end">TEXT</text>
+<rect class="row add" x="13" y="688" width="266" height="22"/>
+<text class="sym add" x="22" y="703" text-anchor="middle">+</text>
+<text class="fn" x="72" y="703">anchor</text>
+<text class="ty" x="270" y="703" text-anchor="end">TEXT</text>
+<rect class="row add" x="13" y="710" width="266" height="22"/>
+<text class="sym add" x="22" y="725" text-anchor="middle">+</text>
+<text class="fn" x="72" y="725">offset_minutes</text>
+<text class="ty" x="270" y="725" text-anchor="end">INTEGER?</text>
+<text class="fn" x="72" y="747">remind_at</text>
+<text class="ty" x="270" y="747" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="769">repeat_rule</text>
+<text class="ty" x="270" y="769" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="791">status</text>
+<text class="ty" x="270" y="791" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="813">last_fired_at</text>
+<text class="ty" x="270" y="813" text-anchor="end">TEXT?</text>
+<text class="fn" x="72" y="835">created_at</text>
+<text class="ty" x="270" y="835" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="857">updated_at</text>
+<text class="ty" x="270" y="857" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="614" width="268" height="256" rx="6"/>
+</g>
+<g class="ent add">
+<rect class="bg" x="12" y="894" width="268" height="80" rx="6"/>
+<path class="hd" d="M12 924V900a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V924Z"/>
+<text class="nm" x="24" y="914">todo_tags</text>
+<text class="st" x="270" y="914" text-anchor="end">+ 신설</text>
+<text class="key" x="32" y="939">PK FK</text>
+<text class="fn" x="72" y="939">todo_id</text>
+<text class="ty" x="270" y="939" text-anchor="end">TEXT</text>
+<text class="key" x="32" y="961">PK FK</text>
+<text class="fn" x="72" y="961">tag_id</text>
+<text class="ty" x="270" y="961" text-anchor="end">TEXT</text>
+<rect class="box" x="12" y="894" width="268" height="80" rx="6"/>
+</g>
+<g class="ent add">
+<rect class="bg" x="12" y="998" width="268" height="190" rx="6"/>
+<path class="hd" d="M12 1028V1004a6 6 0 0 1 6 -6H274a6 6 0 0 1 6 6V1028Z"/>
+<text class="nm" x="24" y="1018">reminder_deliveries</text>
+<text class="st" x="270" y="1018" text-anchor="end">+ 신설</text>
+<text class="key" x="32" y="1043">PK</text>
+<text class="fn" x="72" y="1043">id</text>
+<text class="ty" x="270" y="1043" text-anchor="end">TEXT</text>
+<text class="key" x="32" y="1065">FK</text>
+<text class="fn" x="72" y="1065">reminder_id</text>
+<text class="ty" x="270" y="1065" text-anchor="end">TEXT?</text>
+<text class="key" x="32" y="1087">FK</text>
+<text class="fn" x="72" y="1087">todo_id</text>
+<text class="ty" x="270" y="1087" text-anchor="end">TEXT?</text>
+<text class="fn" x="72" y="1109">title</text>
+<text class="ty" x="270" y="1109" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="1131">scheduled_at</text>
+<text class="ty" x="270" y="1131" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="1153">created_at</text>
+<text class="ty" x="270" y="1153" text-anchor="end">TEXT</text>
+<text class="fn" x="72" y="1175">delivered_at</text>
+<text class="ty" x="270" y="1175" text-anchor="end">TEXT?</text>
+<rect class="box" x="12" y="998" width="268" height="190" rx="6"/>
+</g>
+</svg></div></div>
+</div>
+<p class="erd-key"><b>+</b> 추가, <b>−</b> 삭제, <b>~</b> 변경. 선은 필드와 필드를 잇고, 갈라진 쪽이 여러 행이다.</p>

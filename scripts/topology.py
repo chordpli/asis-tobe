@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the AS-IS and TO-BE topology (the running parts and which one calls which) as inline SVG and prints an HTML fragment.
 
-    python3 -I topology.py spec.json [--lang ko|en] [--id topo] > topology.html     # next to body.html; an include line pulls it in
+    python3 -I topology.py spec.json [--lang ko|en] [--id topo] > topology.html     # next to doc.json; an include block pulls it in
 
 --lang is the language of the title, the key and the 「추정:」 mark (default ko; give en for an English edition).
 --id is the prefix of the element ids. A second topology in the same document needs another one (--id topo2), or its ids repeat.

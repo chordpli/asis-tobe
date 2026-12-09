@@ -5,7 +5,7 @@ Read the section of each layer the change touches before collecting its real art
 Two rules hold for every layer.
 
 - Judge from the source and schema diff, not from build output. A stale `dist` or generated client says "no change" when there is one.
-- Scripts print HTML. Save each output to a file next to your `body.html` and let the template's include line pull it in ([document.md](document.md), "Building the document"). Never paste script output into the body, and never write a diff or a diagram by hand.
+- Scripts print HTML. Save each output to a file next to your `doc.json` and name it in an `include` block ([document.md](document.md), "Building the document"). Never paste script output into the body, and never write a diff or a diagram by hand.
 
 ## Data
 
@@ -25,7 +25,7 @@ Three parts, in this order.
 
 **Which payload is the real artifact (실물 고르는 순서).** Server test fixture > OpenAPI example > recorded real call > client mock response. Take the first that exists in full. A higher source may be only partial: a fixture built from variables, or tests that build the request inline and assert field by field. If you also recorded a real call, show the higher source in the scenario's request or response panel and the recorded call as the full payload in the API spec section. Label each with its source. A recorded call carries values that differ on every run (ids, timestamps). Compare such payloads with `code_diff.py --mask id,time`, so a new id is not counted as a changed field, and say so in the source line. A client mock (e.g. a fake response for screenshots) is not the server's real artifact. Write the chosen source's path under the payload. If the fixture is built from variables with no full JSON, transcribe it from the test's expected values. Label it 「예시(테스트 기대값에서 옮김)」 ("example (transcribed from test expectations)") and use `…` where shortened. Do not fill in fields absent from the expected values; leave them `…`. If you borrowed a value from elsewhere (a mock response, etc.), note the source next to that field.
 
-**What to collect.** The payload before and after as a line diff from `scripts/code_diff.py`, the same script as the model code: one call per payload, each saved to its own file (`> payload-1.diff.html`), `--context 3` for long ones, `--mask id,time` for recorded calls. Below it, `필드 | AS-IS | TO-BE | 시맨틱 변경` (field | AS-IS | TO-BE | semantic change). A name- or type-only change merges both cells into one line: `<code class="old">start_time</code> → <code class="new">starts_at</code>`.
+**What to collect.** The payload before and after as a line diff from `scripts/code_diff.py`, the same script as the model code: one call per payload, each saved to its own file (`> payload-1.diff.html`), `--context 3` for long ones, `--mask id,time` for recorded calls. Below it, `필드 | AS-IS | TO-BE | 시맨틱 변경` (field | AS-IS | TO-BE | semantic change). A name- or type-only change merges both cells into one: give `{"old": "start_time", "new": "starts_at"}` in place of the AS-IS and TO-BE cells.
 
 - The 「시맨틱 변경」 ("semantic change") column of the field table is the core. Even if name and type are the same, if what the value means changes (e.g. a value the server computed and sent becomes a directly stored value), record it here.
 - If an enum narrows, point out in the call site table the side that sent old values; if it widens, the side that receives unknown values.

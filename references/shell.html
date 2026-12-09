@@ -104,6 +104,9 @@
      the phase says which step of a parallel change this is. swap, the one that skips the safe middle, gets the solid line; the others dashed */
   .phase { display: inline-block; font: 600 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px 6px; color: var(--fg); border: 1.5px dashed var(--line-2); vertical-align: top; }
   .phase.swap { border-style: solid; border-color: var(--fg); }
+  /* Needs downtime: filled like a breaking badge, because the service stops while it ships */
+  .downtime { display: inline-block; font: 700 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px 6px; color: var(--surface); background: var(--fg); vertical-align: top; }
+  .downtime::before { content: "■ "; }
 
   /* Summary: left is the decision (badge, conclusion, warning, rollback), right is what changes for the user.
      The rollout order, when it has two or more steps, is a third card across both (.order) */

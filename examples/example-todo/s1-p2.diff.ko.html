@@ -1,0 +1,23 @@
+<div class="dv" data-view="unified">
+  <div class="dv-head">
+    <span class="path">POST /api/todos 요청</span>
+    <span class="stat" aria-label="1줄 추가, 0줄 삭제"><span class="p">+1</span><span class="m">−0</span></span>
+    <span class="seg nojs-hide" role="group" aria-label="차이 보기 방식"><button type="button" data-view="split" aria-pressed="false">나란히</button><button type="button" data-view="unified" aria-pressed="true">합쳐서</button></span>
+  </div>
+  <div class="dv-body">
+    <table class="dl v-uni" aria-label="POST /api/todos 요청 차이, 합쳐서 보기">
+      <tr><td class="ln">1</td><td class="ln">1</td><td class="sg"></td><td class="cd">{</td></tr>
+      <tr class="add"><td class="ln"></td><td class="ln">2</td><td class="sg"><span class="vh">추가</span>+</td><td class="cd">  &quot;list_id&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;,</td></tr>
+      <tr class="cm"><td colspan="4"><div class="cm-in"><div class="cm-box"><b>새로고침 전까지</b>열려 있던 AS-IS 화면은 이 필드 없이 보낸다. 서버가 422 invalid_body 로 거절한다.</div></div></td></tr>
+      <tr><td class="ln">2</td><td class="ln">3</td><td class="sg"></td><td class="cd">  &quot;title&quot;: &quot;  우유 사기 &quot;</td></tr>
+      <tr><td class="ln">3</td><td class="ln">4</td><td class="sg"></td><td class="cd">}</td></tr>
+    </table>
+    <table class="dl sp v-split" aria-label="POST /api/todos 요청 차이, 나란히 보기">
+      <tr><td class="ln">1</td><td class="sg"></td><td class="cd">{</td><td class="ln mid">1</td><td class="sg"></td><td class="cd">{</td></tr>
+      <tr><td class="ln gap"></td><td class="sg gap"></td><td class="cd gap"></td><td class="ln mid add">2</td><td class="sg add">+</td><td class="cd add">  &quot;list_id&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;,</td></tr>
+      <tr><td class="ln">2</td><td class="sg"></td><td class="cd">  &quot;title&quot;: &quot;  우유 사기 &quot;</td><td class="ln mid">3</td><td class="sg"></td><td class="cd">  &quot;title&quot;: &quot;  우유 사기 &quot;</td></tr>
+      <tr><td class="ln">3</td><td class="sg"></td><td class="cd">}</td><td class="ln mid">4</td><td class="sg"></td><td class="cd">}</td></tr>
+    </table>
+  </div>
+  <ul class="dv-notes"><li>2번 줄: <b>새로고침 전까지</b> 열려 있던 AS-IS 화면은 이 필드 없이 보낸다. 서버가 422 invalid_body 로 거절한다.</li></ul>
+</div>

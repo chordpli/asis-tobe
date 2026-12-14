@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.8 (2026-12-14)
+
+- SKILL.md step 9 said to keep `body.html` in the work folder; it now says `doc.json`, as the rest of the step does.
+
 ## 1.1.7 (2026-12-09)
 
 ### The document is written as facts, not HTML

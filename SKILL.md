@@ -52,7 +52,7 @@ Work in a folder outside the repos. At the start, copy [references/doc.skeleton.
 - No remote: skip the fetch and take the base the user names, else the commit the work started from (`git merge-base main HEAD`, or `HEAD` itself for uncommitted work).
 - Uncommitted working tree: AS-IS is `HEAD`, TO-BE is the working tree. `git diff HEAD` misses new files, so also read `git ls-files --others --exclude-standard`. Wherever a head sha is asked for, write 「커밋 전」 ("not committed"). Do not commit, stash, or check out to make the comparison.
 - No PR or issue: the target is named by what it is (「<repo> 작업 트리 변경」, 「<branch> 브랜치」). The rollout order names each unit that ships (a branch, 「작업 트리 커밋」, 「커밋 <sha>」): a row of the rollout order table whose PR cell names it, or the one-line 「배포」 when there is one step ([references/document.md](references/document.md)). The issue key is dropped, not invented.
-- Per repo, write one line `<repo> <short base sha> → <short branch sha>`. Use it verbatim in the report. In the document, PRs and shas go once in the summary's rollout order (the table, or the one-line 「배포」) and the base table ([references/document.md](references/document.md)), not in the header.
+- Per repo, write one line `<repo> <short base sha> → <short branch sha>`. Use it verbatim in the report. In the document, PRs and shas go once in the summary's rollout order (the table, or the one-line 「배포」) and the base table ([references/document.md](references/document.md)). The build copies each repo's TO-BE commit from the base table to its repo tag in the header, so a reviewer can compare it with the PR's current head; you do not write it there.
 
 ### 2. Assign changed files to layers
 

@@ -59,6 +59,7 @@
   :lang(en) .lead, :lang(en) main > p { max-width: 680px; }
   .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .tag { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); white-space: nowrap; }
+  .meta .head { color: inherit; text-decoration: none; white-space: nowrap; margin-left: -4px; }
   .arr { display: inline-block; width: 18px; height: 8px; margin: 0 4px; vertical-align: middle; background: currentColor; opacity: .7;
     clip-path: polygon(0 37%, 68% 37%, 68% 0, 100% 50%, 68% 100%, 68% 63%, 0 63%); }
   .src { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
@@ -637,7 +638,7 @@
   <h1>Split todos into multiple lists and add tags and due dates</h1>
   <p class="lead">Adds lists, tags, due dates, due-based reminders, and a delivery log to the todo app. The storage schema changes, so the server migrates existing data to the new schema when it starts.</p>
   <div class="meta">
-    <span class="tag">example-todo</span>
+    <span class="tag">example-todo</span> <a class="head" href="#base">TO-BE Uncommitted</a>
     <span>0 PRs</span>
     <span>2026-11-13</span>
   </div>

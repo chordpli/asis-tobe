@@ -41,7 +41,8 @@
     <span class="tag">{{repo}}</span>
     <span>PR {{n}}건</span>
     <span>{{date}}</span>
-    <!-- PRs and shas are written only once: in the rollout order table, or in the 배포 line when shipping is one step -->
+    <!-- PRs and shas are written only once: in the rollout order table, or in the 배포 line when shipping is one step.
+         build.py adds each repo's TO-BE commit after its tag, copied from the base table -->
   </div>
   <ul class="layers">
     <!-- Changed layers are on, unchanged layers are off. A layer is changed when what it compares came out different, not when its files were edited:

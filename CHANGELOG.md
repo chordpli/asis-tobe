@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.9 (2026-12-16)
+
+- The header shows each repo's TO-BE commit next to its repo tag, copied from the base table's `tobe` row and linked to it. A reviewer can compare it with the PR's current head at a glance and see whether the page is stale. Nothing new to write in `doc.json`.
+
 ## 1.1.8 (2026-12-14)
 
 - SKILL.md step 9 said to keep `body.html` in the work folder; it now says `doc.json`, as the rest of the step does.

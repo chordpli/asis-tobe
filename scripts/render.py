@@ -913,9 +913,21 @@ class Renderer:
         if date and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
             ck.err('date', f'expected YYYY-MM-DD, got {date}')
         pills = ''.join(f'<li class="{"off" if ly in unchanged else "on"}">{L["layer"][ly]}</li>' for ly in LAYERS)
+        # each repo's TO-BE commit, taken from the base table, so a reader can compare it with the PR's head at a glance
+        heads = {}
+        b = d.get('base')
+        for r in (b.get('rows') if isinstance(b, dict) and isinstance(b.get('rows'), list) else []):
+            if isinstance(r, list) and len(r) == 4 and r[0] == 'tobe' and isinstance(r[1], str) and isinstance(r[2], str):
+                heads.setdefault(r[1], r[2])
+
+        def repo_tag(r, i):
+            name = ck.text_v(r, join('repos', i)) or ''
+            h = heads.get(name)
+            head = f' <a class="head" href="#base">TO-BE {commit(h)}</a>' if h else ''
+            return f'    <span class="tag">{esc(name)}</span>{head}'
         out = ['<main>', f'  <h1>{md(ck.text(d, "title", ""))}</h1>',
                f'  <p class="lead">{esc(key) + " " if key else ""}{lead}</p>', '  <div class="meta">',
-               *[f'    <span class="tag">{esc(ck.text_v(r, join("repos", i)) or "")}</span>' for i, r in enumerate(repos)],
+               *[repo_tag(r, i) for i, r in enumerate(repos)],
                f'    <span>{L["prs"](ck.int_(d, "prs", "", lo=0))}</span>', f'    <span>{esc(date or "")}</span>', '  </div>',
                '  <ul class="layers">', f'    {pills}', '  </ul>', '',
                f'  <section class="sum" aria-label="{L["sum_aria"]}">', '    <div class="card">', *card1, '    </div>',

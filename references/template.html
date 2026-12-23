@@ -15,7 +15,9 @@
   Skeleton: 전제 조건 Precondition · 트리거 Trigger · 처리 Process · 접점 Touchpoint · 감사 추적 Audit trail · 사후 조건 Postcondition
   Head: 변경 요청 Change request · 전환 계획 Cutover · 전환 없음 No cutover · 신설 New · 이 행동을 할 수 없다 This action is not possible
   같음 Same · 해당 없음 Not applicable · 실물 없음 Not available · 새로고침 전까지 깨짐 Broken until reloaded · 새로고침 전까지 Until reloaded (재시작 restart, 업데이트 update)
-  되돌리기 가능 Rollback possible · 되돌리기 불가 No rollback · 되돌리기 확인하지 못함 Rollback not verified · 배포 Ship · 확인하지 못함 Not verified
+  되돌리기 가능 Rollback possible · 되돌리기 불가 No rollback · 되돌리기 확인하지 못함 Rollback not verified · 배포 Ship · 확인하지 못함 Not verified · 순서 N 뒤: 되돌리기 불가 After step N: no rollback
+  Warning label: 배포하면 깨짐 Breaks on release · 켜면 깨짐 Breaks when turned on · 쌓인 데이터 Stored data · 배포 순서 Rollout order
+  확인하지 못한 전제 Unverified premise · 결론이 기대는 것은 없다. The conclusion rests on none of them.
   머지와 배포 순서 Merge and rollout order · 커밋 Commits
   추정: Assumed: · 확인 범위 Checked · 다시 돌린 주장 N건 N claims re-run · 고친 것 N건 N corrected · 다시 돌리지 않음 not re-run · 추정 N건 N estimates · 확인하지 못함 N건 N not verified · 실물 없음 N건 N not available
   배포 중 구버전 서버 Old server during the deploy · 갈래 Branch
@@ -71,10 +73,13 @@
       <span class="phase {{expand|migrate|contract|swap}}">{{the label for the class you picked}}</span>
       <!-- Conclusion within 100 characters for ko, 160 for en. In the user's words: no field names, status codes, or other identifiers -->
       <p class="verdict">{{one-sentence verdict: what changes, and what differs for whom}}</p>
-      <!-- For every badge except no; delete the block if no. Label: 배포 순서 for badge yes or ord (리포 밖 호출처 when yes comes from an
+      <!-- Only when the conclusion, a user-change row, or the rollback rests on something the page marks 추정: / 확인하지 못함 / 실물 없음; otherwise delete it
+           and end the scope line with <span class="rests">결론이 기대는 것은 없다. {{why}}</span>. Rules: references/document.md, "Unverified premise" -->
+      <div class="warn premise"><b>확인하지 못한 전제</b><span>{{what was not checked, and what holds if it is false}}</span></div>
+      <!-- For every badge except no; delete the block if no. Label: 배포 순서 for badge ord, 배포하면 깨짐 for yes (켜면 깨짐 when it breaks only once a flag is turned on, 리포 밖 호출처 when yes comes from an
            outside consumer you could not look at: who was not checked, what would break them, who can confirm), 새로고침 전까지 (or 재시작, 업데이트) for badge upd.
            Body: who experiences what, and until when; two sentences at most. The rollout order table covers the preventing order -->
-      <div class="warn"><b>{{배포 순서 / 새로고침 전까지}}</b><span>{{who experiences what, and until when}}</span></div>
+      <div class="warn"><b>{{배포하면 깨짐 / 배포 순서 / 새로고침 전까지}}</b><span>{{who experiences what, and until when}}</span></div>
       <!-- Only when shipping loses or hides data users already have (a restart empties what AS-IS kept in memory, rows are not carried over).
            With any badge, 호환 included; otherwise delete. What data, at which moment, whether it can be carried over; two sentences at most -->
       <div class="warn"><b>기존 데이터</b><span>{{what data is lost or hidden when this ships, and whether it can be carried over}}</span></div>
@@ -83,6 +88,8 @@
            Body in plain words: what happens if we go back, and what the way back is (a backup taken before the deploy). The error text may follow in <code>.
            A change behind a flag: with 되돌리기 가능 the body starts with turning the flag off; with 불가 it starts with why (references/compatibility.md, "Behind a flag") -->
       <div class="warn back"><b>{{되돌리기 가능 / 불가 / 확인하지 못함}}</b><span>{{what going back means, and the way back}}</span></div>
+      <!-- Only when a later row of the rollout order changes that answer; delete it otherwise. Class ok when the later label is 되돌리기 가능 -->
+      <div class="warn back later"><b>순서 {{n}} 뒤: {{되돌리기 불가}}</b><span>{{what that step takes away, and what to do before it}}</span></div>
       <!-- One shipping unit and no order to keep: this one line replaces the rollout order card below; delete that whole card.
            Say what is done to ship, what runs when it ships (a migration), and whether anything is in production at all.
            Two or more steps: delete this line and keep the card -->

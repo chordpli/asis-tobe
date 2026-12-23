@@ -8,7 +8,7 @@
 PATH is a git repo. TOBE is a commit-ish, or WORKTREE (the default) for the files on disk, which covers uncommitted work. ASIS is the base commit-ish; without it an AS-IS reference is reported as unchecked, not as an error. The separator is the last `@` in the argument (only when what follows contains no `/`) and the first `..` after it, so a path may contain `..` or `@` in the middle of a directory name, but a commit-ish may not contain `@` or `..`. Give --repo once per repo of a multi-repo change. With no --repo the script only lists the references it found and exits.
 
 What it extracts, from `<code>` elements:
-- file references: `path/to/file.ext`, optionally `:N` or `:N-M`. A bare `:N` code in the same parent element right after a file reference inherits that file. Skipped: a bare name without `/` or a line number that resolves nowhere (a tool or script name such as diff_boxes.py; it is not counted in `refs`, except with no --repo, where nothing is resolved and it is listed), URLs, text with a space, MIME types, routes that start with `/` and have no source extension (/api/..., /v1/...), and anything that is not a path with a `/` or a known source extension
+- file references: `path/to/file.ext`, optionally `:N` or `:N-M`. A bare `:N` code in the same parent element right after a file reference inherits that file. Skipped: a bare name without `/` or a line number that resolves nowhere (a tool or script name such as diff_boxes.py; it is not counted in `refs`, except with no --repo, where nothing is resolved and it is listed), URLs, text with a space, MIME types, routes that start with `/` and have no source extension (/api/..., /v1/...), a branch of one of the given repos (`fix/x`, `origin/fix/x`) that is no file there, and anything that is not a path with a `/` or a known source extension. Like the bare name, such a branch is not counted in `refs`, except with no --repo, or as an AS-IS reference with no ASIS commit (unchecked)
 - shas: 7 to 40 hex characters with at least one digit and one letter a-f (so 1500000 is not a sha). Skipped: codes inside line diffs (`.dv`) and codes in a block that mentions sha256 (a file digest is not a commit)
 A reference is AS-IS when the text right before the `<code>` ends with AS-IS, when an enclosing element has class `a` (`.side.a`, `.frame.a`), or when it sits in a table column whose header starts with AS-IS. Everything else is TO-BE. A bare `:N` inherits the side of the file it follows.
 
@@ -18,6 +18,7 @@ What it finds:
 - asis-only: a reference not marked AS-IS that resolves only at the AS-IS commit (the file was removed or renamed; the document should label it AS-IS)
 - unknown-sha: a sha that is a commit in none of the repos (a hex value right after md5, sha1, sha256, checksum, 체크섬, or 해시 is taken for a checksum and skipped)
 - unchecked: an AS-IS reference when no repo was given an ASIS commit (informational)
+- maybe-branch: would be missing-file, but reads like a branch of a repo that was not given: no line number, no file extension, a first segment such as fix/, feat/, release/, or origin/, and no given repo has a top-level directory of that name (informational; when it is meant as a path, it is a missing file)
 - bad-path: a path with a `..` segment or starting with `/` or `-` plus a source extension; it is never given to git or the disk
 
 What it cannot do: tell whether the line supports the claim. A reference that resolves can still point at the wrong line. A person reads that.
@@ -44,6 +45,8 @@ VOID_TAGS = {'br', 'img', 'input', 'meta', 'link', 'hr', 'col', 'source', 'wbr',
 REF_RX = re.compile(r'^([A-Za-z0-9_.@+~/-]+?)(?::(\d+)(?:-(\d+))?)?$')
 BARE_RX = re.compile(r'^:(\d+)(?:-(\d+))?$')
 SHA_RX = re.compile(r'^[0-9a-f]{7,40}$')
+BRANCH_PREFIXES = {'fix', 'feat', 'feature', 'hotfix', 'bugfix', 'chore', 'refactor', 'release', 'revert', 'origin', 'upstream'}
+EXT_RX = re.compile(r'\.[A-Za-z][A-Za-z0-9]*$')    # .scala, .csv; not the .2 of release/1.2
 
 
 class Refs(HTMLParser):
@@ -216,6 +219,10 @@ class Repo:
         r = self.git('cat-file', '-t', f'{ref}:{path}')
         return r.returncode == 0 and r.stdout.strip() == b'tree'
 
+    def has_branch(self, name):
+        r = self.git('for-each-ref', '--format=%(refname)', f'refs/heads/{name}', f'refs/remotes/{name}', f'refs/remotes/*/{name}')
+        return r.returncode == 0 and any(x.endswith(f'/{name}') for x in r.stdout.decode('utf-8', 'replace').split())
+
     def has_commit(self, sha):
         return self.git('cat-file', '-e', f'{sha}^{{commit}}').returncode == 0
 
@@ -244,6 +251,19 @@ def parse_repo(arg):
         if ref and ref != 'WORKTREE' and repo.git('rev-parse', '--verify', '--quiet', f'{ref}^{{commit}}').returncode != 0:
             raise SystemExit(f'commit-ish does not resolve in {path}: {ref}')
     return repo
+
+
+def branch_like(ref, repos):
+    """For a `/` text that resolved to no file: 'branch' when a given repo has it, 'maybe' when it only reads like one, else None."""
+    path = ref['path']
+    if ref['n'] is not None or '/' not in path:
+        return None
+    if any(r.has_branch(path) for r in repos):
+        return 'branch'
+    top = path.split('/', 1)[0]
+    if EXT_RX.search(path) or top not in BRANCH_PREFIXES or any(r.has_tree(side, top) for r in repos for side in ('tobe', 'asis')):
+        return None
+    return 'maybe'
 
 
 def check(ref, repos):
@@ -323,6 +343,12 @@ def main(argv):
         if r['n'] is None and '/' not in r['path'] and [k for k, _ in findings] == ['missing-file']:
             counts['refs'] -= 1    # a bare tool or script name such as diff_boxes.py, not a file reference
             continue
+        like = branch_like(r, repos) if [k for k, _ in findings] == ['missing-file'] else None
+        if like == 'branch':
+            counts['refs'] -= 1
+            continue
+        if like == 'maybe':
+            findings = [('maybe-branch', 'no such file; reads like a branch of a repo that was not given. If it is a path, it is missing')]
         for kind, detail in findings:
             hit(kind, shown, detail)
     print('\n'.join(out))

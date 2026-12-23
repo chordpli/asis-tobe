@@ -151,7 +151,10 @@ def main(argv):
             missing.append(name)
             return mm.group(0)
         includes += 1
-        return read(path).rstrip('\n')
+        try:
+            return read(path).rstrip('\n')
+        except UnicodeDecodeError:
+            die(f'include is not UTF-8 text: {name}')
 
     body = INCLUDE.sub(pull, body)
     if missing:

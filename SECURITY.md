@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release on `main` gets fixes. Update with `npx skills update asis-tobe -g`, or `git pull` in a cloned folder.
+Only the latest release on `main` gets fixes. Update with `npx skills update asis-tobe -g`, with `claude plugin update asis-tobe@chordpli` for a plugin install, or with `git pull` in a cloned folder.
 
 ## Reporting a vulnerability
 

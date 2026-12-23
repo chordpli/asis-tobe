@@ -17,18 +17,23 @@ scripts: they live in references/shell.html and this script adds them.
 What it does, in this order:
 1. Includes. A line `<!-- include: NAME -->` is replaced by the content of the file NAME, looked up next to the input
    (a file in that folder or below it; a path that leaves the folder is an error). In doc.json that line is a block of type include.
-   Save the output of code_diff.py and erd.py to files and include them; do not paste script output into the body.
+   Save the output of code_diff.py, erd.py and topology.py to files and include them; do not paste script output into the body.
+   Only the tags and attributes these scripts print are taken: anything else could lay a box over the warning or hide the page.
    A missing file is an error: either produce it or delete the include line.
 2. Comments. Every other HTML comment in <main> is removed. The template's comments are instructions; leave them in the body
    while you work, they do not reach the document.
-3. Images. <img src="..."> pointing at a local file (relative to the input, absolute, or file://) is replaced by its content
-   as a data URI, so the one file can be shared as it is. http(s) and data: sources are left alone. A missing file is an error:
-   no image of the document may still point at the disk.
+3. Images. <img src="..."> pointing at a local file is replaced by its content as a data URI, so the one file can be shared as it
+   is. The file must be an image in the folder of the input or below it: a page that is handed to someone must not carry another
+   file of this disk. data: sources are left alone. A web address or a missing file is an error: the page carries all it shows.
 4. Shell. The result goes into the shell with the language and the title. --lang defaults to doc.json's lang, or the lang of
    BODY.html if it is a whole document, else ko. --title defaults to the text of the first <h1>; --key puts an issue key before it.
+   The page gets a Content-Security-Policy that runs the shell's own scripts and loads nothing from outside: an event handler or
+   an outside font in a fragment does nothing (render_check.mjs shows it under consoleErrors). What a policy does not stop, or
+   what no script of this skill prints, is an error: a meta, link, base, style, script, iframe, frame, object, embed, or form tag in <main>.
 
 BODY.html may also be a finished document from an earlier build: its <main> is taken and wrapped in the current shell.
-That is how an old document gets the current styles and scripts without being written again.
+That is how an old document gets the current styles and scripts without being written again. A finished document holds no
+include line, so one that does was changed by hand and is refused.
 
 Prints one JSON line: includes, comments (removed), images (inlined), placeholders (`{{` still in the body you wrote, before
 includes; a finished body has 0), big (images over 1.5 MB: capture at a smaller viewport or scale), bytes, out.
@@ -36,6 +41,7 @@ Run the gates (structure_lint.py, text_lint.py, render_check.mjs) on DOC.html, f
 Standard library only.
 """
 import base64
+import hashlib
 import html
 import importlib.util
 import json
@@ -43,8 +49,12 @@ import mimetypes
 import os
 import re
 import sys
+from html.parser import HTMLParser
 from urllib.parse import unquote, urlparse
 
+# Python knows these only from the system's own list, which a small container does not have
+mimetypes.add_type('image/webp', '.webp')
+mimetypes.add_type('image/avif', '.avif')
 INCLUDE = re.compile(r'<!--\s*include:\s*(.+?)\s*-->')
 COMMENT = re.compile(r'<!--.*?-->', re.S)
 # A whole <img ...> tag (a > inside a quoted attribute does not end it), then its src attribute: quoted either way, or bare.
@@ -53,6 +63,17 @@ IMG_TAG = re.compile(r'<img\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>', re.I)
 SRC = re.compile(r'(\s)src\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))', re.I)
 MAIN = re.compile(r'<main\b.*</main>', re.I | re.S)
 H1 = re.compile(r'<h1\b[^>]*>(.*?)</h1>', re.I | re.S)
+CHARSET = re.compile(r'<meta\s+charset\s*=\s*["\']?utf-8["\']?\s*/?>', re.I)
+# A policy does not stop a refresh or a preconnect, and a style tag could hide the warning
+ACTIVE = re.compile(r'<(meta|link|base|style|script|iframe|frame|object|embed|form)\b', re.I)
+# The one style attribute the diagram scripts print
+DRAWN = re.compile(r'min-width: [\d.]+px')
+# Every tag code_diff.py, erd.py and topology.py print, with its attributes
+PRINTED = {k: set(v.split()) for k, v in {
+    'b': '', 'mark': '', 'pre': '', 'tr': 'class', 'td': 'class colspan', 'table': 'class aria-label', 'div': 'class data-view data-narrow', 'p': 'class', 'i': 'class',
+    'span': 'class aria-label role', 'button': 'type data-view aria-pressed', 'ol': 'class', 'ul': 'class', 'li': 'value', 'title': 'id', 'desc': 'id', 'g': 'class',
+    'svg': 'class role aria-labelledby viewbox width height style', 'path': 'class d', 'rect': 'class x y width height rx', 'text': 'class x y text-anchor', 'tspan': 'class dx'}.items()}
+PAIR = re.compile(r'<div class="split erd-pair([^"]*)"')
 LANG = re.compile(r'<html\b[^>]*\blang=["\']?([a-zA-Z-]+)', re.I)
 TITLE_PREFIX = {'ko': 'AS-IS와 TO-BE: ', 'en': 'AS-IS and TO-BE: '}
 GONE = '\x00'
@@ -91,6 +112,30 @@ def read(path):
         die(f'cannot read {path}: {e.strerror}')
 
 
+class Printed(HTMLParser):
+    """Finds what no script of this skill prints: it could lay a box over the warning, or hide the page.
+    The same characters shown as text, in the diff of an HTML file, are not a tag."""
+    found = None
+
+    def odd(self, what):
+        self.found = self.found or what
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in PRINTED:
+            self.odd(f'a <{tag}> tag')
+        for name, value in attrs:
+            if name not in PRINTED.get(tag, ()) or name == 'style' and not DRAWN.fullmatch(value or ''):
+                self.odd(f'a <{tag} {name}="...">')
+
+    def set_cdata_mode(self, *a, **k):      # a browser reads tags inside the <title> of an <svg>
+        pass
+
+    def handle_comment(self, data):
+        self.odd('a comment')
+
+    handle_decl = handle_pi = unknown_decl = handle_comment
+
+
 def drop_comments(text):
     """Removes comments. A line that held nothing but a comment goes with it; other lines keep their shape (payloads keep blank lines)."""
     count = len(COMMENT.findall(text))
@@ -102,6 +147,22 @@ def drop_comments(text):
                 continue
         out.append(line)
     return '\n'.join(out), count
+
+
+def paper(body):
+    """Marks each pair of diagrams (erd.py, topology.py) whose grid, one side above the other, prints larger than its one-column drawings.
+    On A4 those stand side by side in about 320 x 830px each, and tall ones shrink with that height."""
+    def fit(part, kind, room):
+        sizes = re.findall(rf'<div class="erd-wrap {kind}"[^>]*>\s*<svg\b[^>]*?viewBox="0 0 (\d+) (\d+)"', part)
+        return min((min(1, room / int(w), 830 / int(h)) for w, h in sizes if int(w) and int(h)), default=1)
+
+    pairs = list(PAIR.finditer(body))
+    for m, end in reversed(list(zip(pairs, [n.start() for n in pairs[1:]] + [len(body)]))):
+        part = body[m.end():end]
+        side = fit(part, 'erd-n', 660 if ' solo' in m[1] else 320)
+        if 'p-wide' not in m[1] and side < .75 and fit(part, 'erd-w', 660) > side:
+            body = body[:m.end(1)] + ' p-wide' + body[m.end(1):]
+    return body
 
 
 def main(argv):
@@ -137,6 +198,8 @@ def main(argv):
     # Placeholders are counted in what the author wrote, before script output comes in (code in a diff may hold {{ itself)
     placeholders = COMMENT.sub('', body).count('{{')
 
+    if not body_path.lower().endswith('.json') and '<div class="theme-tg"' in source and INCLUDE.search(body):
+        die('a finished document holds no include line; this one was changed by hand')
     missing, includes = [], 0
 
     base_real = os.path.realpath(base)
@@ -152,14 +215,25 @@ def main(argv):
             return mm.group(0)
         includes += 1
         try:
-            return read(path).rstrip('\n')
+            text = read(path).rstrip('\n')
         except UnicodeDecodeError:
             die(f'include is not UTF-8 text: {name}')
+        tags = Printed()
+        tags.feed(text)
+        if tags.found or tags.rawdata:
+            die(f'{name} has {tags.found or "a tag that never closes"}, which no script of this skill prints; look at where the file came from')
+        return text
 
     body = INCLUDE.sub(pull, body)
     if missing:
         die('include not found next to the body: ' + ', '.join(missing) + ' (produce the file, or delete the include line)')
     body, comments = drop_comments(body)
+    if '<!--' in body:
+        die('<main> holds a comment that never closes; the browser would hide everything after it')
+    active = ACTIVE.search(body)
+    if active:
+        die(f'<main> holds a <{active.group(1).lower()}> tag, which no script of this skill prints; look at where the included file or the document came from')
+    body = paper(body)
 
     images, big, lost = 0, [], []
 
@@ -170,15 +244,20 @@ def main(argv):
         if not at:
             return tag
         src = next(g for g in at.groups()[1:] if g is not None).strip()
-        if not src or src.startswith(('data:', 'http://', 'https://', '//')) or '{{' in src:
+        if not src or src.startswith('data:') or '{{' in src:
             return tag
+        if src.startswith(('http://', 'https://', '//')):
+            die(f'the page loads nothing from the web; save the image next to the body: {src}')
         path = unquote(urlparse(src).path) if src.startswith('file:') else unquote(src.split('#')[0].split('?')[0])
-        if not os.path.isabs(path):
-            path = os.path.join(base, path)
+        path = os.path.realpath(os.path.join(base, path))
+        if os.path.commonpath([path, base_real]) != base_real:
+            die(f'an image must be a file in the folder of the body: {src}')
         if not os.path.isfile(path):
             lost.append(src)
             return tag
-        kind = mimetypes.guess_type(path)[0] or 'application/octet-stream'
+        kind = mimetypes.guess_type(path)[0] or ''
+        if not kind.startswith('image/'):
+            die(f'not an image file: {src}')
         with open(path, 'rb') as f:
             data = f.read()
         if len(data) > 1_500_000:
@@ -197,6 +276,14 @@ def main(argv):
         title = html.unescape(re.sub(r'<[^>]+>', '', h1.group(1))).strip() if h1 else ''
     title = ' '.join(title.split())
     full_title = (f"{opts['key']} " if opts['key'] else '') + TITLE_PREFIX[lang] + title
+
+    # Only the shell's own scripts may run, and nothing is loaded from outside
+    hashes = ' '.join(f"'sha256-{base64.b64encode(hashlib.sha256(s.encode('utf-8')).digest()).decode('ascii')}'"
+                      for s in re.findall(r'<script\b[^>]*>(.*?)</script>', shell, re.S | re.I)) or "'none'"
+    policy = f"default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src {hashes}; base-uri 'none'; form-action 'none'"
+    if len(CHARSET.findall(shell)) != 1:
+        die(f'{shell_path}: expected exactly one <meta charset="utf-8">; the content policy goes right after it')
+    shell = CHARSET.sub(lambda mm: f'{mm.group(0)}\n<meta http-equiv="Content-Security-Policy" content="{policy}">', shell, count=1)
 
     # The slots are filled in one pass, so a "%%MAIN%%" inside a payload stays what it is
     fill = {'%%LANG%%': lang, '%%TITLE%%': html.escape(full_title, quote=False), '%%MAIN%%': body}

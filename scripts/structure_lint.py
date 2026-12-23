@@ -9,9 +9,9 @@ What it finds:
 - badge: not exactly one .brk, or it does not carry exactly one of yes, ord, upd, no. Keep one badge with one class
 - phase: a .downtime that is not a span right after the badge, is not worded 중단 필요 / Needs downtime, or sits on a badge other than ord or yes.
   Also: the Data or API spec layer is on and the decision card does not have exactly one span.phase right after the badge, its class is not
-  one of expand, migrate, contract, swap, or its text is not that class's label (확장 단계, 옮기기 단계, 축소 단계, 한 번에 교체 / Expand step,
-  Migrate step, Contract step, Swap in one release). Also: a .phase while both layers are off, and an expand step whose badge is yes or ord,
-  or whose rollback is 되돌리기 불가 / No rollback, with no sentence starting 확장 단계지만 / Expand step, yet that says why.
+  one of expand, migrate, contract, swap, or its text is not that class's label (확장 단계, 옮기기 단계, 축소 단계, 옛 방식 바로 종료 / Expand step,
+  Migrate step, Contract step, Old way ends at once). Also: a .phase while both layers are off, and an expand step whose badge is yes or ord,
+  or whose rollback is 배포만 되돌리면 안 됨 / Redeploying is not enough, with no sentence starting 확장 단계지만 / Expand step, yet that says why.
   Rules: references/compatibility.md, "Change phase"
 - badge-compat: the badge is not the worst value in the compatibility table's 2nd column (yes > ord > upd > no), the table is missing while the badge is not no, or a row has no known .yn value. Change the badge or the row.
   Also: a 확인하지 못함 / Not verified row under the badge no. Make the row 아니오 with evidence that nothing it could use changed, or the
@@ -74,10 +74,11 @@ LANG = {
         'existing': '기존 데이터',
         'outside': '리포 밖 호출처',
         'yn_unv': r'^확인하지 못함$',
-        'back': ['되돌리기 가능', '되돌리기 불가', '되돌리기 확인하지 못함'],
+        'back': ['되돌리기 가능', '배포만 되돌리면 안 됨', '되돌리기 확인하지 못함'],
         'back_later': r'^순서 (\d+) 뒤: (.+)$',
         'warn_labels': {'yes': ('배포하면 깨짐', '켜면 깨짐', '쌓인 데이터', '리포 밖 호출처'), 'ord': ('배포 순서',),
-                        'upd': ('새로고침 전까지', '재시작 전까지', '업데이트 전까지', '만료 전까지', '배포가 끝날 때까지')},
+                        'upd': ('새로고침 전까지', '재시작 전까지', '업데이트 전까지', '만료 전까지', '배포가 끝날 때까지', '값이 사라짐',
+                                '배포가 끝나고 새로고침할 때까지', '배포가 끝나고 재시작할 때까지', '배포가 끝나고 업데이트할 때까지', '배포가 끝나고 만료될 때까지')},
         'back_ok': '되돌리기 가능',
         'order_head': ('순서', '먼저 끝낼 것'),
         'tally': r'^(\d+)/6 바뀜(\s*\(.*\))?$',
@@ -93,11 +94,11 @@ LANG = {
         'screen': '화면',
         'unintended': '의도 밖 변경',
         'chip_max': 14,
-        'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '한 번에 교체'},
+        'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '옛 방식 바로 종료'},
         'phase_layers': ('데이터', 'API 스펙'),
         'phase_why': r'확장 단계지만',
         'downtime': '중단 필요',
-        'back_no': '되돌리기 불가',
+        'back_no': '배포만 되돌리면 안 됨',
     },
     'en': {
         'consumer': 'Consumer',
@@ -107,10 +108,11 @@ LANG = {
         'existing': 'Existing data',
         'outside': 'Outside the repo',
         'yn_unv': r'^not verified$',
-        'back': ['Rollback possible', 'No rollback', 'Rollback not verified'],
+        'back': ['Rollback possible', 'Redeploying is not enough', 'Rollback not verified'],
         'back_later': r'^After step (\d+): (.+)$',
         'warn_labels': {'yes': ('Breaks on release', 'Breaks when turned on', 'Stored data', 'Outside the repo'), 'ord': ('Rollout order',),
-                        'upd': ('Until reloaded', 'Until restarted', 'Until updated', 'Until expired', 'Until the deploy ends')},
+                        'upd': ('Until reloaded', 'Until restarted', 'Until updated', 'Until expired', 'Until the deploy ends', 'Data lost',
+                                'Until reloaded after the deploy', 'Until restarted after the deploy', 'Until updated after the deploy', 'Until expired after the deploy')},
         'back_ok': 'Rollback possible',
         'order_head': ('Order', 'Finish first'),
         'tally': r'^(\d+)/6 changed(\s*\(.*\))?$',
@@ -127,11 +129,11 @@ LANG = {
         'screen': 'Screen',
         'unintended': 'Unintended changes',
         'chip_max': 18,
-        'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Swap in one release'},
+        'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Old way ends at once'},
         'phase_layers': ('Data', 'API contract'),
         'phase_why': r'Expand step, yet',
         'downtime': 'Needs downtime',
-        'back_no': 'No rollback',
+        'back_no': 'Redeploying is not enough',
     },
 }
 

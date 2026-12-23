@@ -16,7 +16,16 @@ import struct
 import sys
 import zlib
 
-import numpy as np
+try:
+    import numpy as np
+except ModuleNotFoundError:
+    # python3 -I leaves out the user's own package folder, which is where `pip install --user numpy` puts it
+    import site
+    sys.path.append(site.getusersitepackages())
+    try:
+        import numpy as np
+    except ModuleNotFoundError:
+        sys.exit(f'numpy is not installed for {sys.executable}. Run: {sys.executable} -m pip install --user numpy')
 
 
 def read_png(path):

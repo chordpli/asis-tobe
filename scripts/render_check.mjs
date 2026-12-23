@@ -2,18 +2,22 @@
 //
 //   NODE_PATH=<node_modules containing puppeteer-core> node render_check.mjs <doc.html> <out-dir> [--width 1280]
 //
+// Without NODE_PATH the global packages are used (npm install -g puppeteer-core).
+//
 // Produces: <out-dir>/render.first.<width>.png and render.first.420.png (the first screen with nothing opened),
 //           <out-dir>/render.pair<N>.png (one per screen stage .stage, side-by-side mode),
 //           <out-dir>/render.<dusk|bloom>.<width>.<NN>.png (the whole page with all details and all six scenario cells expanded,
 //             cut into slices 2,000px tall, top to bottom: both color schemes at 1280px, default Dusk at 420px width).
 //             One image of the whole page is not written: past 16,384 device pixels Chrome repeats the top of the page.
 // Prints one JSON line: pairs (stages found), foldedHeight (page height at the given width before anything is opened),
-//   outside (stages whose boxes or numbers leave the image), overflowX (variants that scroll sideways), consoleErrors,
+//   outside (stages whose boxes or numbers leave the image), overflowX (variants that scroll sideways),
+//   cutTables (comparison tables whose third column, TO-BE or 「바뀐 뒤」, is not fully visible at 360px), consoleErrors,
 //   slices (how many slices each variant has), out.
 // e.g. NODE_PATH=<app repo>/node_modules. The script may live outside it (createRequire).
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { delimiter, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2);
@@ -24,9 +28,11 @@ if (!doc || !outDir) {
   console.error('usage: node render_check.mjs <doc.html> <out-dir> [--width 1280]');
   process.exit(2);
 }
-const base = process.env.NODE_PATH;
-if (!base) {
-  console.error('Set NODE_PATH to a node_modules that contains puppeteer-core');
+const holds = (dir) => dir && existsSync(resolve(dir, 'puppeteer-core/package.json'));
+const globalPackages = () => { try { return execFileSync('npm', ['root', '-g'], { encoding: 'utf8', env: { ...process.env, npm_config_update_notifier: 'false' } }).trim(); } catch { return ''; } };
+const base = (process.env.NODE_PATH ?? '').split(delimiter).find(holds) ?? globalPackages();
+if (!holds(base)) {
+  console.error('puppeteer-core not found. Set NODE_PATH to a node_modules that contains it, or run: npm install -g puppeteer-core');
   process.exit(2);
 }
 const puppeteer = createRequire(resolve(base) + '/')('puppeteer-core');
@@ -108,7 +114,15 @@ try {
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     if (sw > w) overflowX.push(`${scheme}.${w}:${sw}`);
   }
-  console.log(JSON.stringify({ pairs: pairs.length, foldedHeight, outside, overflowX, consoleErrors, slices, out: resolve(outDir) }));
+  // A table scrolls inside its own box, so overflowX says nothing about it. On a phone a table cut after 「지금」 looks finished, with nothing to show a column is missing
+  await page.setViewport({ width: 360, height: 800, deviceScaleFactor: 1 });
+  await openAll();
+  const cutTables = await page.evaluate(() => [...document.querySelectorAll('table.uc, table.cmp')].filter((t) => {
+    const third = t.querySelectorAll('thead th')[2];
+    const box = t.parentElement.getBoundingClientRect();
+    return third && box.width && third.getBoundingClientRect().right > box.right + 1;
+  }).length);
+  console.log(JSON.stringify({ pairs: pairs.length, foldedHeight, outside, overflowX, cutTables, consoleErrors, slices, out: resolve(outDir) }));
 } finally {
   // The results are printed by now. close() waits for Chrome to quit and has no timeout of its own, so a Chrome that does not quit
   // would keep this gate from ever finishing. Give it 10s, then kill Chrome

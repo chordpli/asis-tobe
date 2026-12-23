@@ -5,7 +5,7 @@
 
 spec.json:
 {
-  "asis": {                                # null (or omitted) when AS-IS had no stored schema
+  "asis": {                                # null (or omitted, or without entities) when AS-IS had no stored schema
     "entities": [
       {"name": "todos", "fields": [
         {"name": "id", "type": "TEXT", "key": "pk"},          # key: "pk" | "fk" | "uk", or several joined: "pk,fk"
@@ -27,7 +27,8 @@ spec.json:
   An entity that exists on both sides sits in the same column on both; a column that is empty on one side stays empty there.
 - A diagram wider than half the page makes the pair stack (AS-IS above TO-BE, class "wide") so nothing hides behind a scrollbar.
   Each side is drawn twice: the grid layout, and a one-column layout (entities stacked, lines down the right side) that the
-  template shows instead on screens narrower than 760px, so nothing has to be scrolled sideways on a phone.
+  template shows instead on screens narrower than 760px, so nothing has to be scrolled sideways on a phone. Paper gets the one-column
+  drawings side by side, or the grid when those would print below three quarters of their size and the grid prints larger (build.py: class "p-wide").
 - Relations anchor field to field. The forked end is the "many" side. Lines that cannot go straight to the next column run under the boxes.
 - Colours and fonts come from the template's CSS (.erd rules); the SVG carries classes only. Standard library only.
 """
@@ -316,6 +317,9 @@ def main(argv):
         die('usage: erd.py spec.json [--lang ko|en]')
     with open(args[0], encoding='utf-8') as f:
         spec = json.load(f)
+    for key in ('asis', 'tobe'):
+        if spec.get(key) and not spec[key].get('entities'):
+            spec[key] = None
     if not spec.get('asis') and not spec.get('tobe'):
         die('both sides are empty')
     g = grid(spec)

@@ -1,5 +1,61 @@
 # Changelog
 
+## 1.1.11 (2026-12-24)
+
+Found by reviewing twelve finished pages from seven angles (operations, API compatibility, code review, information design, skill and evals, security, first use) and by asking questions that had to be answered from the first screen alone.
+
+### Judging
+
+- **The premise check asks about five things.** It asked whether an unchecked item would change the conclusion, a user-change row, or the rollback. It now also asks about the badge and the rollout order. A page could recommend an order that passed through a state nobody had checked and not say so.
+- **An order is only as safe as the states it passes through.** For 「배포 순서를 어기면 깨짐」 every pair of old and new that the order goes through is checked, or named as the premise. When two rows need opposite orders, as when a response field is renamed and the page that reads it is deployed on its own, no order is left, and the two ship back to back ([references/compatibility.md](references/compatibility.md)).
+- **What this repo says about its own deploy is evidence, not a premise.** With the check above, pages with a migration named 「only the README says the migration runs first」 as their premise, which every earlier release relied on too. The premise is kept for what this repo cannot say, such as another system or the data in production, and for what was not compared.
+- **A backfill beside old instances.** A value an old instance edits after the fill stays in the old column, and new code keeps showing the earlier one with no error. The rule now asks about adds and edits separately, and recommends copying again after the last old instance has stopped over stopping them all first.
+- **An old instance that saves whole records** drops a field it does not know, even when every query of it succeeds. That row now breaks until the deploy ends. So does one that cannot read a value the new version stores, unless a later step (a flag) is what starts storing it.
+- **A page left open that reads a removed field** breaks until it is reloaded, no longer 「배포 순서를 어기면」: no order avoids it.
+- **What the order does not prevent.** Under 「배포 순서를 어기면 깨짐」 the warning starts from the order being broken, and its second sentence says what still breaks when the order is kept and what ends it, a lost value first.
+- **Downtime only when it is needed.** When the new code also runs on the old schema, it ships first and the migration runs after the last old instance has stopped. An order that stops nothing says so under its table. A page that recommends stopping every old instance carries the tag 「중단 필요」 when the usual deploy keeps them running, a single instance of a Kubernetes Deployment included.
+- **An unknown deploy.** When nothing says how the service is deployed, the row for old instances is judged as if one kept running, and the premise says so. The old rule asked for a value the build refuses, and in the baseline run 1.1.10 told the reader of a plain added field that it breaks until the deploy ends. When the repo names the platform but not how many run, the platform's default decides: a Kubernetes Deployment and an Amazon ECS replica service start the new instance before the old one stops.
+- **Rollback asks about the other services too**, not only about the data. A service changed by then, in a repo nobody could read, makes it 「되돌리기 확인하지 못함」.
+- **A down migration is the way back, not a reason for 「되돌리기 가능」.** Read literally, the old sentence turned every migration without one into 「되돌리기 불가」, an added column included. A migration that only adds is safe to roll back when the previous version can still write and starts on a database with a migration it does not know. Dropping a column is safe only when the previous version neither reads nor writes it.
+- **Draining a queue.** Producers start again only when the last old worker has stopped.
+- A response field that can become null or absent, and a value a field never had before (a new enum member), count as contract changes for a consumer nobody could look at. A new value is an expand step, no longer a swap: nothing old ends.
+- The build refuses `compat: null` when the data or API layer changed.
+
+### First screen
+
+- **「되돌리기 불가」 is now 「배포만 되돌리면 안 됨」** (No rollback → Redeploying is not enough). The old label was followed by a text that explained how to roll back.
+- **「옛 버전에서 값이 사라짐」** (Old version loses data) replaces 「새로고침 전까지 깨짐」 when the lost value does not come back with a reload. Set `"loses": true` on that compatibility row.
+- **「배포가 끝나고 새로고침할 때까지 깨짐」** (Broken until reloaded after the deploy) when some of it ends with the deploy and some with a reload. The badge named the end of whichever row came first, and a reload during the deploy does not help.
+- The phase **「한 번에 교체」 is now 「옛 방식 바로 종료」** (Swap in one release → Old way ends at once). The old label reads as "one deploy", also on a page whose rollout has seven steps. The table column 「머리 커밋」 is now 「마지막 커밋」.
+- Under the warning the page says how many rows of the compatibility table break and how many were not checked, when there is more than one, and what ends the breakage when it is the same for all of them.
+- The scope line starts with the test result, failed tests included. It repeats the words after 「실행 결과:」 in `asks.read.tests`, and the build asks for them when they are missing or in a wording it cannot count.
+- A backup that the way back depends on is a row of the rollout order.
+
+### Phone and print
+
+- On a phone the comparison tables keep the TO-BE column on the screen. `render_check.mjs` reports tables that do not fit as `cutTables`.
+- In print, long code lines wrap instead of being cut, and badges, numbers, and the changed steps of a scenario keep their colour. Diagrams print side by side, or one above the other when that is larger.
+- The next-step button on a phone brings the new step's name into view, and a screen reader reads that name.
+- The badge is a heading for screen readers.
+
+### Safety and first use
+
+- `build.py` takes images only from the folder of the document, only when they are image files, and refuses web addresses. The built page carries a Content-Security-Policy that runs no script but its own and loads nothing from outside. A file named by an `include` block may hold only the tags and attributes the skill's own scripts print: a policy does not stop a box laid over the warning.
+- Links in text fields open `#…` and `http(s)://…` only. Any other address is shown as text, and `text_lint.py` reports it (`link`).
+- For a PR from a fork the skill asks before it installs or runs anything.
+- One environment variable is read from a running process, not its whole environment.
+- `diff_boxes.py` finds a `numpy` installed for the user, and `render_check.mjs` a `puppeteer-core` installed globally. Both say how to install what is missing.
+- The report names the checks that did not run.
+- The README says how to update a plugin install and how many tokens a run uses.
+
+### Evals
+
+- The graders check who breaks, the rollback label, and the rollout steps an order depends on and their order, not only the badge. Wrong pages with two rows' verdicts swapped, with the rollback turned around, or with the migration ahead of the step that stops the old instances, used to get full marks. Two more things fail a page: a stop where none is needed, and the premise that a migration runs first.
+- Four cases: `unseen-server` (the recommended order passes through a server nobody could look at), `expand-column-edit` (an edit made after the backfill), and `unknown-deploy` and `unknown-deploy-add` (a repo that does not say how it is deployed).
+- The graders were matched against about 500 sentences and more than 200 built pages, right ones and wrong ones, and those that refused a right one or let a wrong one through were fixed.
+- `grade.py --wrong` makes wrong versions of a finished page and lists the ones the graders let through. `--model` records the model in the ledger.
+- Examples in the rules no longer use the names of the eval fixtures, and no example premise passes a grader when it is copied word for word.
+
 ## 1.1.10 (2026-12-23)
 
 Four gaps found by running 1.1.9 on past pull requests whose outcome was already known.

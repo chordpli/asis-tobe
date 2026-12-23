@@ -30,7 +30,7 @@ Or clone it yourself:
 git clone https://github.com/chordpli/asis-tobe.git ~/.claude/skills/asis-tobe
 ```
 
-`-g` installs it at user level, for every project. Leave it out to install into the current project only. To update, run `npx skills update asis-tobe -g`, or `git pull` in a cloned folder.
+`-g` installs it at user level, for every project. Leave it out to install into the current project only. To update, run `npx skills update asis-tobe -g`, or `git pull` in a cloned folder. A plugin install does not update by itself: run `claude plugin update asis-tobe@chordpli` and restart Claude Code, or turn on auto-update for the marketplace in `/plugin`.
 
 Then ask Claude Code in plain words.
 
@@ -54,13 +54,13 @@ You can also call it directly with `/asis-tobe`. The document is written in Kore
 
 ### The first screen is enough to decide
 
-- **One badge.** The worst case among “Compatible”, “Broken until reloaded”, “Breaks if rollout order is wrong”, and “breaking change”. A consumer outside the repo that could not be checked is judged by the contract: if the change removes, renames, or narrows something it might use, the badge is “breaking change” and a warning names who must confirm.
-- **The change phase.** When data or the API contract changes, a tag next to the badge says which step of an expand-and-contract change this is: expand, migrate, contract, or a swap that does both in one release. Each has a usual verdict, so a badge that disagrees with it gets a second look.
-- **A one-sentence verdict.** In the user's words, with no field names or status codes. When it rests on something that could not be checked, that premise is written right under it, with what holds if it is false.
-- **Warnings and rollback.** Who runs into what, and whether the previous version can come back right after shipping. When a later rollout step changes that answer, the step is named. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
-- **Rollout order.** One line per step, including the steps a breakage depends on (a server restart, a page reload) and turning on each flag the change adds. A change behind a flag is judged with the flag on, and turning the flag off is named as the first way back.
+- **One badge.** The worst case among “Compatible”, “Broken until reloaded”, “Breaks if rollout order is wrong”, and “breaking change”. “Broken until reloaded” becomes “Old version loses data” when a reload does not bring the lost value back. A consumer outside the repo that could not be checked is judged by the contract: if the change removes, renames, or narrows something it might use, the badge is “breaking change” and a warning names who must confirm.
+- **The change phase.** When data or the API contract changes, a tag next to the badge says which step of an expand-and-contract change this is: “Expand step”, “Migrate step”, “Contract step”, or “Old way ends at once” when one release does both. Each has a usual verdict, so a badge that disagrees with it gets a second look.
+- **A one-sentence verdict.** In the user's words, with no field names or status codes. When the badge, the rollout order, or the verdict rests on something that could not be checked, that premise is written right under it, with what holds if it is false.
+- **Warnings and rollback.** Who runs into what, how many places in the compatibility table break, and whether redeploying the previous version right after shipping is enough to go back. When a later rollout step changes that answer, the step is named. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
+- **Rollout order.** One line per step, including the steps a breakage depends on (a server restart, a page reload) and turning on each flag the change sits behind. A change behind a flag is judged with the flag on, and turning the flag off is named as the first way back.
 - **What changes for users.** One row per user action, now and after.
-- **What was checked.** One line under the summary: how many claims were re-run, and how many items the page marks as assumed, not verified, or not available.
+- **What was checked.** One line under the summary: whether the tests were run, how many claims were re-run, and how many items the page marks as assumed, not verified, or not available.
 - **Three question cards.** “To decide”, “Where to read first”, and “How to check”. They are split by what the reader asks, not by the reader's job.
 
 ### Each scenario is followed through six steps
@@ -91,7 +91,7 @@ A change in the data leads to a change in the API, which reaches a screen and th
 
 ### Compatibility is written per consumer
 
-For each request an already-running old page or old app sends to the new server, one row says whether it breaks, why, and when it becomes safe. A request the new server accepts while clearing a field the old page has never heard of counts as a breakage. So does old server code that still runs beside the new one during a rolling deploy. What could not be checked stays “Not verified”.
+For each request an already-running old page or old app sends to the new server, one row says whether it breaks, why, and when it becomes safe. A request the new server accepts while clearing a field the old page has never heard of counts as a breakage. Old server code that still runs beside the new one during a rolling deploy gets a row too. What could not be checked stays “Not verified”.
 
 ![Compatibility table: for each request from a page that was already open, whether it breaks, the evidence, and when it becomes safe](docs/images/en/compat.png)
 
@@ -128,18 +128,18 @@ The skill goes through ten steps. The full rules are in [SKILL.md](SKILL.md).
 
 The last step is the point of the skill. Commit hashes, line counts, status codes, error strings, test pass counts, and claims such as “none found” are not trusted as written: the commands are run again. Where no real artifact could be obtained, nothing plausible is made up; the document says “Not available” or “Not verified”.
 
-A document is finished only when it passes four checks.
+Four checks run before a document is finished. The report names the findings that were kept and the checks that did not run.
 
 - `scripts/structure_lint.py`: the shape of the page. A scenario without its six steps, a changed-step count that does not match the rail, a badge that is not the worst row of the compatibility table, a box number without its description, placeholders left in.
 - `scripts/evidence_check.py`: every `file:line` and commit on the page exists in the repository. It does not judge whether the line supports the claim; the re-runs of the last step do.
 - `scripts/text_lint.py`: long sentences, filler modifiers, mixed terms for one concept, translationese, and identifiers in the verdict.
-- `scripts/render_check.mjs`: opens the document in headless Chrome and checks whether a box leaves its image, whether a narrow screen scrolls sideways, and whether a script throws. It also saves captures in both color themes and at 420px width.
+- `scripts/render_check.mjs`: opens the document in headless Chrome and checks whether a box leaves its image, whether a narrow screen scrolls sideways or hides the TO-BE column of a table, and whether a script throws. It also saves captures in both color themes and at 420px width.
 
 ## Requirements
 
 - Claude Code
-- Python 3 with `numpy` (used by `diff_boxes.py`, which finds the changed spots between two captures)
-- Node.js with `puppeteer-core`, and Chrome or Chromium. Set `CHROME_PATH` if it is not in a default location.
+- Python 3 with `numpy` (used by `diff_boxes.py`, which finds the changed spots between two captures): `python3 -m pip install --user numpy`, or `brew install numpy` for a Homebrew Python
+- Node.js with `puppeteer-core` (`npm install -g puppeteer-core`), and Chrome or Chromium. Set `CHROME_PATH` if it is not in a default location.
 - The `gh` CLI when working with GitHub PRs
 
 To capture screens, the target project must build and run locally. For a platform that cannot be run, the document says “Not available” and shows test assertions and rendering code instead.
@@ -202,16 +202,17 @@ CHANGELOG.md              What changed between versions
 ## Good to know
 
 - One run takes 10 to a little over 20 minutes, depending on the size of the change. It builds both versions, runs them, measures, and measures again at the end.
+- One run uses many tokens. Over 15 measured runs the median was about 70,000 output tokens and a context that grew to about 357,000 tokens. In 8 of the 15, Claude Code summarized the conversation on the way.
 - The document is long. Folded, it can pass 10,000px at 1280px width. It is built so that you decide on the first screen and open only what you need.
-- Consumers outside the repo cannot be seen. They are written as “Not verified”.
+- Consumers outside the repo cannot be seen. When the change removes or narrows something they might use, they are “Not verified” and the badge is “breaking change”. When it only adds, they are “No”.
 
 ## Privacy
 
-The skill runs on your machine. It has no server, collects nothing, and sends nothing anywhere.
+The skill runs on your machine. It has no server, collects nothing, and sends nothing to its author. What Claude reads while it works goes to the model provider, as in any Claude Code session.
 
 - It reads the repositories you point it at and, through your own `gh` login, the pull requests and issues you name.
 - It writes one HTML document and its working files to your disk.
-- Its scripts make no network calls. `render_check.mjs` opens the local document in your own Chrome.
+- Its scripts make no network calls. `render_check.mjs` opens the local document in your own Chrome. The document loads nothing from the web, and a policy inside it blocks anything that tries.
 - Building and running your project to capture screens happens locally, with the commands your project already uses.
 
 ## License

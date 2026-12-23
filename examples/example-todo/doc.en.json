@@ -12,7 +12,7 @@
     "phase": "swap",
     "downtime": false,
     "verdict": "Users can split todos into lists and use tags, due dates, and due-based reminders. All existing todos go into the default list.",
-    "premise": {"none": "Two are screens that did not exist before, so there is nothing to compare. Reminders on an already open screen and consumers outside the repo leave the conclusion as it is, whichever way they turn out."},
+    "premise": {"none": "Two are screens that did not exist before, so there is nothing to compare. If an already open screen stopped receiving reminders, a reload would fix it, so the badge, the rollout order, and the conclusion stay the same."},
     "warn": "Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.",
     "data_warn": null,
     "rollback": {
@@ -30,18 +30,24 @@
         },
         {
           "step": 2,
-          "pr": "Restart the server",
+          "pr": "Back up the DB file",
           "commit": "None",
           "after": "Commit of 1"
         },
         {
           "step": 3,
+          "pr": "Restart the server",
+          "commit": "None",
+          "after": "Backup of 2"
+        },
+        {
+          "step": 4,
           "pr": "Reload open screens",
           "commit": "None",
-          "after": "Restart of 2"
+          "after": "Restart of 3"
         }
       ],
-      "note": "The migration runs in step 2. No version is deployed. The repo has no remote, no tag, and no deploy workflow."
+      "note": "The migration runs in step 3. No version is deployed. The repo has no remote, no tag, and no deploy workflow."
     }
   },
   "user_changes": {
@@ -80,8 +86,8 @@
     "note": "All existing todos go into the “Inbox” list, and their reminders stay as they are."
   },
   "scope": {
-    "rerun": 30,
-    "fixed": 2
+    "rerun": 31,
+    "fixed": 3
   },
   "asks": {
     "decide": {
@@ -1237,7 +1243,7 @@
     }
   ],
   "compat": {
-    "lead": "2 consumers break, 5 are unaffected, 2 are not applicable, and 1 is not verified.",
+    "lead": "2 consumers break, 5 are unaffected, and 3 are not applicable.",
     "rows": [
       {
         "consumer": "Open AS-IS screen: add a todo",
@@ -1322,12 +1328,12 @@
       },
       {
         "consumer": "Consumers outside the repo",
-        "breaks": "unverified",
+        "breaks": "na",
         "until": null,
         "counts_as": null,
-        "old": "Cannot be found from inside the repo",
-        "when": "If one adds with the title only, same as the first row",
-        "safe": "Not verified"
+        "old": "The server takes requests from this computer only. `src/main.rs:28`. The README names no other consumer",
+        "when": "Never. A script on this computer that adds with the title only is the same as the first row",
+        "safe": "Not applicable"
       }
     ],
     "partial": "the screen is embedded in the server binary, so there is no state where only one side has shipped. What remains is screens that were already open."

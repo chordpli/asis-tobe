@@ -17,8 +17,10 @@ What it finds:
 - dense: a paragraph is too dense. Over 280 chars for ko (500 for en), or over 70% of that with more than four sentences, or over half of that with five or more identifiers (<code>). If the paragraph lists runs, commits, or items as sentences, turn it into a table
 - term-mix: two words for one concept in the same document (버전 and 판, 필드 and 칸, ...). Pick one and keep it (terms.md, "One concept, one term")
 - transl: Korean translationese shapes (~에 의해, ~에 대한, ~을 통해, ~로부터, ~로 하여금, -들 on common nouns, ~할 수 있게 된다). Rewrite as Korean (terms.md, "Korean editing")
+- link: `[text](address)` stands on the page as it was written. Only `#…` and `http(s)://…` become links; write another address as text or as code
 - hangul-en: Hangul left in the English edition (lang="en"). Identifiers whose original is Hangul, such as test names and fixture values, are skipped when placed inside <code>
 
+In the scope line only the reason after the counts is checked: the build writes the rest.
 Output: one line per finding, `kind | start of sentence`. The last line is a JSON of counts per kind. A person makes the judgment (some 「크게」 are needed in context).
 Dependencies: standard library only.
 """
@@ -111,7 +113,13 @@ class Blocks(HTMLParser):
         if tag in BLOCK_TAGS:
             self.flush()
             self.cur = {'tag': tag, 'text': '', 'strong': 0, 'br': 0, 'verdict': 'verdict' in (dict(attrs).get('class') or ''),
+                        'scope': (dict(attrs).get('class') or '') == 'scope',
                         'card': self.card_at is not None, 'nolong': self.nolong > 0}
+        elif tag == 'span' and self.cur is not None and self.cur['scope'] and (dict(attrs).get('class') or '') == 'rests':
+            # The reason at the end of the scope line is the author's own text, unlike the counts before it
+            at = self.cur
+            self.flush()
+            self.cur = {**at, 'text': '', 'scope': False}
         elif self.cur is not None:
             # <b> is not counted: it is a structural marker of the template (step numbers, layer tags, 「같음.」). In-sentence emphasis uses only <strong>
             if tag == 'strong':
@@ -184,6 +192,8 @@ def main(argv):
 
     vlimit = 160 if lang == 'en' else 100
     for b in parser.blocks:
+        if b.get('scope'):      # the script writes this line; the reason in it is a block of its own
+            continue
         text = html.unescape(b['text'])
         if b.get('verdict') and len(text.replace('⟨code⟩', 'x')) > vlimit:
             hit('verdict', text, f'{len(text)} chars, limit {vlimit}')
@@ -191,6 +201,8 @@ def main(argv):
             hit('verdict-code', text, 'the conclusion names an identifier; say it in the user\'s words')
         if b['br']:
             hit('br', text)
+        for m in re.findall(r'\[[^\[\]]+\]\((?:[^()\s]+|[^()]*[/.][^()]*)\)', text):
+            hit('link', m)
         if b['strong'] >= 2:
             hit('strong', text, f'{b["strong"]} found')
         if b['tag'] in ('th',):
@@ -200,7 +212,7 @@ def main(argv):
             n = len(re.sub(r'\s+', ' ', re.sub(r'#\d+|⟨code⟩|,', '', text)).strip())
             if n > (45 if lang == 'en' else 25) or len(re.findall(r'[.。]\s', text + ' ')) >= 2:
                 hit('cell', text, f'{n} chars')
-        if b['tag'] in ('p', 'li', 'td', 'div', 'summary'):
+        if b['tag'] in ('p', 'li', 'td', 'div', 'summary') and not b.get('scope'):  # the script writes the scope line's counts
             ss = sentences(text, lang)
             plain_all = text.replace('⟨code⟩', 'x')
             codes = text.count('⟨code⟩')
@@ -217,10 +229,10 @@ def main(argv):
             plain = s.replace('⟨code⟩', 'x')
             # screen text quoted verbatim is not the author's sentence: a quotation counts as one character
             own = re.sub(r'「[^」]*」|“[^”]*”', 'x', plain)
-            if len(own) > limit and not b.get('nolong'):
+            if len(own) > limit and not b.get('nolong') and not b.get('scope'):
                 hit('long', s, f'{len(plain)} chars')
             for m in re.findall(r'\(([^()]*)\)', plain):
-                if len(m) > 40:
+                if len(m) > 40 and not b.get('scope'):
                     hit('paren', s, f'parenthetical {len(m)} chars')
             if len(re.findall(r'「[^」]*」|“[^”]*”', s)) >= 3:
                 hit('quote', s)

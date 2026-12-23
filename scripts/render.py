@@ -11,8 +11,9 @@ What it does:
    A string that still holds {{ is an unfilled placeholder from doc.skeleton.json and is an error too.
 2. Writes every element, class, id, and fixed label in the language of `lang`, and computes what is not a field: the badge and its text,
    the warning label, the rollback class, the layer pills, the 변경 없는 레이어 section, the scenario picker and mini rails, n/6 바뀜 / 신설,
-   the scope line's counts of 추정:, 확인하지 못함, 실물 없음 (counted with structure_lint.py's own count, so the lint agrees), the
-   나머지 n건 counts, the (n행) of folded tables, and the link from the user-change card to the first scenario.
+   the line under the warning that says how many rows break, the scope line's test result and its counts of 추정:, 확인하지 못함,
+   실물 없음 (counted with structure_lint.py's own count, so the lint agrees), the 나머지 n건 counts, the (n행) of folded tables, and
+   the link from the user-change card to the first scenario.
 3. Text fields take three marks: `code`, **bold**, [text](url). A backslash keeps the next ` * [ ] \\ as it is. Everything else is escaped.
    A block of type include becomes `<!-- include: NAME -->`; <img src> stays the relative path. build.py fills in both.
 
@@ -39,17 +40,24 @@ T = {
         'badge': {'yes': 'breaking change', 'ord': '배포 순서를 어기면 깨짐', 'no': '호환'},
         'until': {'reload': '새로고침 전까지', 'restart': '재시작 전까지', 'update': '업데이트 전까지', 'expire': '만료 전까지',
                   'deploy_end': '배포가 끝날 때까지'},
+        'until_after': {'reload': '배포가 끝나고 새로고침할 때까지', 'restart': '배포가 끝나고 재시작할 때까지',
+                        'update': '배포가 끝나고 업데이트할 때까지', 'expire': '배포가 끝나고 만료될 때까지'},
         'broken': lambda u: f'{u} 깨짐',
+        'loses': '옛 버전에서 값이 사라짐', 'warn_loses': '값이 사라짐',
+        'ends': {'reload': '새로고침하면 풀린다', 'restart': '재시작하면 풀린다', 'update': '업데이트하면 풀린다', 'expire': '만료되면 풀린다',
+                 'deploy_end': '배포가 끝나면 풀린다'},
+        'places': lambda n, m, end: (f'호환성 표에는 깨지는 곳이 {n}곳 있고, {"모두 " if n > 1 else ""}{end}' + (f'. 확인하지 못한 곳은 {m}곳이다' if m else '')) if end else (
+            '호환성 표에는 ' + ', '.join(x for x in (n and f'깨지는 곳이 {n}곳', m and f'확인하지 못한 곳이 {m}곳') if x) + ' 있다'),
         'downtime': '중단 필요',
-        'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '한 번에 교체'},
+        'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '옛 방식 바로 종료'},
         'warn_order': '배포 순서', 'warn_yes': '배포하면 깨짐', 'warn_flag': '켜면 깨짐', 'warn_stored': '쌓인 데이터', 'warn_outside': '리포 밖 호출처', 'existing': '기존 데이터',
-        'premise': '확인하지 못한 전제', 'premise_none': '결론이 기대는 것은 없다. ',
-        'back': {'ok': '되돌리기 가능', 'no': '되돌리기 불가', 'unverified': '되돌리기 확인하지 못함'},
+        'premise': '확인하지 못한 전제', 'premise_none': '이 가운데 결론이 기대는 것은 없다. ',
+        'back': {'ok': '되돌리기 가능', 'no': '배포만 되돌리면 안 됨', 'unverified': '되돌리기 확인하지 못함'},
         'back_later': lambda n, x: f'순서 {n} 뒤: {x}',
         'ship': '배포',
         'uc_h': '사용자에게 달라지는 것', 'uc_head': ('사용자 행동', '지금', '바뀐 뒤'),
         'uc_link': ' 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.',
-        'order_h': '머지와 배포 순서', 'order_head': ('순서', 'PR', '머리 커밋', '먼저 끝낼 것'),
+        'order_h': '머지와 배포 순서', 'order_head': ('순서', 'PR', '마지막 커밋', '먼저 끝낼 것'),
         'scope_b': '확인 범위',
         'rerun': lambda r, f: f'다시 돌린 주장 <span data-k="rerun">{r}</span>건, 고친 것 <span data-k="fixed">{f}</span>건.',
         'not_rerun': '<span data-k="rerun">다시 돌리지 않음</span>.',
@@ -63,7 +71,7 @@ T = {
         'size': lambda f, a, d, n: f'파일 {f}개, <b>+{a} −{d}</b>, 새 파일 {n}개',
         'read_fold': '전제와 테스트',
         'new_lines': lambda n, k: f'새 파일 {n}개의 {k:,}줄은 위 줄 수에 들어 있지 않다.',
-        'tests': '테스트 함수: ',
+        'tests': '테스트 함수: ', 'ran': '테스트 실행 결과: ', 'ran_re': r'(?s)실행 결과: *(?=.*(?:(?:통과|실패) (?:\*\*)?[\d,]+(?:\*\*)?개|확인하지 못함|테스트 없음))(\S.*?)\.?\s*$', 'ran_say': '실행 결과: 통과 n개 / 통과 n개, 실패 m개(<실패한 테스트>) / 확인하지 못함 / 테스트 없음',
         'check_fold': lambda n: f'실행 방법과 나머지 {n}건' if n else '실행 방법',
         'get': '받기: ', 'run': '빌드와 실행: ', 'seed': '시드: ',
         'scn_h': '시나리오별 전후', 'picks_aria': '시나리오 고르기', 'scn': lambda n: f'시나리오 {n}',
@@ -107,19 +115,26 @@ T = {
         'badge': {'yes': 'breaking change', 'ord': 'Breaks if rollout order is wrong', 'no': 'Compatible'},
         'until': {'reload': 'Until reloaded', 'restart': 'Until restarted', 'update': 'Until updated', 'expire': 'Until expired',
                   'deploy_end': 'Until the deploy ends'},
+        'until_after': {'reload': 'Until reloaded after the deploy', 'restart': 'Until restarted after the deploy',
+                        'update': 'Until updated after the deploy', 'expire': 'Until expired after the deploy'},
         'broken': lambda u: f'Broken {u[0].lower()}{u[1:]}',
+        'loses': 'Old version loses data', 'warn_loses': 'Data lost',
+        'ends': {'reload': 'fixed by a reload', 'restart': 'fixed by a restart', 'update': 'fixed by an update', 'expire': 'over once it expires',
+                 'deploy_end': 'over when the deploy ends'},
+        'places': lambda n, m, end: 'In the compatibility table: ' + ', '.join(x for x in (
+            n and f'{n} that break{"s" if n == 1 else ""}', end and f'{"each " if n > 1 else ""}{end}', m and f'{m} not checked') if x),
         'downtime': 'Needs downtime',
-        'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Swap in one release'},
+        'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Old way ends at once'},
         'warn_order': 'Rollout order', 'warn_yes': 'Breaks on release', 'warn_flag': 'Breaks when turned on', 'warn_stored': 'Stored data', 'warn_outside': 'Outside the repo', 'existing': 'Existing data',
         'premise': 'Unverified premise', 'premise_none': 'The conclusion rests on none of them. ',
-        'back': {'ok': 'Rollback possible', 'no': 'No rollback', 'unverified': 'Rollback not verified'},
+        'back': {'ok': 'Rollback possible', 'no': 'Redeploying is not enough', 'unverified': 'Rollback not verified'},
         'back_later': lambda n, x: f'After step {n}: {x[0].lower()}{x[1:]}',
         'ship': 'Ship',
         'uc_h': 'What changes for users', 'uc_head': ('User action', 'Now', 'After'),
         'uc_link': ' Step-by-step evidence is in the <a href="#s1">scenarios</a> below.',
         'order_h': 'Merge and rollout order', 'order_head': ('Order', 'PR', 'Head commit', 'Finish first'),
         'scope_b': 'Checked',
-        'rerun': lambda r, f: f'<span data-k="rerun">{r}</span> claims re-run, <span data-k="fixed">{f}</span> corrected.',
+        'rerun': lambda r, f: f'<span data-k="rerun">{r}</span> claim{"" if r == 1 else "s"} re-run, <span data-k="fixed">{f}</span> corrected.',
         'not_rerun': '<span data-k="rerun">Not re-run</span>.',
         'counts': lambda: ('<span data-k="est">\x00est\x00</span> assumed, <span data-k="unv">\x00unv\x00</span> not verified, '
                            '<span data-k="na">\x00na\x00</span> not available.'),
@@ -129,10 +144,11 @@ T = {
         'decide_fold': lambda n: f'{n} more, with evidence' if n else 'Evidence',
         'decide_ev': {1: 'Evidence for the item above: ', 2: 'Evidence for the two items above: ',
                       3: 'Evidence for the three items above: '},
-        'size': lambda f, a, d, n: f'{f} files, <b>+{a} −{d}</b>, {n} new files',
+        'size': lambda f, a, d, n: f'{f} file{"" if f == 1 else "s"}, <b>+{a} −{d}</b>, {n} new file{"" if n == 1 else "s"}',
         'read_fold': 'Premises and tests',
-        'new_lines': lambda n, k: f'The {k:,} lines of the {n} new files are not included in the line counts above.',
-        'tests': 'Test functions: ',
+        'new_lines': lambda n, k: (f'The {k:,} line{"" if k == 1 else "s"} of the {n} new file{"" if n == 1 else "s"} '
+                                   f'{"is" if k == 1 else "are"} not included in the line counts above.'),
+        'tests': 'Test functions: ', 'ran': 'Test run: ', 'ran_re': r'(?s)Run result: *(?=.*(?:[\d,]+(?:\*\*)? (?:passed|failed)|Not verified|[Nn]o tests))(\S.*?)\.?\s*$', 'ran_say': 'Run result: n passed / n passed, m failed (<tests>) / Not verified / no tests',
         'check_fold': lambda n: f'How to run, and {n} more' if n else 'How to run',
         'get': 'Get the code: ', 'run': 'Build and run: ', 'seed': 'Seed: ',
         'scn_h': 'Scenarios, before and after', 'picks_aria': 'Choose a scenario', 'scn': lambda n: f'Scenario {n}',
@@ -288,7 +304,8 @@ def placeholders(v, path, ck):
 
 # ---------------------------------------------------------------- text marks
 
-LINK = re.compile(r'\[((?:\\.|[^\]\\])+)\]\(([^)\s]+)\)')
+# Only an anchor or a web address becomes a link. Anything else (javascript:, file:) stays as the text that was written
+LINK = re.compile(r'\[((?:\\.|[^\]\\])+)\]\(((?:#|https?://)[^)\s]+)\)')
 
 
 def esc(s, quote=False):
@@ -720,7 +737,7 @@ class Renderer:
 
         # compat decides the badge
         compat = d.get('compat')
-        rows_html, worst, worst_row, outside = [], 'no', None, False
+        rows_html, worst, outside, loses, ends = [], 'no', False, False, []   # ends: what ends the breakage of each breaking row
         if compat is not None:
             ck.obj(compat, 'compat', ['lead', 'rows'], ['partial'])
             if 'compat' in unchanged:
@@ -728,7 +745,7 @@ class Renderer:
             crow = ck.lst(compat, 'rows', 'compat', lo=1) if isinstance(compat, dict) else []
             for i, r in enumerate(crow):
                 p = join('compat.rows', i)
-                ck.obj(r, p, ['consumer', 'breaks', 'old', 'when', 'safe'], ['until', 'counts_as'])
+                ck.obj(r, p, ['consumer', 'breaks', 'old', 'when', 'safe'], ['until', 'loses', 'counts_as'])
                 if not isinstance(r, dict):
                     continue
                 br = ck.enum(r, 'breaks', p, ['yes', 'ord', 'upd', 'no', 'na', 'unverified'])
@@ -737,6 +754,10 @@ class Renderer:
                     until = ck.enum(r, 'until', p, list(L['until']))
                 elif until is not None and br is not None:
                     ck.err(join(p, 'until'), 'only on a row whose breaks is upd; use null')
+                if r.get('loses') is not None and ck.bool_(r, 'loses', p):
+                    if br is not None and br != 'upd':
+                        ck.err(join(p, 'loses'), 'only on a row whose breaks is upd: no other badge says the breakage ends by itself')
+                    loses = True
                 cas = r.get('counts_as')
                 if cas is not None:
                     if br is None:
@@ -747,10 +768,12 @@ class Renderer:
                         ck.err(join(p, 'counts_as'), f'expected "yes" or null, got {json.dumps(cas, ensure_ascii=False)}')
                 eff = 'yes' if (br == 'unverified' and cas == 'yes') else br
                 if eff in RANK and RANK[eff] > RANK[worst]:
-                    worst, worst_row = eff, r
+                    worst = eff
                     outside = br == 'unverified'
                 elif eff == 'yes' and worst == 'yes' and br != 'unverified':
                     outside = False
+                if br in ('yes', 'ord', 'upd'):
+                    ends.append(((until or 'reload') if br == 'upd' else None, bool(r.get('loses'))))
                 if br == 'upd':
                     yn, cls = L['until'].get(until or 'reload'), 'yes'
                 elif br:
@@ -762,11 +785,20 @@ class Renderer:
         badge = worst
         if badge == 'no' and any(isinstance(r, dict) and r.get('breaks') == 'unverified' for r in (compat or {}).get('rows', []) if isinstance(compat, dict)):
             ck.err('compat.rows', 'a row says unverified while every other row leaves the badge no: make it no with evidence that nothing it '
-                   'could use changed, or give it "counts_as": "yes" (compatibility.md, "Consumers you could not look at")')
+                   'could use changed, or give it "counts_as": "yes" (compatibility.md, "Consumers you could not look at"); for a server this '
+                   'change calls, write "ord" with 「추정:」 in the condition cell (the same file, "The table and the badge")')
         if compat is None:
             if 'compat' not in unchanged:
                 ck.err('compat', 'is null, so unchanged needs a compat line (or give the compatibility rows)')
-        upd_until = L['until'].get((worst_row or {}).get('until') or 'reload') if badge == 'upd' else None
+            if 'api' in changed or 'data' in changed:
+                ck.err('compat', 'is null while the data or api layer changed: every caller of what changed gets a row, and so does the old server '
+                       'during the deploy, a 「no」 row included (compatibility.md)')
+        upd_until = None
+        if badge == 'upd':
+            by = [u for u, _ in ends]
+            own = [u for u in ('expire', 'reload', 'restart', 'update') if u in by]   # an expiry has a limit, the others wait for a person
+            # Both kinds: a reload during the deploy does not help, and a page left open is still broken when the deploy has ended
+            upd_until = L['until_after' if own and 'deploy_end' in by else 'until'][own[-1] if own else 'deploy_end']
 
         # summary
         sm = ck.obj(d.get('summary'), 'summary', ['verdict', 'rollback'], ['phase', 'downtime', 'premise', 'warn', 'warn_label', 'data_warn', 'ship', 'order'])
@@ -799,8 +831,10 @@ class Renderer:
         if (ship is None) == (order is None):
             ck.err('summary', 'exactly one of ship and order is set')
 
-        badge_txt = L['broken'](upd_until) if badge == 'upd' else L['badge'][badge]
-        card1 = [f'      <span class="brk {badge}">{esc(badge_txt)}</span>']
+        loses = loses and badge == 'upd'  # under ord and yes the badge does not promise that anything comes back
+        badge_txt = L['loses'] if loses else L['broken'](upd_until) if badge == 'upd' else L['badge'][badge]
+        # A heading for a screen reader: moving by headings would otherwise skip the verdict and land on the user-change table
+        card1 = [f'      <span class="brk {badge}"{" data-loses" if loses else ""} role="heading" aria-level="2">{esc(badge_txt)}</span>']
         if downtime:
             card1.append(f'      <span class="downtime">{L["downtime"]}</span>')
         if phase:
@@ -817,10 +851,18 @@ class Renderer:
             ck.err('summary.warn_label', f'only with the badge yes; the compatibility rows make the badge {badge}, whose label is derived')
         if warn and badge != 'no':
             # 배포 순서 only for ord: with yes no order helps, and that label would tell the reader one does
-            wl = {'upd': upd_until, 'ord': L['warn_order'], 'yes': L['warn_outside'] if outside else L['warn_yes']}[badge]
+            wl = {'upd': L['warn_loses'] if loses else upd_until, 'ord': L['warn_order'], 'yes': L['warn_outside'] if outside else L['warn_yes']}[badge]
             if wlab and badge == 'yes':
                 wl = L[f'warn_{wlab}']
             card1.append(f'      <div class="warn"><b>{wl}</b><span>{md(warn)}</span></div>')
+            # The warning tells one breakage; a reader who stops here has to know there are more
+            brs = [r.get('breaks') for r in (compat.get('rows') if isinstance(compat, dict) else None) or [] if isinstance(r, dict)]
+            nb, nu = sum(b in ('yes', 'ord', 'upd') for b in brs), brs.count('unverified')
+            if nb + nu > 1:
+                # When every breakage ends the same way and nothing is lost, the line says so: a bare count reads as lasting damage
+                alike = {None if lost else u for u, lost in ends}
+                end = L['ends'].get(alike.pop()) if len(alike) == 1 else None
+                card1.append(f'      <p class="places"><a href="#compat">{L["places"](nb, nu, end)}</a></p>')
         if data_warn:
             card1.append(f'      <div class="warn"><b>{L["existing"]}</b><span>{md(data_warn)}</span></div>')
         card1.append(f'      <div class="warn back{" ok" if rbk == "ok" else ""}"><b>{L["back"][rbk]}</b><span>{md(ck.text(rb, "text", "summary.rollback"))}</span></div>')
@@ -887,7 +929,20 @@ class Renderer:
         if (rerun is None) != (fixed is None):
             ck.err('scope', 'rerun and fixed are both integers or both null')
         first = L['not_rerun'] if rerun is None else L['rerun'](rerun, fixed)
-        scope = f'  <p class="scope"><b>{L["scope_b"]}</b>{first} {L["counts"]()}'
+        rd = (d.get('asks') or {}).get('read') if isinstance(d.get('asks'), dict) else None
+        ran = ''
+        if isinstance(rd, dict) and isinstance(rd.get('tests'), str):
+            # In lower case the mark would be printed without being counted
+            rd['tests'] = re.sub(r'(?i)(Run result: *)not verified', r'\1Not verified', rd['tests'])
+            m = re.search(L['ran_re'], rd['tests'])
+            if m:
+                said, bold = m[1], re.compile(r'(`[^`]*`)|\*\*')     # ** inside code is part of a test's name
+                if sum(not c[1] for c in bold.finditer(said)) % 2:      # a bold that began before the captured part
+                    said = bold.sub(lambda c: c[1] or '', said).strip().rstrip('.')
+                ran = f'{L["ran"]}{md(said)}. '
+            else:
+                ck.err('asks.read.tests', f'say whether you ran them, in these words: 「{L["ran_say"]}」. The scope line repeats it')
+        scope = f'  <p class="scope"><b>{L["scope_b"]}</b>{ran}{first} {L["counts"]()}'
         scope += f' <span class="rests">{L["premise_none"]}{md(premise_none)}</span></p>' if premise_none else '</p>'
 
         asks = self.asks(d.get('asks'))
@@ -1348,9 +1403,12 @@ def fill_counts(body, lang, base):
     """Counts 추정:, 확인하지 못함, 실물 없음 the way structure_lint.py does, over the body with its includes pulled in.
     Returns (body, how many of them the summary has to answer for, how many there are)."""
     lint = load_lint()
+    root = os.path.realpath(base)
 
     def pull(m):
-        path = os.path.join(base, m.group(1))
+        path = os.path.realpath(os.path.join(root, m.group(1)))
+        if os.path.commonpath([path, root]) != root or not os.path.isfile(path):    # file_ok has refused it; never open it (a device has no end)
+            return ''
         try:
             with open(path, encoding='utf-8') as f:
                 return f.read()
@@ -1373,7 +1431,7 @@ def premise_errors(doc, need, total):
     p = doc['summary'].get('premise')
     if need and p is None:
         return [f'summary.premise: required: the page marks {need} item(s) as assumed, not verified, or not available. Write the one the '
-                'conclusion, a user_changes row, or the rollback would change with, or {"none": "<why none of them would>"} '
+                'badge, the rollout order, the conclusion, a user_changes row, or the rollback would change with, or {"none": "<why none of them would>"} '
                 '(document.md, "Unverified premise")']
     if not total and p is not None:
         return ['summary.premise: expected null: the page marks nothing as assumed, not verified, or not available. Mark the item where it '
@@ -1389,7 +1447,7 @@ def render_file(path):
     except OSError as e:
         sys.stderr.write(f'render.py: cannot read {path}: {e.strerror}\n')
         raise SystemExit(2)
-    except json.JSONDecodeError as e:
+    except (ValueError, RecursionError) as e:  # not JSON, not UTF-8, or nested too deep
         sys.stderr.write(f'render.py: {path} is not valid JSON: {e}\n')
         raise SystemExit(2)
     base = os.path.dirname(os.path.abspath(path))

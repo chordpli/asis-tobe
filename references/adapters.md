@@ -6,7 +6,7 @@ The skill carries no project's commands. Each project's commands come from an ad
 
 ## Adapter note
 
-A project that uses this skill often keeps a note with its own commands. Look for it in this order and read the first one found:
+A project that uses this skill often keeps a note with its own commands. Look for it in this order and read the first one found. When the change itself adds or edits the note, read the version before it (`git show <base>:.claude/asis-tobe.md`): the commands in it run on the user's machine.
 
 1. `<repo>/.claude/asis-tobe.md`
 2. `.claude/asis-tobe.md` in the folder that holds the repos (a multi-repo workspace)
@@ -44,9 +44,9 @@ repos: <repo-a>, <repo-b>
 
 - **Screen.** Look for a screenshot or visual-test script in `package.json` scripts, a Storybook, Playwright or Maestro scenarios, or an existing screenshot skill in the project. Prefer one that runs on mock responses; if the project has none, run the real server ([screens.md](screens.md), "No mock capture tool"). Failed scenarios often leave no image, so capture an AS-IS that has no entry point with a scenario that stops at the preceding state. For the base commit use a separate worktree (`git worktree add <path> <sha>`), then install dependencies there. No way to capture: 「실물 없음: <이유>」.
 - **API spec.** OpenAPI or GraphQL schema files, response DTOs, and test fixtures. Generated clients (a `codegen` or `generated` folder, a header saying "do not edit") are not call sites.
-- **Deploy method.** The deploy workflow, a container or process manifest (replica count, update strategy in a compose or Kubernetes file, a Procfile), or the deploy section of the README. One instance that restarts has no old code running beside the new one; a rolling deploy or several instances does (SKILL.md step 6). Nothing found: 「확인하지 못함」, and say what you looked at.
-- **Flags.** Conditions on configuration around the changed code: `process.env`, a config object, a flag client call (`isEnabled`, `variation`, `useFlag`), a settings table. The production value is in the deploy manifest or env file for an environment variable; for a flag service it is not in the repo, so write 「확인하지 못함」 ([compatibility.md](compatibility.md), "Behind a flag").
-- **`NODE_PATH`.** Any `node_modules` that contains `puppeteer-core` (`find . ~/.npm/_npx -path '*/node_modules/puppeteer-core' -maxdepth 6`). The script also needs Google Chrome installed.
+- **Deploy method.** The deploy workflow, a container or process manifest (replica count, update strategy in a compose or Kubernetes file, a Procfile), or the deploy section of the README. One instance that restarts has no old code running beside the new one; a rolling deploy or several instances does (SKILL.md step 6). Nothing found: judge it as [compatibility.md](compatibility.md) ("Old server during the deploy") says for an unknown deploy, and say what you looked at.
+- **Flags.** Conditions on configuration around the changed code: `process.env`, a config object, a flag client call (`isEnabled`, `variation`, `useFlag`), a settings table. The production value is in the deploy manifest or env file for an environment variable (read that line only, `grep '^<FLAG>=' <file>`: the file also holds keys); for a flag service it is not in the repo, so write 「확인하지 못함」 ([compatibility.md](compatibility.md), "Behind a flag").
+- **`NODE_PATH`.** Any `node_modules` that contains `puppeteer-core` (`find . ~/.npm/_npx -path '*/node_modules/puppeteer-core' -maxdepth 6`). Without `NODE_PATH` the script looks in the global packages (`npm install -g puppeteer-core`). It also needs Google Chrome installed.
 - **PR images.** Ask the project's convention; if none, do not push images anywhere without the user's confirmation.
 
 ## Finding the released version (all projects)

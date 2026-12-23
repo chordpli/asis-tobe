@@ -13,7 +13,7 @@
     "phase": "{{expand|migrate|contract|swap when data or api changed, else null}}",
     "downtime": false,
     "verdict": "{{one-sentence verdict in the user's words, no identifiers}}",
-    "premise": "{{what you could not check that the conclusion rests on, and what holds if it is false; or {\"none\": \"why no marked item changes the conclusion\"}; null when nothing is marked}}",
+    "premise": "{{what you could not check that the badge, the rollout order, the conclusion, a user-change row, or the rollback rests on, and what holds if it is false; or {\"none\": \"why none of them changes either way\"}; null when nothing is marked}}",
     "warn": "{{who experiences what, and until when; null when the compatibility rows are all no}}",
     "warn_label": "{{badge yes only: stored (쌓인 데이터) when a 배포 전에 쌓인 … row causes it, flag (켜면 깨짐) when it breaks only once a flag is turned on; else null}}",
     "data_warn": "{{what existing data is lost or hidden when this ships, or null}}",
@@ -46,7 +46,7 @@
         {"path": "{{file or file:line}}", "why": "{{what is there, in one clause}}"}
       ],
       "premises": ["{{a premise the code states, with `file:line`}}"],
-      "tests": "{{`file` n→n, …. 실행 결과: 통과 n개 / 확인하지 못함}}"
+      "tests": "{{`file` n→n, …. 실행 결과: 통과 n개 / 통과 n개, 실패 m개(<실패한 테스트>) / 확인하지 못함 / 테스트 없음}}"
     },
     "check": {
       "items": ["{{what to do, then what must happen}}"],
@@ -218,7 +218,7 @@
   "compat": {
     "lead": "{{one-line conclusion of this section}}",
     "rows": [
-      {"consumer": "{{}}", "breaks": "{{yes|ord|upd|no|na|unverified}}", "until": "{{reload|restart|update|expire|deploy_end for upd, else null}}",
+      {"consumer": "{{}}", "breaks": "{{yes|ord|upd|no|na|unverified}}", "until": "{{reload|restart|update|expire|deploy_end for upd, else null}}", "loses": "{{true on an upd row that loses a value for good, else null}}",
        "counts_as": "{{yes for an outside consumer whose contract changed, else null}}", "old": "{{}}", "when": "{{}}", "safe": "{{}}"}
     ],
     "partial": "{{what happens when only one side has shipped, or null}}"

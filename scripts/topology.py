@@ -45,7 +45,8 @@ What the script does
   is as wide as all the parts it holds on either side. Past that the script exits with an error: keep the parts that changed
   and their direct neighbours.
 - Each side is drawn twice: the grid, and one column (parts stacked, lines down the sides) that the template shows instead on
-  screens narrower than 760px. A diagram wider than half the page makes the pair stack (class "wide").
+  screens narrower than 760px. A diagram wider than half the page makes the pair stack (class "wide"). Paper gets the one-column
+  drawings side by side, or the grid when those would print below three quarters of their size and the grid prints larger (build.py: class "p-wide").
 - Colours and fonts come from the template's CSS (.topo rules); the SVG carries classes only. Standard library only.
 """
 import heapq

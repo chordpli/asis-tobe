@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vqxCFj6qUYV9pMYG6jOlEeiDoe/HMLLg2n6gNnJKNp8=' 'sha256-thjbIZ4PkV03272BoUX8X54Dzy39aHj1VOMiITSfYBc=' 'sha256-lJTLm+91PCVIb8I/SqdTTkmhkoFKZqcuCuQ3RMZvHJo='; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="asis-tobe (scripts/build.py, references/shell.html)">
 <title>AS-IS and TO-BE: Split todos into multiple lists and add tags and due dates</title>
@@ -100,6 +101,8 @@
   .brk.ord::before { content: "↧ "; }
   /* upd: nothing to order; the old consumer is broken only until it is refreshed (a tab reloaded, a client restarted) */
   .brk.upd { background: var(--muted); border-color: var(--muted); } .brk.upd::before { content: "↻ "; }
+  /* The same, but a value is lost for good before the refresh: no refresh symbol, and as dark as the two above */
+  .brk.upd[data-loses] { background: var(--fg); border-color: var(--fg); } .brk.upd[data-loses]::before { content: "✕ "; }
   .brk.no { color: var(--b-ink); background: var(--b-bg); border-color: var(--b-edge); } .brk.no::before { content: "✓ "; }
   /* Change phase (expand, migrate, contract, or both at once), next to the badge. Outlined, never filled: the badge carries the verdict,
      the phase says which step of a parallel change this is. swap, the one that skips the safe middle, gets the solid line; the others dashed */
@@ -130,6 +133,8 @@
   .verdict { font-size: 18.5px; line-height: 1.45; font-weight: 700; letter-spacing: -.01em; }
   .warn { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1.5px solid var(--fg); border-radius: 10px; background: var(--raised); font-size: 14px; }
   .warn b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; background: var(--fg); color: var(--surface); align-self: start; white-space: nowrap; }
+  /* On a phone the label goes above the text: beside it, a long label leaves half the width */
+  @media (max-width: 560px) { .warn { grid-template-columns: minmax(0, 1fr); gap: 6px; } .warn b { justify-self: start; } }
 
   .legend { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -221,6 +226,7 @@
   .p-head .sk { font: 600 11px var(--mono); letter-spacing: .03em; color: var(--muted); }
   .p-head .st { margin-left: auto; font: 700 12px var(--sans); padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }
   .p-head .st.d { border-color: var(--fg); color: var(--surface); background: var(--fg); }
+  .p-head .st.d code { background: none; }
   .p-nav { display: none; gap: 6px; margin-top: 12px; justify-content: flex-end; }
   .js .scn:not(.all) .p-nav { display: flex; }
   /* Inside a panel no two blocks touch: a comparison, a 같음 line, a log list or a diff that follows another block keeps its distance */
@@ -242,10 +248,9 @@
   /* One side only: the box is as wide as its diagram, not the page */
   .erd-pair.solo { grid-template-columns: fit-content(100%); }
   .erd-wrap { overflow-x: auto; margin-top: 8px; }
-  /* erd.py prints each side twice: .erd-w (grid) and .erd-n (one column) for narrow screens */
+  /* erd.py prints each side twice: .erd-w (grid) and .erd-n (one column) for narrow screens and for paper, where the grid would be cut at the right edge */
   .erd-n { display: none; }
   @media (max-width: 760px) { .erd-w { display: none; } .erd-n { display: block; } }
-  @media print { .erd-w { display: block; } .erd-n { display: none; } }
   /* erd.py adds .wide when a diagram does not fit half the page: the pair stacks and the arrow points down */
   .erd-pair.wide { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .erd-pair.wide > .side.b::before { left: 50%; top: -17px; margin: 0 0 0 -5px; width: 10px; height: 13px; clip-path: polygon(38% 0, 62% 0, 62% 62%, 100% 62%, 50% 100%, 0 62%, 38% 62%); }
@@ -360,7 +365,8 @@
   .cm-box { position: sticky; left: 0; margin: 5px 10px 8px 62px; padding: 7px 10px; border: 1px solid var(--line-2); border-left: 3px solid var(--fg); border-radius: 6px; background: var(--surface);
     font: 13px/1.55 var(--sans); }
   .cm-box b { font: 700 12px/1.7 var(--sans); padding: 0 6px; border-radius: 4px; background: var(--fg); color: var(--surface); margin-right: 6px; }
-  .dl.sp td.cd { width: 50%; }
+  /* Side by side, a long line wraps. Unwrapped, one long old line widens its half and pushes the new code out of the box, and off the paper */
+  .dl.sp td.cd { width: 50%; white-space: pre-wrap; overflow-wrap: anywhere; }
   .dl.sp td.gap { background-image: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 6px); }
   .dl.sp td.mid { border-left: 1px solid var(--line-2); }
   .dl.sp td.del { background-color: var(--a-bg); } .dl.sp td.add { background-color: var(--b-bg); }
@@ -536,7 +542,9 @@
   .crops .a canvas { outline: 1.5px dashed var(--a-edge); outline-offset: 1px; }
   .crops .b canvas { outline: 1.5px solid var(--b-edge); outline-offset: 1px; }
   @media (max-width: 760px) { .crops { grid-template-columns: minmax(0, 1fr); } }
-  /* Rollback has the weight of a warning when it is not possible or not verified (.warn.back); 되돌리기 가능 is a plain line (.ok) */
+  /* How many places break in all, under the one the warning tells about */
+  .card .places { margin: 9px 0 13px; font-size: 13.5px; }
+  /* Rollback has the weight of a warning when redeploying is not enough or was not verified (.warn.back); 되돌리기 가능 is a plain line (.ok) */
   .warn.back { margin-top: 8px; border-style: dashed; }
   .warn.back.ok { border: 1px solid var(--line-2); background: var(--surface); }
   .warn.back.ok b { background: none; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--line-2); }
@@ -556,7 +564,8 @@
   .asks summary { font-size: 13px; color: var(--muted); }
   @media (max-width: 900px) { .asks { grid-template-columns: minmax(0, 1fr); } }
   /* Right summary card: what changes for the user, one row per action */
-  .ft.uc td:first-child { font-weight: 600; min-width: 0; }
+  /* Its first cell is a sentence, not the order number the .card rule above keeps on one line. Kept on one line it pushes 「바뀐 뒤」 off a phone */
+  .ft.uc td:first-child { font-weight: 600; min-width: 0; white-space: normal; }
   .ft.uc td:nth-child(2) { color: var(--muted); }
   /* No text under 12px. The skeleton names (.sk) are kept in the markup for other domains but not shown */
   .lt, .lanes, .scn-meta .ml > b, .pill, .dl td.ln, .p-head .st, .kd { font-size: 12px; }
@@ -575,6 +584,10 @@
     nav.toc a, .btn, .seg button, .theme-tg button { min-height: 44px; display: inline-flex; align-items: center; }
     .seg button { padding: 0 13px; }
     summary { padding: 11px 0; }
+    /* AS-IS and TO-BE both fit on a phone; only the evidence column may need a sideways scroll (render_check.mjs counts the ones that do not: cutTables) */
+    .ft td, .ft th { padding-left: 8px; padding-right: 8px; }
+    .ft td:first-child, table.ft.cmp td:nth-child(2) { min-width: 5.5em; }
+    table.ft.cmp td:nth-child(3) { min-width: 7em; }
   }
   @media print { dialog.zoom { display: none; } }
 
@@ -625,6 +638,19 @@
     .nojs-hide, nav.toc, .p-nav { display: none !important; }
     .panel { display: block !important; }
     .scn, .card, .stage { box-shadow: none; break-inside: avoid; }
+    /* The open step fades in on load; a script that prints at once would catch it empty */
+    .js .scn:not(.all) .panel.on { animation: none; }
+    /* Paper does not scroll sideways: code wraps, and the one-column drawings of an entity diagram stand side by side instead of the wide grid */
+    .dl td.cd { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .erd-w { display: none; } .erd-n { display: block; } .erd-pair svg { max-height: 22cm; }
+    .erd-pair { break-inside: avoid; } .erd-pair:not(.solo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+    .erd-pair > .side.b::before { display: none; }
+    /* p-wide (set by the scripts): the grid prints larger than two tall columns, one side above the other */
+    .erd-pair.p-wide { break-inside: auto; } .erd-pair.p-wide:not(.solo) { grid-template-columns: minmax(0, 1fr); } .erd-pair.p-wide > .side { break-inside: avoid; }
+    .erd-pair.p-wide .erd-w { display: block; } .erd-pair.p-wide .erd-n { display: none; } .erd-w svg { min-width: 0 !important; max-width: 100%; height: auto; }
+    /* Browsers leave backgrounds out by default, which turns a light-on-dark label into pale grey: the warning would be the faintest word on the page */
+    .brk, .downtime, .warn b, .lt.b, .kd.add, .pill.b, .p-head > b, .p-head .st.d, .step.diff .sh b, .chain li.focal > b, .cm-box b,
+    .scn-meta .cutover.warned > b, .pr, .n, .cbar .fill, .mini i, .dot, .arr, .split > .side.b::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
   /* Keep the toggle in the flow. Floating it on top overlaps long titles */
   .theme-tg { display: flex; width: max-content; max-width: calc(100% - 32px); flex-wrap: wrap; margin: 12px 16px 0 auto; gap: 2px; padding: 2px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); }
@@ -651,11 +677,12 @@
 
   <section class="sum" aria-label="Summary">
     <div class="card">
-      <span class="brk upd">Broken until reloaded</span>
-      <span class="phase swap">Swap in one release</span>
+      <span class="brk upd" role="heading" aria-level="2">Broken until reloaded</span>
+      <span class="phase swap">Old way ends at once</span>
       <p class="verdict">Users can split todos into lists and use tags, due dates, and due-based reminders. All existing todos go into the default list.</p>
       <div class="warn"><b>Until reloaded</b><span>Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.</span></div>
-      <div class="warn back"><b>No rollback</b><span>Going back to the old version after the deploy leaves the server unable to start. The way back is a backup of the DB file taken before the deploy, and everything written after it is lost. <code>Error: Migrate(VersionMissing(3))</code></span></div>
+      <p class="places"><a href="#compat">In the compatibility table: 2 that break, each fixed by a reload</a></p>
+      <div class="warn back"><b>Redeploying is not enough</b><span>Going back to the old version after the deploy leaves the server unable to start. The way back is a backup of the DB file taken before the deploy, and everything written after it is lost. <code>Error: Migrate(VersionMissing(3))</code></span></div>
     </div>
     <div class="card">
       <h4>What changes for users</h4>
@@ -678,15 +705,16 @@
         <thead><tr><th>Order</th><th>PR</th><th>Head commit</th><th>Finish first</th></tr></thead>
         <tbody>
           <tr><td>1</td><td>Commit the working tree</td><td>Uncommitted</td><td>None</td></tr>
-          <tr><td>2</td><td>Restart the server</td><td>None</td><td>Commit of 1</td></tr>
-          <tr><td>3</td><td>Reload open screens</td><td>None</td><td>Restart of 2</td></tr>
+          <tr><td>2</td><td>Back up the DB file</td><td>None</td><td>Commit of 1</td></tr>
+          <tr><td>3</td><td>Restart the server</td><td>None</td><td>Backup of 2</td></tr>
+          <tr><td>4</td><td>Reload open screens</td><td>None</td><td>Restart of 3</td></tr>
         </tbody>
       </table>
-      <p class="note">The migration runs in step 2. No version is deployed. The repo has no remote, no tag, and no deploy workflow.</p>
+      <p class="note">The migration runs in step 3. No version is deployed. The repo has no remote, no tag, and no deploy workflow.</p>
     </div>
   </section>
 
-  <p class="scope"><b>Checked</b><span data-k="rerun">30</span> claims re-run, <span data-k="fixed">2</span> corrected. <span data-k="est">1</span> assumed, <span data-k="unv">1</span> not verified, <span data-k="na">2</span> not available. <span class="rests">The conclusion rests on none of them. Two are screens that did not exist before, so there is nothing to compare. Reminders on an already open screen and consumers outside the repo leave the conclusion as it is, whichever way they turn out.</span></p>
+  <p class="scope"><b>Checked</b>Test run: 80 passed. <span data-k="rerun">31</span> claims re-run, <span data-k="fixed">3</span> corrected. <span data-k="est">1</span> assumed, <span data-k="unv">0</span> not verified, <span data-k="na">2</span> not available. <span class="rests">The conclusion rests on none of them. Two are screens that did not exist before, so there is nothing to compare. If an already open screen stopped receiving reminders, a reload would fix it, so the badge, the rollout order, and the conclusion stay the same.</span></p>
 
   <section class="asks" aria-label="What readers ask">
     <div class="card" id="ask-decide">
@@ -1967,7 +1995,7 @@
   <p class="src">Evidence: <code>static/index.html:121</code>, <code>:397</code>, <code>:415</code>, <code>:731</code></p>
 
   <h2 id="compat">Compatibility</h2>
-  <p class="lead">2 consumers break, 5 are unaffected, 2 are not applicable, and 1 is not verified.</p>
+  <p class="lead">2 consumers break, 5 are unaffected, and 3 are not applicable.</p>
   <table class="ft">
     <thead><tr><th>Consumer</th><th>Can it break?</th><th>Uses old contract</th><th>Breaks when</th><th>Safe after</th></tr></thead>
     <tbody>
@@ -1980,7 +2008,7 @@
       <tr><td>New screen</td><td><span class="yn no">No</span></td><td>Does not use it</td><td>Never. It is embedded in the server binary and ships with it. <code>src/web/handlers/mod.rs:10</code></td><td>From the start</td></tr>
       <tr><td>Old server during the deploy</td><td><span class="yn no">Not applicable</span></td><td>The code assumes a single process. <code>src/application/context.rs:17</code></td><td>Never. Run side by side, the old version cannot start on the migrated DB</td><td>Not applicable</td></tr>
       <tr><td>Deployed versions: none</td><td><span class="yn no">Not applicable</span></td><td>0 remotes, 0 tags, no <code>.github</code></td><td>Never</td><td>Not applicable</td></tr>
-      <tr><td>Consumers outside the repo</td><td><span class="yn no">Not verified</span></td><td>Cannot be found from inside the repo</td><td>If one adds with the title only, same as the first row</td><td>Not verified</td></tr>
+      <tr><td>Consumers outside the repo</td><td><span class="yn no">Not applicable</span></td><td>The server takes requests from this computer only. <code>src/main.rs:28</code>. The README names no other consumer</td><td>Never. A script on this computer that adds with the title only is the same as the first row</td><td>Not applicable</td></tr>
     </tbody>
   </table>
   <p class="note">Partial rollout state: the screen is embedded in the server binary, so there is no state where only one side has shipped. What remains is screens that were already open.</p>
@@ -2078,7 +2106,16 @@
       [[n - 1, T.prev], [n + 1, T.next]].forEach(function (t) {
         if (t[0] < 1 || t[0] > count) return;
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t[1];
-        b.addEventListener('click', function () { pick(scn, t[0]); });
+        b.addEventListener('click', function () {
+          pick(scn, t[0]);
+          // The pressed button is hidden with its panel. Move the focus to the panel that opened, and bring its title back when it ended up above the screen
+          var now = scn.querySelector('.panel.on'), head = now.querySelector('.p-head');
+          if (head) { head.id = head.id || now.id + '-h'; now.setAttribute('aria-labelledby', head.id); }
+          var bar = document.querySelector('nav.toc');
+          now.tabIndex = -1;
+          now.focus({ preventScroll: true });
+          if (now.getBoundingClientRect().top < (bar ? bar.getBoundingClientRect().bottom : 0)) now.scrollIntoView();
+        });
         nav.appendChild(b);
       });
       p.appendChild(nav);

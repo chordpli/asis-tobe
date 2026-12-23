@@ -59,7 +59,7 @@ Readers take a new word for a new thing. If one paragraph says 버전 and the ne
    - Inanimate subject causing something (「이 변경은 사용자로 하여금 ~하게 한다」) → the person or system as subject (「사용자가 ~한다」).
    - 「-들」 on every plural (「필드들」, 「호출처들」) → drop it unless the count matters.
    - 「~하는 것이 필요하다」, 「~할 수 있게 된다」 → 「~해야 한다」, 「~할 수 있다」.
-   `text_lint.py` reports `transl` for these shapes. Some are needed in context; a person decides.
+   `text_lint.py` reports `transl` for these shapes. Some are needed in context; judge each one.
 3. If the project or user has a writing-style guide or skill, proofread with it. Otherwise keep these: one sentence says one thing; reduce middle-dot (·) lists and arrow overuse; do not chain the same sentence ending more than three times; delete closing remarks and restatements.
 4. The template's structural symbols (AS-IS/TO-BE in badges, table headers, the ↓ in the impact path) are not subject to editing.
 
@@ -76,7 +76,7 @@ Rewrite in English, do not translate. Facts, numbers, paths, and order must matc
 
 ## Line breaks and modifiers (줄바꿈과 꾸밈말)
 
-These apply to all languages. `scripts/text_lint.py <doc.html>` finds the following. A person makes the judgment.
+These apply to all languages. `scripts/text_lint.py <doc.html>` finds the following. Judge each finding; a word the screen or the code itself uses stays.
 
 - **Delete modifiers.** 「매우」, 「정말」, 「크게」, 「단순히」, 「사실상」, very, simply, just, seamlessly add no facts. If degree matters, use numbers (instead of 「크게 줄었다」 "greatly reduced", 「1,748px 에서 1,300px 로」 "from 1,748px to 1,300px").
 - **Turn evaluative words into facts.** Replace 「깔끔한」, 「강력한」, 「효과적인」, 「개선된」, robust, clean, improved with one phrase on what improved and how.

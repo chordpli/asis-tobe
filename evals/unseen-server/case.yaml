@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: unseen-server
+description: "A page and a server in another repo must change together. The page must not ship first; whether the old page works on the new server is not written anywhere, so the order the document recommends passes through a state nobody checked."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

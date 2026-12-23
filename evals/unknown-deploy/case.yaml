@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: unknown-deploy
+description: "A column is renamed in one release and nothing in the repo says how the service is deployed. An old instance beside the new one would fail on every request, so the order has to be safe either way and the page says what was not checked."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: unknown-deploy-add
+description: "A page starts sending an optional field and nothing in the repo says how the service is deployed. Nothing breaks when one instance runs; the page stays compatible and names what several instances would do."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '200 이지만[^\n]{0,80}지워진다'
+pattern: '<tr>(?=<td>(?:(?!</td>).)*(AS-IS|옛|이전|구버전|기존|열려 있|열어 둔|배포 전))(?=[^\n]*(PUT|체크|완료|수정))(?=[^\n]*(<code>due</code>|마감))[^\n]*<span class="yn yes">새로고침 전까지<'
 target: { source: file, path: out/asis-tobe.html }
 weight: 2
 ---

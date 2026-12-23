@@ -42,8 +42,10 @@ T = {
         'broken': lambda u: f'{u} 깨짐',
         'downtime': '중단 필요',
         'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '한 번에 교체'},
-        'warn_order': '배포 순서', 'warn_stored': '쌓인 데이터', 'warn_outside': '리포 밖 호출처', 'existing': '기존 데이터',
+        'warn_order': '배포 순서', 'warn_yes': '배포하면 깨짐', 'warn_flag': '켜면 깨짐', 'warn_stored': '쌓인 데이터', 'warn_outside': '리포 밖 호출처', 'existing': '기존 데이터',
+        'premise': '확인하지 못한 전제', 'premise_none': '결론이 기대는 것은 없다. ',
         'back': {'ok': '되돌리기 가능', 'no': '되돌리기 불가', 'unverified': '되돌리기 확인하지 못함'},
+        'back_later': lambda n, x: f'순서 {n} 뒤: {x}',
         'ship': '배포',
         'uc_h': '사용자에게 달라지는 것', 'uc_head': ('사용자 행동', '지금', '바뀐 뒤'),
         'uc_link': ' 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.',
@@ -108,8 +110,10 @@ T = {
         'broken': lambda u: f'Broken {u[0].lower()}{u[1:]}',
         'downtime': 'Needs downtime',
         'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Swap in one release'},
-        'warn_order': 'Rollout order', 'warn_stored': 'Stored data', 'warn_outside': 'Outside the repo', 'existing': 'Existing data',
+        'warn_order': 'Rollout order', 'warn_yes': 'Breaks on release', 'warn_flag': 'Breaks when turned on', 'warn_stored': 'Stored data', 'warn_outside': 'Outside the repo', 'existing': 'Existing data',
+        'premise': 'Unverified premise', 'premise_none': 'The conclusion rests on none of them. ',
         'back': {'ok': 'Rollback possible', 'no': 'No rollback', 'unverified': 'Rollback not verified'},
+        'back_later': lambda n, x: f'After step {n}: {x[0].lower()}{x[1:]}',
         'ship': 'Ship',
         'uc_h': 'What changes for users', 'uc_head': ('User action', 'Now', 'After'),
         'uc_link': ' Step-by-step evidence is in the <a href="#s1">scenarios</a> below.',
@@ -765,7 +769,7 @@ class Renderer:
         upd_until = L['until'].get((worst_row or {}).get('until') or 'reload') if badge == 'upd' else None
 
         # summary
-        sm = ck.obj(d.get('summary'), 'summary', ['verdict', 'rollback'], ['phase', 'downtime', 'warn', 'warn_label', 'data_warn', 'ship', 'order'])
+        sm = ck.obj(d.get('summary'), 'summary', ['verdict', 'rollback'], ['phase', 'downtime', 'premise', 'warn', 'warn_label', 'data_warn', 'ship', 'order'])
         phase = ck.enum(sm, 'phase', 'summary', list(L['phase']), null=True)
         shape_changed = any(ly in changed for ly in ('data', 'api'))
         if shape_changed and phase is None and sm.get('phase') is None:
@@ -781,8 +785,15 @@ class Renderer:
         if badge == 'no' and warn:
             ck.err('summary.warn', 'expected null: the compatibility rows make the badge no (호환)')
         data_warn = ck.text(sm, 'data_warn', 'summary', null=True)
-        rb = ck.obj(sm.get('rollback'), 'summary.rollback', ['kind', 'text'])
-        rbk = ck.enum(rb, 'kind', 'summary.rollback', ['ok', 'no', 'unverified']) or 'ok'
+        pr_in = sm.get('premise')
+        premise = premise_none = None
+        if isinstance(pr_in, dict):
+            premise_none = ck.text(ck.obj(pr_in, 'summary.premise', ['none']), 'none', 'summary.premise')
+        else:
+            premise = ck.text(sm, 'premise', 'summary', null=True)
+        rb = ck.obj(sm.get('rollback'), 'summary.rollback', ['kind', 'text'], ['later'])
+        rbk_in = ck.enum(rb, 'kind', 'summary.rollback', ['ok', 'no', 'unverified'])
+        rbk = rbk_in or 'ok'
         ship = ck.text(sm, 'ship', 'summary', null=True)
         order = sm.get('order')
         if (ship is None) == (order is None):
@@ -795,17 +806,39 @@ class Renderer:
         if phase:
             card1.append(f'      <span class="phase {phase}">{L["phase"][phase]}</span>')
         card1.append(f'      <p class="verdict">{md(ck.text(sm, "verdict", "summary"))}</p>')
-        wlab = ck.enum(sm, 'warn_label', 'summary', ['order', 'stored'], null=True)
+        if premise:
+            card1.append(f'      <div class="warn premise"><b>{L["premise"]}</b><span>{md(premise)}</span></div>')
+        wlab = None
+        if sm.get('warn_label') == 'order':
+            ck.err('summary.warn_label', '"order" is gone: the label of ord is 배포 순서 by itself, and no order prevents a yes. Use null, "stored", or "flag"')
+        else:
+            wlab = ck.enum(sm, 'warn_label', 'summary', ['stored', 'flag'], null=True)
         if wlab is not None and badge != 'yes':
             ck.err('summary.warn_label', f'only with the badge yes; the compatibility rows make the badge {badge}, whose label is derived')
         if warn and badge != 'no':
-            wl = upd_until if badge == 'upd' else (L['warn_outside'] if outside else L['warn_order'])
-            if wlab is not None and badge == 'yes':
-                wl = L['warn_stored'] if wlab == 'stored' else L['warn_order']
+            # 배포 순서 only for ord: with yes no order helps, and that label would tell the reader one does
+            wl = {'upd': upd_until, 'ord': L['warn_order'], 'yes': L['warn_outside'] if outside else L['warn_yes']}[badge]
+            if wlab and badge == 'yes':
+                wl = L[f'warn_{wlab}']
             card1.append(f'      <div class="warn"><b>{wl}</b><span>{md(warn)}</span></div>')
         if data_warn:
             card1.append(f'      <div class="warn"><b>{L["existing"]}</b><span>{md(data_warn)}</span></div>')
         card1.append(f'      <div class="warn back{" ok" if rbk == "ok" else ""}"><b>{L["back"][rbk]}</b><span>{md(ck.text(rb, "text", "summary.rollback"))}</span></div>')
+        later = rb.get('later')
+        if later is not None:
+            lp = 'summary.rollback.later'
+            later = ck.obj(later, lp, ['step', 'kind', 'text'])
+            lk = ck.enum(later, 'kind', lp, ['ok', 'no', 'unverified'])
+            ls = ck.int_(later, 'step', lp, lo=1)
+            orows_in = order.get('rows') if isinstance(order, dict) else None
+            steps = [r.get('step') for r in orows_in if isinstance(r, dict)] if isinstance(orows_in, list) else []
+            if ls not in steps:
+                ck.err(join(lp, 'step'), f'no row of summary.order has step {ls}; a step this change does not ship is not a later rollback')
+            if lk is not None and lk == rbk_in:
+                ck.err(join(lp, 'kind'), f'is {lk}, the same as summary.rollback.kind; use null when no later step changes the answer')
+            lt = ck.text(later, 'text', lp)
+            if lk is not None:
+                card1.append(f'      <div class="warn back later{" ok" if lk == "ok" else ""}"><b>{L["back_later"](ls, L["back"][lk])}</b><span>{md(lt)}</span></div>')
         if ship:
             card1.append(f'      <p class="ship"><b>{L["ship"]}</b>{md(ship)}</p>')
 
@@ -854,7 +887,8 @@ class Renderer:
         if (rerun is None) != (fixed is None):
             ck.err('scope', 'rerun and fixed are both integers or both null')
         first = L['not_rerun'] if rerun is None else L['rerun'](rerun, fixed)
-        scope = f'  <p class="scope"><b>{L["scope_b"]}</b>{first} {L["counts"]()}</p>'
+        scope = f'  <p class="scope"><b>{L["scope_b"]}</b>{first} {L["counts"]()}'
+        scope += f' <span class="rests">{L["premise_none"]}{md(premise_none)}</span></p>' if premise_none else '</p>'
 
         asks = self.asks(d.get('asks'))
         scen = self.scenarios(d.get('scenarios'))
@@ -1311,7 +1345,8 @@ INCLUDE = re.compile(r'<!--\s*include:\s*(.+?)\s*-->')
 
 
 def fill_counts(body, lang, base):
-    """Counts 추정:, 확인하지 못함, 실물 없음 the way structure_lint.py does, over the body with its includes pulled in."""
+    """Counts 추정:, 확인하지 못함, 실물 없음 the way structure_lint.py does, over the body with its includes pulled in.
+    Returns (body, how many of them the summary has to answer for, how many there are)."""
     lint = load_lint()
 
     def pull(m):
@@ -1319,17 +1354,31 @@ def fill_counts(body, lang, base):
         try:
             with open(path, encoding='utf-8') as f:
                 return f.read()
-        except OSError:
+        except (OSError, UnicodeDecodeError):    # build.py reports the file when it pulls it in
             return ''
     full = INCLUDE.sub(pull, body)
     dom = lint.Dom()
     dom.feed(f'<html lang="{lang}"><body>{full}</body></html>')
     dom.close()
     scope = lint.q1(dom.root, 'p', 'scope')
-    counts = lint.count_blocks(dom.root, lint.LANG[lang], {scope} if scope is not None else set())
+    skip = {scope} if scope is not None else set()
+    counts = lint.count_blocks(dom.root, lint.LANG[lang], skip)
     for k in ('est', 'unv', 'na'):
         body = body.replace(f'\x00{k}\x00', str(counts[k]), 1)
-    return body
+    return body, lint.premise_marks(dom.root, lint.LANG[lang], skip), sum(counts.values())
+
+
+def premise_errors(doc, need, total):
+    """The page marks what it could not check; the summary has to say whether its conclusion rests on any of it."""
+    p = doc['summary'].get('premise')
+    if need and p is None:
+        return [f'summary.premise: required: the page marks {need} item(s) as assumed, not verified, or not available. Write the one the '
+                'conclusion, a user_changes row, or the rollback would change with, or {"none": "<why none of them would>"} '
+                '(document.md, "Unverified premise")']
+    if not total and p is not None:
+        return ['summary.premise: expected null: the page marks nothing as assumed, not verified, or not available. Mark the item where it '
+                'stands, or use null']
+    return []
 
 
 def render_file(path):
@@ -1350,12 +1399,17 @@ def render_file(path):
     except Exception as e:  # a shape the checks did not foresee; the errors found so far say where
         r.ck.err('(render)', f'stopped at {type(e).__name__}: {e}')
         body = None
-    if r.ck.errors or body is None:
-        sys.stderr.write(f'render.py: {path} does not fit references/doc-json.md ({len(r.ck.errors)} error(s))\n')
-        for e in r.ck.errors:
+    errors = list(r.ck.errors)
+    if body is not None and isinstance(doc.get('summary'), dict):
+        # Also with other errors, so that a missing premise is named in the same run; the rest of the check needs a whole page
+        body, need, total = fill_counts(body, doc['lang'] if doc.get('lang') in list(T) else 'ko', base)
+        errors += premise_errors(doc, need, total or bool(errors))
+    if errors or body is None:
+        sys.stderr.write(f'render.py: {path} does not fit references/doc-json.md ({len(errors)} error(s))\n')
+        for e in errors:
             sys.stderr.write(f'  {e}\n')
         raise SystemExit(2)
-    return fill_counts(body, doc['lang'], base), doc
+    return body, doc
 
 
 def main(argv):

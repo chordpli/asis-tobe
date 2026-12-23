@@ -46,3 +46,5 @@ One row per case per run. `claude plugin eval` cannot run on the maintainer's ma
 | 2026-12-09 | 1.1.7-pre | full-replace | session agent | 6/6 | - | Recheck after the 15 renderer fixes: build refused 0 times |
 | 2026-12-09 | 1.1.7-pre | optional-field | session agent | 6/6 | - | Recheck after the 15 renderer fixes: build refused 0 times |
 | 2026-12-09 | 1.1.7-pre | unreachable-branch | session agent | 6/6 | - | Recheck after the 15 renderer fixes: build refused 0 times |
+| 2026-12-23 | 1.1.10 | full-replace | session agent | 6/6 | - | Regression check of the premise, warning label, and later-rollback changes on 1.1.9 |
+| 2026-12-23 | 1.1.10 | flag-gated | session agent | 6/6 | - | Regression check of the premise, warning label, and later-rollback changes on 1.1.9 |

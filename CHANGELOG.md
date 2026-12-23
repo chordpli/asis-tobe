@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.10 (2026-12-23)
+
+Four gaps found by running 1.1.9 on past pull requests whose outcome was already known.
+
+- **What the conclusion rests on.** A page could mark an item 「확인하지 못함」 deep in a scenario and state the same thing as a fact in its conclusion. `summary.premise` now names it right under the conclusion (「확인하지 못한 전제」), with what holds if it is false. When no marked item would change the conclusion, `{"none": "<why>"}` says so at the end of the scope line. The build refuses a page that marks items and leaves this out, so a `doc.json` from an earlier version needs the field once. SKILL.md step 10 adds the check: suppose each open mark comes out the other way.
+- **The warning label of a breaking change** is 「배포하면 깨짐」 (Breaks on release). It was 「배포 순서」, which told the reader an order would help when none does. 「배포 순서」 stays for the badge 「배포 순서를 어기면 깨짐」. A break that waits for a flag gets 「켜면 깨짐」 (`warn_label: "flag"`). `warn_label: "order"` is refused, with a message that says what to write instead.
+- **Rollback at two moments.** The label is judged right after the deploy, with the new version in use and no later rollout step run. When a later rollout step changes the answer, `rollback.later` prints it under the first (「순서 3 뒤: 되돌리기 불가」) instead of folding both into one label.
+- `evidence_check.py` no longer reports a branch of a given repo as a missing file. A name that only reads like a branch (「fix/some-branch」, with no such directory in any repo) is listed as `maybe-branch`, which is informational. A path with a file extension or a line number is still `missing-file`.
+- `structure_lint.py` checks these rules in the built page (`premise`, and new cases under `warn`).
+- `build.py` names an include file that is not UTF-8 text instead of stopping with a traceback.
+
 ## 1.1.9 (2026-12-16)
 
 - The header shows each repo's TO-BE commit next to its repo tag, copied from the base table's `tobe` row and linked to it. A reviewer can compare it with the PR's current head at a glance and see whether the page is stale. Nothing new to write in `doc.json`.

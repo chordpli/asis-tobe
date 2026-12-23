@@ -18,7 +18,11 @@ What it finds:
   badge yes (a contract change with a consumer you could not look at). With such a row, yes is allowed above the worst checked row
 - yn-class: a breaking value (예, 순서를 어기면, … 전까지) lacks class "yn yes", or another value lacks "yn no". Fix the class
 - warn: the decision card has no breakage .warn while the badge is not no (or has one while it is no), a 리포 밖 호출처 / Outside the repo
-  .warn with no 확인하지 못함 / Not verified row in the compatibility table, or the rollback block (.warn.back) is missing, doubled, mislabelled, or its "ok" class does not match 되돌리기 가능 / Rollback possible
+  .warn with no 확인하지 못함 / Not verified row in the compatibility table, or the rollback block (.warn.back) is missing, doubled, mislabelled, or its "ok" class does not match 되돌리기 가능 / Rollback possible.
+  Also: a breakage label that does not belong to the badge (배포 순서 / Rollout order is for ord only: under yes no order helps), and a later rollback
+  (.warn.back.later) that is doubled, names a step the rollout order table does not have, or repeats the label of the rollback block
+- premise: the page marks something 추정: / 확인하지 못함 / 실물 없음 outside the rollback blocks and neither the .warn.premise under the conclusion nor the scope line (span.rests)
+  says whether the conclusion rests on it, both do, or the .warn.premise is not directly under the conclusion. Rules: references/document.md, "Unverified premise"
 - ship-or-table: the summary has both or neither of the one-line p.ship and the rollout order table. Keep exactly one
 - uc-rows: the 「사용자에게 달라지는 것」 table has more than six rows. Keep the six that matter most
 - asks: the question cards are not ask-decide, ask-read, ask-check in that order, or a card shows more than three <li> outside <details>. Fold the rest
@@ -71,6 +75,9 @@ LANG = {
         'outside': '리포 밖 호출처',
         'yn_unv': r'^확인하지 못함$',
         'back': ['되돌리기 가능', '되돌리기 불가', '되돌리기 확인하지 못함'],
+        'back_later': r'^순서 (\d+) 뒤: (.+)$',
+        'warn_labels': {'yes': ('배포하면 깨짐', '켜면 깨짐', '쌓인 데이터', '리포 밖 호출처'), 'ord': ('배포 순서',),
+                        'upd': ('새로고침 전까지', '재시작 전까지', '업데이트 전까지', '만료 전까지', '배포가 끝날 때까지')},
         'back_ok': '되돌리기 가능',
         'order_head': ('순서', '먼저 끝낼 것'),
         'tally': r'^(\d+)/6 바뀜(\s*\(.*\))?$',
@@ -101,6 +108,9 @@ LANG = {
         'outside': 'Outside the repo',
         'yn_unv': r'^not verified$',
         'back': ['Rollback possible', 'No rollback', 'Rollback not verified'],
+        'back_later': r'^After step (\d+): (.+)$',
+        'warn_labels': {'yes': ('Breaks on release', 'Breaks when turned on', 'Stored data', 'Outside the repo'), 'ord': ('Rollout order',),
+                        'upd': ('Until reloaded', 'Until restarted', 'Until updated', 'Until expired', 'Until the deploy ends')},
         'back_ok': 'Rollback possible',
         'order_head': ('Order', 'Finish first'),
         'tally': r'^(\d+)/6 changed(\s*\(.*\))?$',
@@ -108,7 +118,7 @@ LANG = {
         'same': ('Same.', 'Not applicable.'),
         # The English mark for 추정: is "Assumed:"; "Estimate:" and "Estimated:" also count
         'est': r'\b(Assumed|Estimated?):',
-        'unv': r'Not verified|Rollback not verified',
+        'unv': r'Not verified|[Rr]ollback not verified',
         'na': r'Not available|No real artifact',
         'not_rerun': r'(?i)^not re-?run$',
         'branch': r'^Branch \d+',
@@ -125,7 +135,7 @@ LANG = {
     },
 }
 
-KINDS = ['placeholder', 'comment', 'badge', 'phase', 'badge-compat', 'yn-class', 'warn', 'ship-or-table', 'uc-rows', 'asks', 'scope',
+KINDS = ['placeholder', 'comment', 'badge', 'phase', 'badge-compat', 'yn-class', 'warn', 'premise', 'ship-or-table', 'uc-rows', 'asks', 'scope',
          'rail', 'tally', 'pills', 'default', 'pick', 'panel-state', 'chip-long', 'same-evidence', 'scn-id',
          'marks', 'solo', 'img', 'pair-size', 'no-marks', 'chain-len', 'chain-focal', 'chain-label', 'chain-ev',
          'layer-pill', 'lead', 'unfolded', 'hand-svg', 'dup-id', 'dead-link', 'lang']
@@ -299,8 +309,8 @@ def count_blocks(main, L, excluded):
             elif c.tag in CODE_TAGS or c.tag == 'svg' or 'dv' in c.cls:
                 continue
             elif c.tag not in RAW_TAGS:
-                # A section lead counts the rows under it (「확인하지 못함 1곳」); it is not an item itself
-                rec(c, c if c.tag in BLOCK_TAGS else block, skipped or c in excluded or 'legend' in c.cls or 'lead' in c.cls)
+                # A section lead counts the rows under it (「확인하지 못함 1곳」) and .warn.premise repeats one of them; neither is an item itself
+                rec(c, c if c.tag in BLOCK_TAGS else block, skipped or c in excluded or bool({'legend', 'lead', 'premise'} & c.cls))
     rec(main, None, False)
     counts = {'est': 0, 'unv': 0, 'na': 0}
     for _, parts in own.values():
@@ -309,6 +319,11 @@ def count_blocks(main, L, excluded):
             if re.search(L[k], t):
                 counts[k] += 1
     return counts
+
+
+def premise_marks(main, L, excluded):
+    """The marks the summary has to answer for. An unverified rollback already says so in its own block, right under the conclusion."""
+    return sum(count_blocks(main, L, excluded | set(q(main, None, 'warn', 'back'))).values())
 
 
 def lint(src):
@@ -425,7 +440,7 @@ def lint(src):
     else:
         cards = [c for c in elems(summ) if 'card' in c.cls]
         first = cards[0] if cards else summ
-        breaks = [w for w in q(first, None, 'warn') if 'back' not in w.cls
+        breaks = [w for w in q(first, None, 'warn') if not {'back', 'premise'} & w.cls
                   and text(q1(w, 'b') or w) != L['existing']]
         outs = [w for w in breaks if text(q1(w, 'b') or w) == L['outside']]
         if outs and not unchecked:
@@ -434,7 +449,12 @@ def lint(src):
             hit('warn', 'summary', f'badge {badge} needs one breakage .warn in the decision card, found {len(breaks)}')
         if badge == 'no' and breaks:
             hit('warn', breaks[0], 'badge no must not have a breakage .warn')
-        backs = q(summ, None, 'warn', 'back')
+        for w in breaks:
+            label = text(q1(w, 'b') or w)
+            if badge in L['warn_labels'] and label not in L['warn_labels'][badge]:
+                hit('warn', w, f'label 「{label}」 under the badge {badge}, expected {" / ".join(L["warn_labels"][badge])}')
+        backs = [b for b in q(summ, None, 'warn', 'back') if 'later' not in b.cls]
+        laters = q(summ, None, 'warn', 'back', 'later')
         if len(backs) != 1:
             hit('warn', 'summary', f'{len(backs)} .warn.back found, need exactly one')
         for b in backs:
@@ -443,6 +463,23 @@ def lint(src):
                 hit('warn', b, f'rollback label 「{label}」 is not one of {" / ".join(L["back"])}')
             elif ('ok' in b.cls) != (label == L['back_ok']):
                 hit('warn', b, f'class "ok" must be on .warn.back exactly when the label is {L["back_ok"]}')
+        if len(laters) > 1:
+            hit('warn', laters[1], f'{len(laters)} later rollback blocks, at most one: the first step after which the answer changes')
+        for b in laters:
+            label = text(q1(b, 'b') or b)
+            m = re.match(L['back_later'], label)
+            now = next((x for x in L['back'] if m and x.lower() == m.group(2).lower()), None)
+            if now is None:
+                hit('warn', b, f'later rollback label 「{label}」 is not a step and one of {" / ".join(L["back"])}')
+                continue
+            if ('ok' in b.cls) != (now == L['back_ok']):
+                hit('warn', b, f'class "ok" must be on .warn.back.later exactly when the label is {L["back_ok"]}')
+            if any(text(q1(x, 'b') or x) == now for x in backs):
+                hit('warn', b, 'repeats the label of the rollback block; drop it when no later step changes the answer')
+            steps = {text(elems(tr)[0]) for t in q(summ, 'table') if all(h in header_cells(t) for h in L['order_head'])
+                     for tr in body_rows(t) if elems(tr)}
+            if m.group(1) not in steps:
+                hit('warn', b, f'names step {m.group(1)}, which the rollout order table does not have')
         expand = any('expand' in ph.cls for ph in phases)
         odd = [w for w, bad in ((f'badge {badge}', badge in ('yes', 'ord')),
                                 (L['back_no'], any(text(q1(b, 'b') or b) == L['back_no'] for b in backs))) if bad]
@@ -497,6 +534,18 @@ def lint(src):
                 hit('scope', scope, w='summary', detail=f'data-k="{k}" holds 「{v}」, not a non-negative integer')
             elif k in counted and int(v) != counted[k]:
                 hit('scope', scope, w='summary', detail=f'{k} says {v}, the document has {counted[k]}')
+
+    # premise: marks in the body, and whether the summary says the conclusion rests on one of them
+    prem = [w for w in q(main, None, 'warn') if 'premise' in w.cls]
+    rests = q(scope, 'span', 'rests') if scope is not None else []
+    if premise_marks(body, L, excluded) and not prem and not rests:
+        hit('premise', 'summary', f'the page marks {tally_txt} and does not say whether the conclusion rests on any of it')
+    if len(prem) + len(rests) > 1:
+        hit('premise', 'summary', f'{len(prem)} .warn.premise and {len(rests)} span.rests; keep exactly one of the two')
+    for w in prem:
+        up = sibling(w, -1)
+        if up is None or 'verdict' not in up.cls:
+            hit('premise', w, '.warn.premise must come directly after the conclusion (.verdict)')
 
     # scenarios
     all_ids = {}

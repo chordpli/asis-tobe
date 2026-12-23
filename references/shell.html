@@ -120,7 +120,7 @@
   /* Scope line: how much of the page was checked, right under the summary */
   .scope { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
   .scope b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg); margin-right: 8px; white-space: nowrap; }
-  .scope span { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .scope span[data-k] { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
   /* Restore the top margin so .card p does not remove it from .note. A memo right after a table (.tw) does not stick to the table border */
   .card .note, .card .tw + p { margin-top: 10px; }
   .card ul, .card ol { margin: 0; padding-left: 20px; font-size: 14px; }
@@ -540,6 +540,9 @@
   .warn.back { margin-top: 8px; border-style: dashed; }
   .warn.back.ok { border: 1px solid var(--line-2); background: var(--surface); }
   .warn.back.ok b { background: none; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+  /* What the conclusion rests on and nobody checked: right under the conclusion, dashed because it is not a finding */
+  .warn.premise { border-style: dashed; background: var(--surface); }
+  .warn.premise b { background: none; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); }
   .ship { margin: 16px 0 0; font-size: 13.5px; }
   .ship b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); margin-right: 8px; white-space: nowrap; }
   /* Question cards under the summary: what to decide, where to read first, how to check. Named by the question, not by a role */

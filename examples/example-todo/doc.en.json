@@ -12,6 +12,7 @@
     "phase": "swap",
     "downtime": false,
     "verdict": "Users can split todos into lists and use tags, due dates, and due-based reminders. All existing todos go into the default list.",
+    "premise": {"none": "Two are screens that did not exist before, so there is nothing to compare. Reminders on an already open screen and consumers outside the repo leave the conclusion as it is, whichever way they turn out."},
     "warn": "Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.",
     "data_warn": null,
     "rollback": {

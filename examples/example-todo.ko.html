@@ -96,7 +96,7 @@
   /* Breaking badge (the Breaking change? column of the Stripe changelog). Only one, the worst case.
      The decision reads first, and its weight follows how bad it is: the three that break are filled, darkest first, and the worst
      carries a ring; 호환 is the quiet one. The symbol and the words say the same thing without the colour */
-  .brk { display: inline-block; font: 700 13px/1.9 var(--sans); padding: 0 11px; border-radius: 5px; margin-bottom: 10px; color: var(--surface); background: var(--fg); border: 1.5px solid var(--fg); }
+  .brk { display: inline-block; font: 700 13px/1.9 var(--sans); padding: 0 11px; border-radius: 5px; margin: 0 6px 10px 0; color: var(--surface); background: var(--fg); border: 1.5px solid var(--fg); }
   .brk.yes { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); } .brk.yes::before { content: "! "; }
   .brk.ord::before { content: "↧ "; }
   /* upd: nothing to order; the old consumer is broken only until it is refreshed (a tab reloaded, a client restarted) */
@@ -106,10 +106,10 @@
   .brk.no { color: var(--b-ink); background: var(--b-bg); border-color: var(--b-edge); } .brk.no::before { content: "✓ "; }
   /* Change phase (expand, migrate, contract, or both at once), next to the badge. Outlined, never filled: the badge carries the verdict,
      the phase says which step of a parallel change this is. swap, the one that skips the safe middle, gets the solid line; the others dashed */
-  .phase { display: inline-block; font: 600 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px 6px; color: var(--fg); border: 1.5px dashed var(--line-2); vertical-align: top; }
+  .phase { display: inline-block; font: 600 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px; color: var(--fg); border: 1.5px dashed var(--line-2); vertical-align: top; }
   .phase.swap { border-style: solid; border-color: var(--fg); }
   /* Needs downtime: filled like a breaking badge, because the service stops while it ships */
-  .downtime { display: inline-block; font: 700 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px 6px; color: var(--surface); background: var(--fg); vertical-align: top; }
+  .downtime { display: inline-block; font: 700 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 6px 10px 0; color: var(--surface); background: var(--fg); vertical-align: top; }
   .downtime::before { content: "■ "; }
 
   /* Summary: left is the decision (badge, conclusion, warning, rollback), right is what changes for the user.
@@ -119,13 +119,22 @@
   .card h4 { font-size: 12px; color: var(--muted); margin: 16px 0 5px; letter-spacing: .04em; font-weight: 600; }
   .card h4:first-child { margin-top: 0; }
   .card p { margin: 0; }
-  .sum .card.order { grid-column: 1 / -1; }
+  /* The first line of the page: can this change be merged as it is. The heavier the answer, the heavier its label */
+  .merge { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: baseline; padding: 13px 18px; border: 1.5px solid var(--fg); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-size: 15.5px; line-height: 1.55; }
+  .merge b { font: 700 16.5px/1.65 var(--sans); padding: 0 11px; border-radius: 6px; white-space: nowrap; box-shadow: inset 0 0 0 1.5px var(--fg); }
+  .merge.no b { background: var(--fg); color: var(--surface); }
+  .merge.go { border-color: var(--line-2); } .merge.go b { color: var(--b-ink); background: var(--b-bg); box-shadow: inset 0 0 0 1px var(--b-edge); }
+  /* The decision card on the left; the rollout order, when there is one, and the user changes on the right */
+  .merge + .card { grid-row: 2 / span 2; }
+  .sum:has(> .merge) { grid-template-rows: auto auto 1fr; } /* a decision card taller than the two on the right does not push them apart */
+  .sum > .card + .card + .card.order { grid-column: 1 / -1; } /* documents made before 1.2.0 have the order card last */
   /* Scope line: how much of the page was checked, right under the summary */
-  .scope { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
-  .scope b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg); margin-right: 8px; white-space: nowrap; }
+  .scope, .reach { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
+  .scope b, .reach > b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg); margin-right: 8px; white-space: nowrap; }
   .scope span[data-k] { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
   /* Restore the top margin so .card p does not remove it from .note. A memo right after a table (.tw) does not stick to the table border */
   .card .note, .card .tw + p { margin-top: 10px; }
+  .card .ship { margin-top: 14px; }
   .card ul, .card ol { margin: 0; padding-left: 20px; font-size: 14px; }
   /* A memo written as a list keeps its markers inside the dashed box */
   ul.note, ol.note, .card ul.note, .card ol.note { margin-top: 10px; padding: 8px 11px 8px 29px; font-size: 13.5px; }
@@ -134,11 +143,13 @@
   .warn { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1.5px solid var(--fg); border-radius: 10px; background: var(--raised); font-size: 14px; }
   .warn b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; background: var(--fg); color: var(--surface); align-self: start; white-space: nowrap; }
   /* On a phone the label goes above the text: beside it, a long label leaves half the width */
-  @media (max-width: 560px) { .warn { grid-template-columns: minmax(0, 1fr); gap: 6px; } .warn b { justify-self: start; } }
+  /* A second line in the same block: how to find out about the premise, the last moment to go back */
+  .warn .more { grid-column: 2; margin-top: -4px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 13.5px; }
+  @media (max-width: 560px) { .warn, .merge { grid-template-columns: minmax(0, 1fr); gap: 6px; } .warn b, .merge b { justify-self: start; } .merge b { white-space: normal; } .warn .more { grid-column: 1; margin-top: 0; } }
 
   .legend { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  @media (max-width: 900px) { .sum { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .sum { grid-template-columns: 1fr; } .merge + .card { grid-row: auto; } }
 
   /* Impact path: layer tags connect vertically. .cross is a link that crosses a repo or network boundary to the next node (dashed),
      .focal is the breaking link or the result the user sees (1~2) */
@@ -186,14 +197,16 @@
   .railwrap { --hh: 34px; --lh: 26px; display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 10px; }
   .lanes { display: grid; grid-template-rows: var(--hh) var(--lh) var(--lh); row-gap: 5px; align-items: center; font: 700 10.5px var(--mono); letter-spacing: .07em; }
   .lanes .a { grid-row: 2; color: var(--a-ink); } .lanes .b { grid-row: 3; color: var(--b-ink); }
-  .rail { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; }
+  /* --rail (set by the script): a changed step takes the width that an unchanged one, a stub, does not need. A stub is as wide as its name,
+     up to a share of the rail: five long names must not take the room of the one step that changed */
+  .rail { --stub: fit-content(11%); position: relative; display: grid; grid-template-columns: var(--rail, repeat(6, minmax(0, 1fr))); column-gap: 12px; }
   .rail::before, .rail::after { content: ""; position: absolute; left: 4px; right: 4px; height: 0; border-top: 2px solid; opacity: .5; }
   .rail::before { top: calc(var(--hh) + 5px + var(--lh) / 2 - 1px); border-top-style: dashed; border-color: var(--a-edge); }
   .rail::after { top: calc(var(--hh) + 10px + var(--lh) * 1.5 - 1px); border-color: var(--b-edge); }
   .step { position: relative; z-index: 1; display: grid; grid-template-rows: var(--hh) var(--lh) var(--lh); row-gap: 5px; text-decoration: none; color: var(--muted); border-radius: 8px; min-width: 0; cursor: pointer; }
   .sh { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; white-space: nowrap; }
   .sh b { flex: none; width: 19px; height: 19px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 10.5px/16px var(--mono); text-align: center; }
-  .sh .nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .sh .nm { display: block; min-width: 0; max-width: 100%; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; } /* the panel's heading has the whole name */
   .sh .sk { font-size: 10.5px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
   .sh .kd { margin-left: auto; width: 15px; height: 15px; font-size: 11px; line-height: 13px; }
   .sh .kd.del, .sh .kd.mod { line-height: 11px; }
@@ -203,6 +216,8 @@
   .pill { display: flex; align-items: center; justify-content: center; border-radius: 6px; font: 600 12px var(--sans); min-width: 0; padding: 0 6px; }
   .pill em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill.m { grid-row: 2 / 4; background: var(--raised); border: 1px solid var(--line-2); color: var(--muted); }
+  .pill.m em { white-space: normal; text-align: center; line-height: 1.25; width: 0; min-width: 100%; } /* wraps: it does not widen the stub */
+  .step:not(.diff) { min-width: 78px; }
   .pill.a { grid-row: 2; color: var(--a-ink); background-color: var(--a-bg); border: 1.5px dashed var(--a-edge); }
   .pill.b { grid-row: 3; color: var(--on-b); background: var(--b-edge); border: 1.5px solid var(--b-edge); }
   .step:hover { box-shadow: 0 0 0 5px var(--sunken); background: var(--sunken); }
@@ -551,7 +566,7 @@
   /* What the conclusion rests on and nobody checked: right under the conclusion, dashed because it is not a finding */
   .warn.premise { border-style: dashed; background: var(--surface); }
   .warn.premise b { background: none; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); }
-  .ship { margin: 16px 0 0; font-size: 13.5px; }
+  .ship { font-size: 13.5px; }
   .ship b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); margin-right: 8px; white-space: nowrap; }
   /* Question cards under the summary: what to decide, where to read first, how to check. Named by the question, not by a role */
   .asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
@@ -596,6 +611,12 @@
   @media (max-width: 980px) {
     .stage-grid { grid-template-columns: 1fr; }
   }
+  /* A window of half a screen: a chip at its longest does not fit on one line, so it takes two, or three in the narrowest; it is not cut */
+  @media (min-width: 761px) and (max-width: 1040px) {
+    .railwrap { --lh: 36px; }
+    .step { grid-template-rows: var(--hh) minmax(var(--lh), auto) minmax(var(--lh), auto); }
+    .pill em { white-space: normal; text-align: center; line-height: 1.25; }
+  }
   @media (max-width: 760px) {
     main { padding: 22px 14px 72px; }
     h1 { font-size: 22px; }
@@ -608,8 +629,10 @@
     .sh { flex-direction: column; gap: 1px; font-size: 12px; align-items: center; justify-content: flex-end; }
     .sh .kd, .sh .sk { display: none; }
     .scn-meta .ml { grid-template-columns: 1fr; }
-    .pill { padding: 0 4px; border-radius: 6px; }
-    .pill em { display: block; font-size: 12px; }
+    /* Three steps per row: a chip too long for its column wraps, it is not cut */
+    .step, .step:not(.diff) { min-width: 0; grid-template-rows: var(--hh) minmax(var(--lh), auto) minmax(var(--lh), auto); }
+    .pill { padding: 2px 4px; border-radius: 6px; }
+    .pill em { display: block; font-size: 12px; white-space: normal; text-align: center; line-height: 1.25; }
     .railwrap { --lh: 22px; }
     /* a capture shown at a third of its size: the numbers shrink with it so they do not cover their neighbours */
     .mark .n { transform: scale(.72); transform-origin: top right; }
@@ -649,7 +672,7 @@
     .erd-pair.p-wide { break-inside: auto; } .erd-pair.p-wide:not(.solo) { grid-template-columns: minmax(0, 1fr); } .erd-pair.p-wide > .side { break-inside: avoid; }
     .erd-pair.p-wide .erd-w { display: block; } .erd-pair.p-wide .erd-n { display: none; } .erd-w svg { min-width: 0 !important; max-width: 100%; height: auto; }
     /* Browsers leave backgrounds out by default, which turns a light-on-dark label into pale grey: the warning would be the faintest word on the page */
-    .brk, .downtime, .warn b, .lt.b, .kd.add, .pill.b, .p-head > b, .p-head .st.d, .step.diff .sh b, .chain li.focal > b, .cm-box b,
+    .merge b, .brk, .downtime, .warn b, .lt.b, .kd.add, .pill.b, .p-head > b, .p-head .st.d, .step.diff .sh b, .chain li.focal > b, .cm-box b,
     .scn-meta .cutover.warned > b, .pr, .n, .cbar .fill, .mini i, .dot, .arr, .split > .side.b::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
   /* Keep the toggle in the flow. Floating it on top overlaps long titles */
@@ -676,13 +699,28 @@
   </ul>
 
   <section class="sum" aria-label="요약">
+    <div class="merge go"><b role="heading" aria-level="2">이대로 내보내도 된다</b><span>배포 전에 열어 둔 화면이 새로고침 전까지 할 일을 추가하지 못하는 것만 받아들이면 된다. 되돌릴 길은 DB 백업뿐이라 순서 2를 건너뛰지 않는다.</span></div>
     <div class="card">
       <span class="brk upd" role="heading" aria-level="2">새로고침 전까지 깨짐</span>
-      <span class="phase swap">옛 방식 바로 종료</span>
+      <span class="phase swap">옛 방식 바로 종료: 새것을 더하면서 옛것을 없앰</span>
       <p class="verdict">할 일을 목록으로 나누고 태그와 마감, 마감 기준 알림을 쓸 수 있다. 기존 할 일은 모두 기본 목록으로 들어간다.</p>
       <div class="warn"><b>새로고침 전까지</b><span>배포 전에 열어 둔 화면에서 할 일을 추가하면 영어 오류 문구가 뜨고 저장되지 않는다. 그 화면을 새로고침하면 풀린다.</span></div>
       <p class="places"><a href="#compat">호환성 표에는 깨지는 곳이 2곳 있고, 모두 새로고침하면 풀린다</a></p>
-      <div class="warn back"><b>배포만 되돌리면 안 됨</b><span>배포 뒤에 이전 버전으로 돌아가면 서버가 시작하지 못한다. 돌아가려면 배포 전에 떠 둔 DB 파일 백업으로 바꿔야 하고, 그 뒤에 쓴 내용은 잃는다. <code>Error: Migrate(VersionMissing(3))</code></span></div>
+      <div class="warn back"><b>배포만 되돌리면 안 됨</b><span>배포 뒤에 이전 버전으로 돌아가면 서버가 시작하지 못한다. 돌아가려면 배포 전에 떠 둔 DB 파일 백업으로 바꿔야 하고, 그 뒤에 쓴 내용은 잃는다. <code>Error: Migrate(VersionMissing(3))</code></span>
+        <span class="more">되돌릴 수 있는 마지막 때: 3 의 재시작 전. 그때 마이그레이션이 돈다</span></div>
+    </div>
+    <div class="card order">
+      <h4>머지와 배포 순서</h4>
+      <table class="ft">
+        <thead><tr><th>순서</th><th>PR</th><th>마지막 커밋</th><th>먼저 끝낼 것</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>작업 트리 커밋</td><td>커밋 전</td><td>없음</td></tr>
+          <tr><td>2</td><td>DB 파일 백업</td><td>없음</td><td>1 의 커밋</td></tr>
+          <tr><td>3</td><td>서버 재시작</td><td>없음</td><td>2 의 백업</td></tr>
+          <tr><td>4</td><td>열린 화면 새로고침</td><td>없음</td><td>3 의 재시작</td></tr>
+        </tbody>
+      </table>
+      <p class="note">3에서 마이그레이션이 돈다. 배포된 버전은 없다. 리모트, 태그, 배포 워크플로가 모두 없다.</p>
     </div>
     <div class="card">
       <h4>사용자에게 달라지는 것</h4>
@@ -699,22 +737,9 @@
       </table>
       <p class="src">기존 할 일은 모두 「Inbox」 목록으로 들어가고 알림은 그대로 남는다. 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.</p>
     </div>
-    <div class="card order">
-      <h4>머지와 배포 순서</h4>
-      <table class="ft">
-        <thead><tr><th>순서</th><th>PR</th><th>마지막 커밋</th><th>먼저 끝낼 것</th></tr></thead>
-        <tbody>
-          <tr><td>1</td><td>작업 트리 커밋</td><td>커밋 전</td><td>없음</td></tr>
-          <tr><td>2</td><td>DB 파일 백업</td><td>없음</td><td>1 의 커밋</td></tr>
-          <tr><td>3</td><td>서버 재시작</td><td>없음</td><td>2 의 백업</td></tr>
-          <tr><td>4</td><td>열린 화면 새로고침</td><td>없음</td><td>3 의 재시작</td></tr>
-        </tbody>
-      </table>
-      <p class="note">3에서 마이그레이션이 돈다. 배포된 버전은 없다. 리모트, 태그, 배포 워크플로가 모두 없다.</p>
-    </div>
   </section>
 
-  <p class="scope"><b>확인 범위</b>테스트 실행 결과: 통과 80개. 다시 돌린 주장 <span data-k="rerun">31</span>건, 고친 것 <span data-k="fixed">3</span>건. 추정 <span data-k="est">1</span>건, 확인하지 못함 <span data-k="unv">0</span>건, 실물 없음 <span data-k="na">2</span>건. <span class="rests">이 가운데 결론이 기대는 것은 없다. 둘은 전에 없던 화면이라 비교할 것이 없다. 열려 있던 화면이 알림을 받지 못해도 새로고침하면 풀려서 배지, 배포 순서, 결론은 그대로다.</span></p>
+  <p class="scope"><b>확인 범위</b>테스트 실행 결과: 통과 80개. 다시 돌린 주장 <span data-k="rerun">31</span>건, 고친 것 <span data-k="fixed">3</span>건. 추정 <span data-k="est">1</span>건, 확인하지 못함 <span data-k="unv">0</span>건, 실물 없음 <span data-k="na">2</span>건. <span class="rests">맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. 둘은 전에 없던 화면이라 비교할 것이 없다. 열려 있던 화면이 알림을 받지 못해도 새로고침하면 풀려서 배지, 배포 순서, 결론은 그대로다.</span></p>
 
   <section class="asks" aria-label="읽는 사람이 묻는 것">
     <div class="card" id="ask-decide">
@@ -724,14 +749,10 @@
         <li>기본 목록 이름이 영어 「Inbox」다. 한국어 이름으로 바꿀까?</li>
         <li>목록을 지우면 안의 할 일과 알림도 지워진다. 「지우기」를 한 번 더 누르는 확인으로 충분한가?</li>
       </ul>
-      <details><summary>나머지 7건과 근거</summary><ul>
-        <li>발송 기록은 30일 뒤에 지운다. 이 기간이 맞나? <code>src/application/reminder_service.rs:41</code></li>
+      <details><summary>나머지 3건과 근거</summary><ul>
         <li>친절한 문구를 정해 두지 않은 오류는 서버의 영어 문구가 그대로 뜬다. 한국어로 바꿀까? <code>static/index.html:120</code>, <code>:142</code></li>
         <li>같은 알림이 두 번 올 수 있다. 빠지는 것보다 중복을 택했다. 받아들일 수 있나? <code>src/web/dto.rs:363</code></li>
         <li>두 곳에서 같은 할 일을 고치면 늦은 쪽의 수정 내용을 버린다. 합치기가 필요한가? <code>static/index.html:601</code></li>
-        <li>화면의 마감 기준 알림은 10분, 30분, 1시간, 3시간, 1일 전 다섯 가지다. 더 필요한가? <code>static/index.html:193</code></li>
-        <li>태그는 할 일 하나에 10개까지, 색은 7가지에 기본은 회색이다. 이대로 둘까? <code>src/domain/todo.rs:133</code>, <code>src/domain/tag.rs:40</code></li>
-        <li>목록 이름은 50자, 태그 이름은 30자까지다. 이대로 둘까? <code>src/domain/list.rs:24</code>, <code>src/domain/tag.rs:16</code></li>
         <li>위 세 줄의 근거: <code>src/web/dto.rs:35</code>, <code>migrations/0003_lists_tags_due.sql:38</code>, <code>static/index.html:401</code></li>
       </ul></details>
     </div>
@@ -769,6 +790,26 @@
     </div>
   </section>
 
+  <h2 id="compat">호환성</h2>
+  <p class="lead">깨지는 호출처 2곳, 그대로인 호출처 5곳, 해당 없음 3곳.</p>
+  <table class="ft">
+    <thead><tr><th>호출처</th><th>깨질 수 있나</th><th>구 스펙 사용</th><th>breaking 조건</th><th>안전해지는 시점</th></tr></thead>
+    <tbody>
+      <tr><td>열려 있던 AS-IS 화면: 할 일 추가</td><td><span class="yn yes">새로고침 전까지</span></td><td>제목만 보낸다. AS-IS <code>static/index.html:76</code></td><td>서버가 새 버전이 된 뒤 추가하면 422 <code>invalid_body</code>, 「missing field `list_id`」</td><td>새로고침하면 풀린다</td></tr>
+      <tr><td>열려 있던 AS-IS 화면: 다른 목록 할 일 사이로 순서 이동</td><td><span class="yn yes">새로고침 전까지</span></td><td>이웃 id 만 보낸다. AS-IS <code>static/index.html:79</code></td><td>목록이 둘 이상이고 이웃이 다른 목록이면 422 <code>invalid_move</code>, 「move target not found」</td><td>새로고침하면 풀린다</td></tr>
+      <tr><td>열려 있던 AS-IS 화면: 완료 체크와 제목 수정</td><td><span class="yn no">아니오</span></td><td>바꿀 필드만 보낸다. AS-IS <code>static/index.html:77</code></td><td>없음. 200. 보내지 않은 필드는 그대로 둔다. <code>src/application/todo_service.rs:23</code></td><td>처음부터</td></tr>
+      <tr><td>열려 있던 AS-IS 화면: 한 목록 안의 순서 이동</td><td><span class="yn no">아니오</span></td><td>AS-IS <code>static/index.html:79</code></td><td>없음. 200</td><td>처음부터</td></tr>
+      <tr><td>열려 있던 AS-IS 화면: 알림 추가와 삭제, 할 일 삭제</td><td><span class="yn no">아니오</span></td><td>AS-IS <code>static/index.html:78</code>, <code>:82</code>, <code>:83</code></td><td>없음. 201, 204</td><td>처음부터</td></tr>
+      <tr><td>열려 있던 AS-IS 화면: 목록 읽기와 알림 수신</td><td><span class="yn no">아니오</span></td><td>제목과 알림 id 만 읽는다. AS-IS <code>static/index.html:363</code></td><td>없음. 늘어난 필드는 읽지 않는다. 추정: 알림 수신은 코드로만 확인했다</td><td>처음부터</td></tr>
+      <tr><td>새 화면</td><td><span class="yn no">아니오</span></td><td>쓰지 않는다</td><td>없음. 서버 바이너리에 들어 있어 함께 나간다. <code>src/web/handlers/mod.rs:10</code></td><td>처음부터</td></tr>
+      <tr><td>배포 중 구버전 서버</td><td><span class="yn no">해당 없음</span></td><td>프로세스 하나를 전제한다. <code>src/application/context.rs:17</code></td><td>없음. 둘을 함께 띄우면 구버전은 옮긴 DB 에서 시작하지 못한다</td><td>해당 없음</td></tr>
+      <tr><td>배포된 버전: 없음</td><td><span class="yn no">해당 없음</span></td><td>리모트 0개, 태그 0개, <code>.github</code> 없음</td><td>없음</td><td>해당 없음</td></tr>
+      <tr><td>리포 밖 호출처</td><td><span class="yn no">해당 없음</span></td><td>서버가 이 컴퓨터에서 오는 요청만 받는다. <code>src/main.rs:28</code>. README 가 적은 다른 호출처도 없다</td><td>없음. 이 컴퓨터에서 만든 스크립트가 제목만 보내 추가하면 첫 행과 같다</td><td>해당 없음</td></tr>
+    </tbody>
+  </table>
+  <p class="reach"><b>찾아본 범위</b>열려 있던 AS-IS 화면이 서버를 부르는 곳(AS-IS <code>static/index.html:75-83</code>, <code>:360</code>): 9곳을 모두 끝까지 읽었다.</p>
+  <p class="note">부분 배포 상태: 화면이 서버 바이너리에 들어 있어 한쪽만 나간 상태는 없다. 남는 것은 이미 열려 있던 화면뿐이다.</p>
+
   <h2>시나리오별 전후</h2>
   <p class="lead">시나리오 1은 여섯 단계 중 다섯이 바뀌고, 시나리오 2와 3은 AS-IS 에서 할 수 없던 행동이다.</p>
   <nav class="picks" aria-label="시나리오 고르기">
@@ -794,7 +835,7 @@
 
     <div class="railwrap">
       <div class="lanes" aria-hidden="true"><span class="a">AS-IS</span><span class="b">TO-BE</span></div>
-      <div class="rail">
+      <div class="rail" style="--rail: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--stub) minmax(0, 1fr)">
         <a class="step diff" href="#s1-p1" data-step="1"><span class="sh"><b>1</b><span class="nm">준비<span class="sk">전제 조건</span></span><i class="kd mod" aria-hidden="true">~</i></span><span class="pill a hatch"><em>목록 없음</em></span><span class="pill b"><em>Inbox 보기</em></span></a>
         <a class="step diff" href="#s1-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">요청<span class="sk">트리거</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><em>제목만</em></span><span class="pill b"><em>+ list_id</em></span></a>
         <a class="step diff" href="#s1-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">응답<span class="sk">처리</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><em>필드 6개</em></span><span class="pill b"><em>필드 10개</em></span></a>
@@ -872,8 +913,7 @@
 
       <article class="panel" id="s1-p5" data-step="5">
         <h4 class="p-head"><b>5</b>로그 <span class="sk">감사 추적</span><span class="st">같음</span></h4>
-        <div class="side same"><b>같음.</b> 요청 로그는 양쪽 모두 미들웨어 한 곳에서 남긴다. 앱 오류 보고와 분석 이벤트는 해당 없음. 관련 호출을 찾는 grep 이 0건이다.</div>
-        <p class="src">근거: <code>src/web/mod.rs:71</code>, AS-IS <code>src/web/mod.rs:52</code>. <code>grep -rniE "captureException|sentry|gtag|analytics|posthog" src static Cargo.toml</code> 종료 코드 1</p>
+        <div class="side same"><b>같음.</b> 요청 로그는 양쪽 모두 미들웨어 한 곳에서 남긴다. 앱 오류 보고와 분석 이벤트는 해당 없음. 관련 호출을 찾는 grep 이 0건이다. <code>src/web/mod.rs:71</code>, AS-IS <code>src/web/mod.rs:52</code>. <code>grep -rniE "captureException|sentry|gtag|analytics|posthog" src static Cargo.toml</code> 종료 코드 1</div>
       </article>
 
       <article class="panel" id="s1-p6" data-step="6">
@@ -977,7 +1017,7 @@
 
     <div class="railwrap">
       <div class="lanes" aria-hidden="true"><span class="a">AS-IS</span><span class="b">TO-BE</span></div>
-      <div class="rail">
+      <div class="rail" style="--rail: var(--stub) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--stub) minmax(0, 1fr)">
         <a class="step" href="#s2-p1" data-step="1"><span class="sh"><b>1</b><span class="nm">준비<span class="sk">전제 조건</span></span></span><span class="pill m"><em>같음</em></span></a>
         <a class="step diff" href="#s2-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">요청<span class="sk">트리거</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>POST 2건</em></span></a>
         <a class="step diff" href="#s2-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">응답<span class="sk">처리</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>201, 200</em></span></a>
@@ -994,8 +1034,7 @@
     <div class="panels">
       <article class="panel" id="s2-p1" data-step="1">
         <h4 class="p-head"><b>1</b>준비 <span class="sk">전제 조건</span><span class="st">같음</span></h4>
-        <div class="side same"><b>같음.</b> 시나리오 1을 마친 상태다. 할 일 넷과 알림 하나가 있다.</div>
-        <p class="src">근거: 시나리오 1의 준비와 같은 데이터다.</p>
+        <div class="side same"><b>같음.</b> 시나리오 1을 마친 상태다. 할 일 넷과 알림 하나가 있다. 시나리오 1의 준비와 같은 데이터다.</div>
       </article>
 
       <article class="panel" id="s2-p2" data-step="2">
@@ -1092,7 +1131,7 @@
 
     <div class="railwrap">
       <div class="lanes" aria-hidden="true"><span class="a">AS-IS</span><span class="b">TO-BE</span></div>
-      <div class="rail">
+      <div class="rail" style="--rail: var(--stub) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--stub) minmax(0, 1fr)">
         <a class="step" href="#s3-p1" data-step="1"><span class="sh"><b>1</b><span class="nm">준비<span class="sk">전제 조건</span></span></span><span class="pill m"><em>같음</em></span></a>
         <a class="step diff" href="#s3-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">요청<span class="sk">트리거</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>PATCH, POST</em></span></a>
         <a class="step diff" href="#s3-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">응답<span class="sk">처리</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>anchor due</em></span></a>
@@ -1109,8 +1148,7 @@
     <div class="panels">
       <article class="panel" id="s3-p1" data-step="1">
         <h4 class="p-head"><b>1</b>준비 <span class="sk">전제 조건</span><span class="st">같음</span></h4>
-        <div class="side same"><b>같음.</b> 「치과 예약」에 11월 20일 09:00 알림이 하나 걸려 있다.</div>
-        <p class="src">근거: 시나리오 1의 준비와 같은 데이터다.</p>
+        <div class="side same"><b>같음.</b> 「치과 예약」에 11월 20일 09:00 알림이 하나 걸려 있다. 시나리오 1의 준비와 같은 데이터다.</div>
       </article>
 
       <article class="panel" id="s3-p2" data-step="2">
@@ -1992,25 +2030,6 @@
     </tbody>
   </table>
   <p class="src">근거: <code>static/index.html:121</code>, <code>:397</code>, <code>:415</code>, <code>:731</code></p>
-
-  <h2 id="compat">호환성</h2>
-  <p class="lead">깨지는 호출처 2곳, 그대로인 호출처 5곳, 해당 없음 3곳.</p>
-  <table class="ft">
-    <thead><tr><th>호출처</th><th>깨질 수 있나</th><th>구 스펙 사용</th><th>breaking 조건</th><th>안전해지는 시점</th></tr></thead>
-    <tbody>
-      <tr><td>열려 있던 AS-IS 화면: 할 일 추가</td><td><span class="yn yes">새로고침 전까지</span></td><td>제목만 보낸다. AS-IS <code>static/index.html:76</code></td><td>서버가 새 버전이 된 뒤 추가하면 422 <code>invalid_body</code>, 「missing field `list_id`」</td><td>새로고침하면 풀린다</td></tr>
-      <tr><td>열려 있던 AS-IS 화면: 다른 목록 할 일 사이로 순서 이동</td><td><span class="yn yes">새로고침 전까지</span></td><td>이웃 id 만 보낸다. AS-IS <code>static/index.html:79</code></td><td>목록이 둘 이상이고 이웃이 다른 목록이면 422 <code>invalid_move</code>, 「move target not found」</td><td>새로고침하면 풀린다</td></tr>
-      <tr><td>열려 있던 AS-IS 화면: 완료 체크와 제목 수정</td><td><span class="yn no">아니오</span></td><td>바꿀 필드만 보낸다. AS-IS <code>static/index.html:77</code></td><td>없음. 200. 보내지 않은 필드는 그대로 둔다. <code>src/application/todo_service.rs:23</code></td><td>처음부터</td></tr>
-      <tr><td>열려 있던 AS-IS 화면: 한 목록 안의 순서 이동</td><td><span class="yn no">아니오</span></td><td>AS-IS <code>static/index.html:79</code></td><td>없음. 200</td><td>처음부터</td></tr>
-      <tr><td>열려 있던 AS-IS 화면: 알림 추가, 할 일 삭제</td><td><span class="yn no">아니오</span></td><td>AS-IS <code>static/index.html:78</code>, <code>:82</code></td><td>없음. 201, 204</td><td>처음부터</td></tr>
-      <tr><td>열려 있던 AS-IS 화면: 목록 읽기와 알림 수신</td><td><span class="yn no">아니오</span></td><td>제목과 알림 id 만 읽는다. AS-IS <code>static/index.html:363</code></td><td>없음. 늘어난 필드는 읽지 않는다. 추정: 알림 수신은 코드로만 확인했다</td><td>처음부터</td></tr>
-      <tr><td>새 화면</td><td><span class="yn no">아니오</span></td><td>쓰지 않는다</td><td>없음. 서버 바이너리에 들어 있어 함께 나간다. <code>src/web/handlers/mod.rs:10</code></td><td>처음부터</td></tr>
-      <tr><td>배포 중 구버전 서버</td><td><span class="yn no">해당 없음</span></td><td>프로세스 하나를 전제한다. <code>src/application/context.rs:17</code></td><td>없음. 둘을 함께 띄우면 구버전은 옮긴 DB 에서 시작하지 못한다</td><td>해당 없음</td></tr>
-      <tr><td>배포된 버전: 없음</td><td><span class="yn no">해당 없음</span></td><td>리모트 0개, 태그 0개, <code>.github</code> 없음</td><td>없음</td><td>해당 없음</td></tr>
-      <tr><td>리포 밖 호출처</td><td><span class="yn no">해당 없음</span></td><td>서버가 이 컴퓨터에서 오는 요청만 받는다. <code>src/main.rs:28</code>. README 가 적은 다른 호출처도 없다</td><td>없음. 이 컴퓨터에서 만든 스크립트가 제목만 보내 추가하면 첫 행과 같다</td><td>해당 없음</td></tr>
-    </tbody>
-  </table>
-  <p class="note">부분 배포 상태: 화면이 서버 바이너리에 들어 있어 한쪽만 나간 상태는 없다. 남는 것은 이미 열려 있던 화면뿐이다.</p>
 </main>
 
 <script>

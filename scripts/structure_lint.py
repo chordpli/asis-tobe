@@ -6,23 +6,29 @@
 What it finds:
 - placeholder: a {{ or }} is left in the text or an attribute. Fill it or delete the element. Not counted: line diffs (.dv) and <pre>, which hold real code; inline <code> still counts
 - comment: an HTML comment is left. build.py removes the template's comments, so this document was not built by it or was edited afterwards. Build it again from doc.json
+- merge: the summary does not open with exactly one div.merge, its class is not one of go, after, no, its label is not that class's label
+  (이대로 머지해도 된다, 머지 전에 할 일이 있다, 이대로 머지하면 안 된다, or the 내보내다 forms / OK to merge as is …), or it says go while the badge is yes
+  (unless the warning is 켜면 깨짐 / Breaks when turned on), the conclusion rests on an unverified premise, or the service has to stop.
+  Rules: SKILL.md step 6, "can this be merged as it is"
 - badge: not exactly one .brk, or it does not carry exactly one of yes, ord, upd, no. Keep one badge with one class
 - phase: a .downtime that is not a span right after the badge, is not worded 중단 필요 / Needs downtime, or sits on a badge other than ord or yes.
   Also: the Data or API spec layer is on and the decision card does not have exactly one span.phase right after the badge, its class is not
-  one of expand, migrate, contract, swap, or its text is not that class's label (확장 단계, 옮기기 단계, 축소 단계, 옛 방식 바로 종료 / Expand step,
-  Migrate step, Contract step, Old way ends at once). Also: a .phase while both layers are off, and an expand step whose badge is yes or ord,
+  one of expand, migrate, contract, swap, or its text is not that class's label (L['phase']: the name of the
+  step and, after a colon, what it does). Also: a .phase while both layers are off, and an expand step whose badge is yes or ord,
   or whose rollback is 배포만 되돌리면 안 됨 / Redeploying is not enough, with no sentence starting 확장 단계지만 / Expand step, yet that says why.
   Rules: references/compatibility.md, "Change phase"
 - badge-compat: the badge is not the worst value in the compatibility table's 2nd column (yes > ord > upd > no), the table is missing while the badge is not no, or a row has no known .yn value. Change the badge or the row.
   Also: a 확인하지 못함 / Not verified row under the badge no. Make the row 아니오 with evidence that nothing it could use changed, or the
   badge yes (a contract change with a consumer you could not look at). With such a row, yes is allowed above the worst checked row
+- reach: a compatibility table without the line under it that says how far the search went (p.reach: what was searched for, how many places came up,
+  how many were read to the end, and which were not), or more than one. Rules: references/compatibility.md, "Callers in this repo"
 - yn-class: a breaking value (예, 순서를 어기면, … 전까지) lacks class "yn yes", or another value lacks "yn no". Fix the class
 - warn: the decision card has no breakage .warn while the badge is not no (or has one while it is no), a 리포 밖 호출처 / Outside the repo
   .warn with no 확인하지 못함 / Not verified row in the compatibility table, or the rollback block (.warn.back) is missing, doubled, mislabelled, or its "ok" class does not match 되돌리기 가능 / Rollback possible.
   Also: a breakage label that does not belong to the badge (배포 순서 / Rollout order is for ord only: under yes no order helps), and a later rollback
   (.warn.back.later) that is doubled, names a step the rollout order table does not have, or repeats the label of the rollback block
 - premise: the page marks something 추정: / 확인하지 못함 / 실물 없음 outside the rollback blocks and neither the .warn.premise under the conclusion nor the scope line (span.rests)
-  says whether the conclusion rests on it, both do, or the .warn.premise is not directly under the conclusion. Rules: references/document.md, "Unverified premise"
+  says whether it would change the merge line, both do, or the .warn.premise is not directly under the conclusion. Rules: references/document.md, "Unverified premise"
 - ship-or-table: the summary has both or neither of the one-line p.ship and the rollout order table. Keep exactly one
 - uc-rows: the 「사용자에게 달라지는 것」 table has more than six rows. Keep the six that matter most
 - asks: the question cards are not ask-decide, ask-read, ask-check in that order, or a card shows more than three <li> outside <details>. Fold the rest
@@ -33,7 +39,8 @@ What it finds:
 - default: data-default names a step that did not change. Point it at the most important changed step
 - pick: the selection card of a scenario is missing or doubled, its mini rail is not six <i> with one i.d per changed step, or its tally differs from the scenario's. Make them agree
 - panel-state: a panel head's .st has class d on an unchanged step, or lacks it on a changed step
-- chip-long: a chip is longer than 14 characters (18 for en). Shorten it to about ten
+- chip-long: a chip is longer than its step is wide: 14 characters with five or six changed steps, 16 with four, 20 with three, 28 with one or two
+  (for en 18, 22, 28, then 34 with two and 40 with one). Shorten it
 - same-evidence: a .side.same does not start with 같음. / 해당 없음. (Same. / Not applicable.) or has no evidence after it. Add the line of evidence
 - scn-id: running text names a scenario as s1, s2 … Write 시나리오 N / Scenario N
 - marks: the callout list of a stage does not have exactly one <li> per number on the frames, or the numbers are not 1..k. Add, remove, or renumber
@@ -93,11 +100,15 @@ LANG = {
         'nochange': r'^(현재 데이터로는 )?변경 없음',
         'screen': '화면',
         'unintended': '의도 밖 변경',
-        'chip_max': 14,
-        'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '옛 방식 바로 종료'},
+        'chip_max': (28, 28, 20, 16, 14, 14),   # by the number of changed steps, as in render.py
+        'merge': {'go': ('이대로 머지해도 된다', '이대로 내보내도 된다'), 'after': ('머지 전에 할 일이 있다', '내보내기 전에 할 일이 있다'),
+                  'no': ('이대로 머지하면 안 된다', '이대로 내보내면 안 된다')},
+        'phase': {'expand': '확장 단계: 새것을 더하고 옛것은 남김', 'migrate': '옮기기 단계: 호출처를 새것으로 옮김',
+                  'contract': '축소 단계: 되던 것을 없애거나 막음', 'swap': '옛 방식 바로 종료: 새것을 더하면서 옛것을 없앰'},
         'phase_layers': ('데이터', 'API 스펙'),
         'phase_why': r'확장 단계지만',
         'downtime': '중단 필요',
+        'flag': '켜면 깨짐',
         'back_no': '배포만 되돌리면 안 됨',
     },
     'en': {
@@ -128,16 +139,20 @@ LANG = {
         'nochange': r'(?i)^no change(?!d)',
         'screen': 'Screen',
         'unintended': 'Unintended changes',
-        'chip_max': 18,
-        'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Old way ends at once'},
+        'chip_max': (40, 34, 28, 22, 18, 18),
+        'merge': {'go': ('OK to merge as is', 'OK to ship as is'), 'after': ('Something to do before merging', 'Something to do before shipping'),
+                  'no': ('Do not merge as is', 'Do not ship as is')},
+        'phase': {'expand': 'Expand step: adds the new, keeps the old', 'migrate': 'Migrate step: moves use to the new',
+                  'contract': 'Contract step: removes or refuses what worked', 'swap': 'Old way ends at once: adds the new, removes the old'},
         'phase_layers': ('Data', 'API contract'),
         'phase_why': r'Expand step, yet',
         'downtime': 'Needs downtime',
+        'flag': 'Breaks when turned on',
         'back_no': 'Redeploying is not enough',
     },
 }
 
-KINDS = ['placeholder', 'comment', 'badge', 'phase', 'badge-compat', 'yn-class', 'warn', 'premise', 'ship-or-table', 'uc-rows', 'asks', 'scope',
+KINDS = ['placeholder', 'comment', 'merge', 'badge', 'phase', 'badge-compat', 'reach', 'yn-class', 'warn', 'premise', 'ship-or-table', 'uc-rows', 'asks', 'scope',
          'rail', 'tally', 'pills', 'default', 'pick', 'panel-state', 'chip-long', 'same-evidence', 'scn-id',
          'marks', 'solo', 'img', 'pair-size', 'no-marks', 'chain-len', 'chain-focal', 'chain-label', 'chain-ev',
          'layer-pill', 'lead', 'unfolded', 'hand-svg', 'dup-id', 'dead-link', 'lang']
@@ -299,8 +314,8 @@ def header_cells(table):
     return [text(c) for c in elems(first) if c.tag == 'th'] if first else []
 
 
-def count_blocks(main, L, excluded):
-    """For est, unv, na: the number of tr, li, p, div blocks whose own text (text not inside a nested block) matches."""
+def count_blocks(main, L, excluded, found=None):
+    """For est, unv, na: the number of tr, li, p, div blocks whose own text (text not inside a nested block) matches. Their texts go to found."""
     own = {}
 
     def rec(x, block, skipped):
@@ -311,21 +326,28 @@ def count_blocks(main, L, excluded):
             elif c.tag in CODE_TAGS or c.tag == 'svg' or 'dv' in c.cls:
                 continue
             elif c.tag not in RAW_TAGS:
-                # A section lead counts the rows under it (「확인하지 못함 1곳」) and .warn.premise repeats one of them; neither is an item itself
-                rec(c, c if c.tag in BLOCK_TAGS else block, skipped or c in excluded or bool({'legend', 'lead', 'premise'} & c.cls))
+                # A section lead counts the rows under it (「확인하지 못함 1곳」); .warn.premise and .merge repeat one of them; none is an item itself
+                rec(c, c if c.tag in BLOCK_TAGS else block, skipped or c in excluded or bool({'legend', 'lead', 'premise', 'merge'} & c.cls))
     rec(main, None, False)
     counts = {'est': 0, 'unv': 0, 'na': 0}
     for _, parts in own.values():
         t = re.sub(r'\s+', ' ', ''.join(parts))
+        spaced = re.sub(r'\s+', ' ', ' '.join(parts)).strip()     # as a reader sees the cells of a row; in t a mark can follow the last letter of the cell before
         for k in counts:
-            if re.search(L[k], t):
+            m = re.search(L[k], spaced)
+            if re.search(L[k], t) or k == 'est' and m:
                 counts[k] += 1
+                if found is not None:
+                    a = max(0, m.start() - 24) if m else 0
+                    found.append(('…' if a else '') + spaced[a:a + 60].strip() + ('…' if len(spaced) > a + 60 else ''))
     return counts
 
 
 def premise_marks(main, L, excluded):
-    """The marks the summary has to answer for. An unverified rollback already says so in its own block, right under the conclusion."""
-    return sum(count_blocks(main, L, excluded | set(q(main, None, 'warn', 'back'))).values())
+    """The marks the summary has to answer for, as texts. An unverified rollback already says so in its own block, right under the conclusion."""
+    found = []
+    count_blocks(main, L, excluded | set(q(main, None, 'warn', 'back')), found)
+    return found
 
 
 def lint(src):
@@ -431,6 +453,9 @@ def lint(src):
                 'it could use changed, or the badge yes (references/compatibility.md, "Consumers you could not look at")')
         elif badge is not None and (worst or 'no') != badge and not (unchecked and badge == 'yes'):
             hit('badge-compat', 'summary', f'badge is {badge}, the worst compatibility value is {worst or "no"}')
+        if len(q(main, None, 'reach')) != 1:
+            hit('reach', compats[0], f'{len(q(main, None, "reach"))} p.reach found; one line under the table says what was searched for, how many places came up, '
+                'and which were not read')
     elif badge not in (None, 'no'):
         hit('badge-compat', 'summary', f'badge is {badge} but there is no compatibility table (header {L["consumer"]})')
 
@@ -440,7 +465,23 @@ def lint(src):
     if summ is None:
         hit('warn', 'summary', 'no section.sum')
     else:
-        cards = [c for c in elems(summ) if 'card' in c.cls]
+        merges, top = q(main, None, 'merge'), elems(summ)
+        if len(merges) != 1 or not top or top[0] is not merges[0]:
+            hit('merge', 'summary', f'{len(merges)} .merge found; the summary opens with exactly one')
+        for m in merges[:1]:
+            kinds, label = m.cls & set(L['merge']), text(q1(m, 'b') or m)
+            kind = next(iter(kinds)) if len(kinds) == 1 else None
+            if kind is None:
+                hit('merge', m, f'.merge classes {sorted(m.cls)} need exactly one of {", ".join(L["merge"])}')
+            elif label not in L['merge'][kind]:
+                hit('merge', m, f'.merge.{kind} reads 「{label}」, write 「{L["merge"][kind][0]}」')
+            elif kind == 'go':
+                flagged = any(text(q1(w, 'b') or w) == L['flag'] for w in q(summ, None, 'warn'))
+                for why, bad in (('the badge yes', badge == 'yes' and not flagged), ('an unverified premise', bool(q(summ, None, 'warn', 'premise'))),
+                                 (L['downtime'], bool(q(main, None, 'downtime')))):
+                    if bad:
+                        hit('merge', m, f'「{label}」 over {why}')
+        cards = [c for c in top if 'card' in c.cls]
         first = cards[0] if cards else summ
         breaks = [w for w in q(first, None, 'warn') if not {'back', 'premise'} & w.cls
                   and text(q1(w, 'b') or w) != L['existing']]
@@ -541,7 +582,7 @@ def lint(src):
     prem = [w for w in q(main, None, 'warn') if 'premise' in w.cls]
     rests = q(scope, 'span', 'rests') if scope is not None else []
     if premise_marks(body, L, excluded) and not prem and not rests:
-        hit('premise', 'summary', f'the page marks {tally_txt} and does not say whether the conclusion rests on any of it')
+        hit('premise', 'summary', f'the page marks {tally_txt} and does not say whether any of it would change the merge line')
     if len(prem) + len(rests) > 1:
         hit('premise', 'summary', f'{len(prem)} .warn.premise and {len(rests)} span.rests; keep exactly one of the two')
     for w in prem:
@@ -586,6 +627,7 @@ def lint(src):
         tal = q1(s, None, 'tally')
         tal_txt = text(tal) if tal is not None else ''
         is_new = tal_txt == L['new']
+        chip_max = L['chip_max'][max(len(diff), 1) - 1]
         m = tally_re.match(tal_txt)
         if not is_new and not m:
             hit('tally', tal or s, f'「{tal_txt}」 is neither n/6 ({L["tally"]}) nor {L["new"]}')
@@ -606,8 +648,8 @@ def lint(src):
             elif not has_p('m'):
                 hit('pills', f'{sid} step {k}', 'unchanged step has no .pill.m')
             for em in q(a, 'em'):
-                if any('pill' in x.cls for x in ancestors(em)) and len(text(em)) > L['chip_max']:
-                    hit('chip-long', f'{sid} step {k}', f'「{text(em)}」 is {len(text(em))} chars, at most {L["chip_max"]}')
+                if any('pill' in x.cls for x in ancestors(em)) and len(text(em)) > chip_max:
+                    hit('chip-long', f'{sid} step {k}', f'「{text(em)}」 is {len(text(em))} chars, at most {chip_max} with {len(diff)} changed steps')
 
         if diff and s.attrs.get('data-default') not in diff:
             hit('default', sid, f'data-default={s.attrs.get("data-default")!r} is not a changed step (changed: {sorted(diff)})')

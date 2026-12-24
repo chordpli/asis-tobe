@@ -95,7 +95,7 @@
   /* Breaking badge (the Breaking change? column of the Stripe changelog). Only one, the worst case.
      The decision reads first, and its weight follows how bad it is: the three that break are filled, darkest first, and the worst
      carries a ring; 호환 is the quiet one. The symbol and the words say the same thing without the colour */
-  .brk { display: inline-block; font: 700 13px/1.9 var(--sans); padding: 0 11px; border-radius: 5px; margin-bottom: 10px; color: var(--surface); background: var(--fg); border: 1.5px solid var(--fg); }
+  .brk { display: inline-block; font: 700 13px/1.9 var(--sans); padding: 0 11px; border-radius: 5px; margin: 0 6px 10px 0; color: var(--surface); background: var(--fg); border: 1.5px solid var(--fg); }
   .brk.yes { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); } .brk.yes::before { content: "! "; }
   .brk.ord::before { content: "↧ "; }
   /* upd: nothing to order; the old consumer is broken only until it is refreshed (a tab reloaded, a client restarted) */
@@ -105,10 +105,10 @@
   .brk.no { color: var(--b-ink); background: var(--b-bg); border-color: var(--b-edge); } .brk.no::before { content: "✓ "; }
   /* Change phase (expand, migrate, contract, or both at once), next to the badge. Outlined, never filled: the badge carries the verdict,
      the phase says which step of a parallel change this is. swap, the one that skips the safe middle, gets the solid line; the others dashed */
-  .phase { display: inline-block; font: 600 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px 6px; color: var(--fg); border: 1.5px dashed var(--line-2); vertical-align: top; }
+  .phase { display: inline-block; font: 600 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px; color: var(--fg); border: 1.5px dashed var(--line-2); vertical-align: top; }
   .phase.swap { border-style: solid; border-color: var(--fg); }
   /* Needs downtime: filled like a breaking badge, because the service stops while it ships */
-  .downtime { display: inline-block; font: 700 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 0 10px 6px; color: var(--surface); background: var(--fg); vertical-align: top; }
+  .downtime { display: inline-block; font: 700 12px/1.9 var(--sans); padding: 0 9px; border-radius: 5px; margin: 0 6px 10px 0; color: var(--surface); background: var(--fg); vertical-align: top; }
   .downtime::before { content: "■ "; }
 
   /* Summary: left is the decision (badge, conclusion, warning, rollback), right is what changes for the user.
@@ -118,13 +118,22 @@
   .card h4 { font-size: 12px; color: var(--muted); margin: 16px 0 5px; letter-spacing: .04em; font-weight: 600; }
   .card h4:first-child { margin-top: 0; }
   .card p { margin: 0; }
-  .sum .card.order { grid-column: 1 / -1; }
+  /* The first line of the page: can this change be merged as it is. The heavier the answer, the heavier its label */
+  .merge { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: baseline; padding: 13px 18px; border: 1.5px solid var(--fg); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-size: 15.5px; line-height: 1.55; }
+  .merge b { font: 700 16.5px/1.65 var(--sans); padding: 0 11px; border-radius: 6px; white-space: nowrap; box-shadow: inset 0 0 0 1.5px var(--fg); }
+  .merge.no b { background: var(--fg); color: var(--surface); }
+  .merge.go { border-color: var(--line-2); } .merge.go b { color: var(--b-ink); background: var(--b-bg); box-shadow: inset 0 0 0 1px var(--b-edge); }
+  /* The decision card on the left; the rollout order, when there is one, and the user changes on the right */
+  .merge + .card { grid-row: 2 / span 2; }
+  .sum:has(> .merge) { grid-template-rows: auto auto 1fr; } /* a decision card taller than the two on the right does not push them apart */
+  .sum > .card + .card + .card.order { grid-column: 1 / -1; } /* documents made before 1.2.0 have the order card last */
   /* Scope line: how much of the page was checked, right under the summary */
-  .scope { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
-  .scope b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg); margin-right: 8px; white-space: nowrap; }
+  .scope, .reach { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
+  .scope b, .reach > b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg); margin-right: 8px; white-space: nowrap; }
   .scope span[data-k] { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
   /* Restore the top margin so .card p does not remove it from .note. A memo right after a table (.tw) does not stick to the table border */
   .card .note, .card .tw + p { margin-top: 10px; }
+  .card .ship { margin-top: 14px; }
   .card ul, .card ol { margin: 0; padding-left: 20px; font-size: 14px; }
   /* A memo written as a list keeps its markers inside the dashed box */
   ul.note, ol.note, .card ul.note, .card ol.note { margin-top: 10px; padding: 8px 11px 8px 29px; font-size: 13.5px; }
@@ -133,11 +142,13 @@
   .warn { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1.5px solid var(--fg); border-radius: 10px; background: var(--raised); font-size: 14px; }
   .warn b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; background: var(--fg); color: var(--surface); align-self: start; white-space: nowrap; }
   /* On a phone the label goes above the text: beside it, a long label leaves half the width */
-  @media (max-width: 560px) { .warn { grid-template-columns: minmax(0, 1fr); gap: 6px; } .warn b { justify-self: start; } }
+  /* A second line in the same block: how to find out about the premise, the last moment to go back */
+  .warn .more { grid-column: 2; margin-top: -4px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 13.5px; }
+  @media (max-width: 560px) { .warn, .merge { grid-template-columns: minmax(0, 1fr); gap: 6px; } .warn b, .merge b { justify-self: start; } .merge b { white-space: normal; } .warn .more { grid-column: 1; margin-top: 0; } }
 
   .legend { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  @media (max-width: 900px) { .sum { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .sum { grid-template-columns: 1fr; } .merge + .card { grid-row: auto; } }
 
   /* Impact path: layer tags connect vertically. .cross is a link that crosses a repo or network boundary to the next node (dashed),
      .focal is the breaking link or the result the user sees (1~2) */
@@ -185,14 +196,16 @@
   .railwrap { --hh: 34px; --lh: 26px; display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 10px; }
   .lanes { display: grid; grid-template-rows: var(--hh) var(--lh) var(--lh); row-gap: 5px; align-items: center; font: 700 10.5px var(--mono); letter-spacing: .07em; }
   .lanes .a { grid-row: 2; color: var(--a-ink); } .lanes .b { grid-row: 3; color: var(--b-ink); }
-  .rail { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; }
+  /* --rail (set by the script): a changed step takes the width that an unchanged one, a stub, does not need. A stub is as wide as its name,
+     up to a share of the rail: five long names must not take the room of the one step that changed */
+  .rail { --stub: fit-content(11%); position: relative; display: grid; grid-template-columns: var(--rail, repeat(6, minmax(0, 1fr))); column-gap: 12px; }
   .rail::before, .rail::after { content: ""; position: absolute; left: 4px; right: 4px; height: 0; border-top: 2px solid; opacity: .5; }
   .rail::before { top: calc(var(--hh) + 5px + var(--lh) / 2 - 1px); border-top-style: dashed; border-color: var(--a-edge); }
   .rail::after { top: calc(var(--hh) + 10px + var(--lh) * 1.5 - 1px); border-color: var(--b-edge); }
   .step { position: relative; z-index: 1; display: grid; grid-template-rows: var(--hh) var(--lh) var(--lh); row-gap: 5px; text-decoration: none; color: var(--muted); border-radius: 8px; min-width: 0; cursor: pointer; }
   .sh { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; white-space: nowrap; }
   .sh b { flex: none; width: 19px; height: 19px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 10.5px/16px var(--mono); text-align: center; }
-  .sh .nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .sh .nm { display: block; min-width: 0; max-width: 100%; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; } /* the panel's heading has the whole name */
   .sh .sk { font-size: 10.5px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
   .sh .kd { margin-left: auto; width: 15px; height: 15px; font-size: 11px; line-height: 13px; }
   .sh .kd.del, .sh .kd.mod { line-height: 11px; }
@@ -202,6 +215,8 @@
   .pill { display: flex; align-items: center; justify-content: center; border-radius: 6px; font: 600 12px var(--sans); min-width: 0; padding: 0 6px; }
   .pill em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill.m { grid-row: 2 / 4; background: var(--raised); border: 1px solid var(--line-2); color: var(--muted); }
+  .pill.m em { white-space: normal; text-align: center; line-height: 1.25; width: 0; min-width: 100%; } /* wraps: it does not widen the stub */
+  .step:not(.diff) { min-width: 78px; }
   .pill.a { grid-row: 2; color: var(--a-ink); background-color: var(--a-bg); border: 1.5px dashed var(--a-edge); }
   .pill.b { grid-row: 3; color: var(--on-b); background: var(--b-edge); border: 1.5px solid var(--b-edge); }
   .step:hover { box-shadow: 0 0 0 5px var(--sunken); background: var(--sunken); }
@@ -550,7 +565,7 @@
   /* What the conclusion rests on and nobody checked: right under the conclusion, dashed because it is not a finding */
   .warn.premise { border-style: dashed; background: var(--surface); }
   .warn.premise b { background: none; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); }
-  .ship { margin: 16px 0 0; font-size: 13.5px; }
+  .ship { font-size: 13.5px; }
   .ship b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); margin-right: 8px; white-space: nowrap; }
   /* Question cards under the summary: what to decide, where to read first, how to check. Named by the question, not by a role */
   .asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
@@ -595,6 +610,12 @@
   @media (max-width: 980px) {
     .stage-grid { grid-template-columns: 1fr; }
   }
+  /* A window of half a screen: a chip at its longest does not fit on one line, so it takes two, or three in the narrowest; it is not cut */
+  @media (min-width: 761px) and (max-width: 1040px) {
+    .railwrap { --lh: 36px; }
+    .step { grid-template-rows: var(--hh) minmax(var(--lh), auto) minmax(var(--lh), auto); }
+    .pill em { white-space: normal; text-align: center; line-height: 1.25; }
+  }
   @media (max-width: 760px) {
     main { padding: 22px 14px 72px; }
     h1 { font-size: 22px; }
@@ -607,8 +628,10 @@
     .sh { flex-direction: column; gap: 1px; font-size: 12px; align-items: center; justify-content: flex-end; }
     .sh .kd, .sh .sk { display: none; }
     .scn-meta .ml { grid-template-columns: 1fr; }
-    .pill { padding: 0 4px; border-radius: 6px; }
-    .pill em { display: block; font-size: 12px; }
+    /* Three steps per row: a chip too long for its column wraps, it is not cut */
+    .step, .step:not(.diff) { min-width: 0; grid-template-rows: var(--hh) minmax(var(--lh), auto) minmax(var(--lh), auto); }
+    .pill { padding: 2px 4px; border-radius: 6px; }
+    .pill em { display: block; font-size: 12px; white-space: normal; text-align: center; line-height: 1.25; }
     .railwrap { --lh: 22px; }
     /* a capture shown at a third of its size: the numbers shrink with it so they do not cover their neighbours */
     .mark .n { transform: scale(.72); transform-origin: top right; }
@@ -648,7 +671,7 @@
     .erd-pair.p-wide { break-inside: auto; } .erd-pair.p-wide:not(.solo) { grid-template-columns: minmax(0, 1fr); } .erd-pair.p-wide > .side { break-inside: avoid; }
     .erd-pair.p-wide .erd-w { display: block; } .erd-pair.p-wide .erd-n { display: none; } .erd-w svg { min-width: 0 !important; max-width: 100%; height: auto; }
     /* Browsers leave backgrounds out by default, which turns a light-on-dark label into pale grey: the warning would be the faintest word on the page */
-    .brk, .downtime, .warn b, .lt.b, .kd.add, .pill.b, .p-head > b, .p-head .st.d, .step.diff .sh b, .chain li.focal > b, .cm-box b,
+    .merge b, .brk, .downtime, .warn b, .lt.b, .kd.add, .pill.b, .p-head > b, .p-head .st.d, .step.diff .sh b, .chain li.focal > b, .cm-box b,
     .scn-meta .cutover.warned > b, .pr, .n, .cbar .fill, .mini i, .dot, .arr, .split > .side.b::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
   /* Keep the toggle in the flow. Floating it on top overlaps long titles */

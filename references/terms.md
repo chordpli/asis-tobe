@@ -60,7 +60,7 @@ Readers take a new word for a new thing. If one paragraph says 버전 and the ne
    - 「-들」 on every plural (「필드들」, 「호출처들」) → drop it unless the count matters.
    - 「~하는 것이 필요하다」, 「~할 수 있게 된다」 → 「~해야 한다」, 「~할 수 있다」.
    `text_lint.py` reports `transl` for these shapes. Some are needed in context; judge each one.
-3. If the project or user has a writing-style guide or skill, proofread with it. Otherwise keep these: one sentence says one thing; reduce middle-dot (·) lists and arrow overuse; do not chain the same sentence ending more than three times; delete closing remarks and restatements.
+3. If the project or user has a writing-style guide or skill, proofread with it. Otherwise keep these: sentences end in the plain form the examples in these documents use (「저장한다」, not 「저장합니다」), the same on the whole page; one sentence says one thing; reduce middle-dot (·) lists and arrow overuse; do not chain the same sentence ending more than three times; delete closing remarks and restatements.
 4. The template's structural symbols (AS-IS/TO-BE in badges, table headers, the ↓ in the impact path) are not subject to editing.
 
 ## English editing

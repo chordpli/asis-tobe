@@ -8,9 +8,10 @@ In an English edition (`"lang": "en"`), the build writes the en strings for ever
 
 - One thing one person goes through once, or one event, is one scenario (e.g. 「데스크톱 웹에서 /settings 를 연다」 "open /settings on desktop web", 「월말 청구 배치가 돈다」 "the month-end billing batch runs").
 - Write the actor before the scenario title: a user, an operator, or a system such as a batch job.
-- Default: one per issue AC, about 3 in total. If the same action splits by width or platform, keep them separate.
-- With no issue: one per thing a user can newly do or does differently, taken from the diff.
+- Default: one per issue AC, three at most. If the same action splits by width or platform, keep them separate.
+- With no issue: one per thing a user can newly do or does differently, taken from the diff. When no user does anything differently (an index, a migration, a library bump), one is enough: the deploy or the job that runs it.
 - With more candidates than three, take first the ones that break an old consumer, then the ones that change stored data, and list the rest only in the user impact table.
+- Next to others, a scenario with one changed cell is not drawn: a rail shows how a change travels from step to step, and this one does not travel. Its change is a row of the Behavior table. Keep it when it is the only one or when it holds the screen pair.
 - One `.scn` per scenario, ids `s1`, `s2`. Panel ids are `s<number>-p<step>`.
 
 ## Six cells and two heads
@@ -35,7 +36,7 @@ The skeleton name stays in the markup next to the cell name (`.sk`) so documents
 - **Process vs. Touchpoint.** If the returned value or rule changes, Process changed. If only what the receiver reads grew, Process is 「같음」 ("same") and Touchpoint changed. Example: the server response is unchanged but the app newly reads a field that was already arriving to draw a badge: response cell 「같음」, screen cell changes.
 - **A trigger can be an event with no person.** For batches, settlements, or scheduled jobs, write the event in the trigger cell (「월말 청구 배치가 돈다」). The actor is then that system.
 - **Branch tables go to the Behavior layer section.** If a Process cell needs a table by input branch, put it in the Behavior layer section, keep one representative branch in the panel, and link that section from the evidence line at the end of the panel.
-- **Same is one cell.** The panel of a cell with equal values is one `same` block: 「같음.」 and one line of evidence.
+- **Same is one line.** A cell with equal values is written `{"same": "<one line of evidence>"}`, and one that does not apply `{"na": "<reason>"}` ([doc-json.md](doc-json.md)). Do not spend more on it: the rail draws it as a narrow stub.
 - **Calls, not payload.** If the body is the same and only which calls are made changes (two more GETs when the list opens), the request cell's line diff lists the calls, one per line. A new scenario's diff has added lines only.
 - **Not applicable.** 「해당 없음. <이유>」 ("not applicable. <reason>"). Examples: the screen cell of a server job with no screen, the touchpoint cell of a nightly batch where the acting party sees nothing.
 - **A precondition only TO-BE can produce.** When the scenario starts from a state AS-IS cannot hold (a record that carries a new field), the setup cell is changed (`~`), and its AS-IS side says that this state cannot exist there.
@@ -47,10 +48,10 @@ The skeleton name stays in the markup next to the cell name (`.sk`) so documents
 
 ## Rail chips
 
-- A changed cell carries short values in two chips (`.pill a`, `.pill b`), about ten characters (e.g. 「+ imageQuality」, 「정렬 3종」). The one-line rail must read as a summary.
+- A changed cell carries short values in two chips (`.pill a`, `.pill b`), e.g. 「+ imageQuality」, 「정렬 3종」. The one-line rail must read as a summary. The width that unchanged cells do not need goes to the changed ones, so the fewer change, the more a chip can say, up to 28 characters ([doc-json.md](doc-json.md) has the limits).
 - An unchanged cell gets a single spanning chip (`.pill m`, 「같음」). A cell that does not apply gets the same chip with 「해당 없음」.
 - The marker next to the cell name is `.kd add` (+ added), `.kd del` (− removed), `.kd mod` (~ changed).
-- At 420px the rail folds to three steps per row and the chips keep their text, so the text must fit about ten characters.
+- At 420px the rail folds to three steps per row and a chip wraps, so about ten characters still read best.
 
 ## Scenario head: evidence row and cutover row
 
@@ -65,8 +66,6 @@ When the action is impossible in AS-IS, do not repeat 「없음」 ("none") in e
 
 ## Changed-cell count
 
-`n/6 바뀜` ("n/6 changed") in the scenario head and the selection card. The two heads are not counted, so the max is 6. If two or fewer cells changed, add their names in parentheses (`2/6 바뀜 (준비, 응답)`). For new, 「신설」 instead of a number. `data-default` is the most important changed cell.
+`n/6 바뀜` ("n/6 changed") in the scenario head and the selection card. The two heads are not counted, so the max is 6. For new, 「신설」 instead of a number. `data-default` is the most important changed cell.
 
-## Card to the right of the summary
-
-The card is 「사용자에게 달라지는 것」, a table of user actions before and after ([document.md](document.md), "Right summary card"). It does not list steps: the scenario cards and rails already show which steps change. When you refer to a scenario anywhere in running text, write 「시나리오 2」, never 「s2」.
+When you refer to a scenario anywhere in running text, write 「시나리오 2」, never 「s2」.

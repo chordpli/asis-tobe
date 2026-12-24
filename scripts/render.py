@@ -9,8 +9,10 @@ and then goes on with includes, comment removal, image inlining, and the shell.
 What it does:
 1. Checks doc.json against the shape. Every error names the JSON path and what was expected, all of them at once; then exit code 2.
    A string that still holds {{ is an unfilled placeholder from doc.skeleton.json and is an error too.
-2. Writes every element, class, id, and fixed label in the language of `lang`, and computes what is not a field: the badge and its text,
-   the warning label, the rollback class, the layer pills, the 변경 없는 레이어 section, the scenario picker and mini rails, n/6 바뀜 / 신설,
+2. Writes every element, class, id, and fixed label in the language of `lang`, and computes what is not a field: the label of the merge
+   line (and refuses a kind the rest of the page contradicts), the badge and its text, the warning label, the rollback class, the last
+   moment to go back when a later step ends it, the layer pills, the 변경 없는 레이어 section, the place of the compatibility table (before
+   the scenarios unless the badge is 호환), the scenario picker and mini rails, the width of each step, n/6 바뀜 / 신설,
    the line under the warning that says how many rows break, the scope line's test result and its counts of 추정:, 확인하지 못함,
    실물 없음 (counted with structure_lint.py's own count, so the lint agrees), the 나머지 n건 counts, the (n행) of folded tables, and
    the link from the user-change card to the first scenario.
@@ -29,7 +31,17 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAYERS = ['data', 'api', 'behavior', 'screen', 'user']
 RANK = {'yes': 3, 'ord': 2, 'upd': 1, 'no': 0}
-SHA = re.compile(r'[0-9a-f]{7,40}')
+SHA = re.compile(r'(?<![0-9A-Za-z_])[0-9a-f]{7,40}(?![0-9A-Za-z_])')     # not \b: a particle right after it (a1b2c3d를) is a word character
+# How a commit cell says that the row ships no commit, or one that does not exist yet
+NO_COMMIT = re.compile(r'\W*(?:(?:해당|커밋)? ?없음|(?:none|no commit|no code|n/a|not applicable)\b(?! yet)|$)', re.I)
+UNWRITTEN = re.compile(r'(?<!이 )커밋 전(?=$|[^가-힣]|이[다며고]|인|의 )|\b(?:un|not (?:yet )?)committed\b|\bno commit yet\b', re.I)
+# A TO-BE cell that is a working tree; a sha beside it is the commit the tree stands on. A tree called clean is that commit
+WORK_TREE = re.compile(UNWRITTEN.pattern + r'|미커밋|작업 ?트리(?!에? ?(?:깨끗|(?:남은 )?변경 없))|(?<!clean )\bwork(?:ing)? ?tree\b(?! (?:is )?clean)'
+                       r'|\blocal changes\b|\bWIP\b|-dirty\b', re.I)
+UNKNOWN = re.compile(r'\W*(?:확인하지 못함|not verified\b)', re.I)
+# The steps a phrase names: 「순서 2 의 배포 전」, 「순서 2 와 3 사이」, "before step 3", or a number that opens it (「3 의 재시작 전」)
+STEP_REF = re.compile(r'(?:(?:순서|\bsteps?) ?(\d+)|^ ?([1-9]\d*)(?= ?(?:의|번(?!째)|전(?:에)?(?![가-힣])|[과와]|사이)))'
+                      r'(?: ?번)?(?: ?(?:[과와~-]|and|to) ?(\d+)(?!\d| ?(?:번째|일|주|달|시간|분|초|대|개|건|day|week|hour|minute|second)))?', re.I)
 KD = {'add': '+', 'del': '−', 'mod': '~'}
 
 T = {
@@ -49,11 +61,15 @@ T = {
         'places': lambda n, m, end: (f'호환성 표에는 깨지는 곳이 {n}곳 있고, {"모두 " if n > 1 else ""}{end}' + (f'. 확인하지 못한 곳은 {m}곳이다' if m else '')) if end else (
             '호환성 표에는 ' + ', '.join(x for x in (n and f'깨지는 곳이 {n}곳', m and f'확인하지 못한 곳이 {m}곳') if x) + ' 있다'),
         'downtime': '중단 필요',
-        'phase': {'expand': '확장 단계', 'migrate': '옮기기 단계', 'contract': '축소 단계', 'swap': '옛 방식 바로 종료'},
+        'phase': {'expand': '확장 단계: 새것을 더하고 옛것은 남김', 'migrate': '옮기기 단계: 호출처를 새것으로 옮김',
+                  'contract': '축소 단계: 되던 것을 없애거나 막음', 'swap': '옛 방식 바로 종료: 새것을 더하면서 옛것을 없앰'},
         'warn_order': '배포 순서', 'warn_yes': '배포하면 깨짐', 'warn_flag': '켜면 깨짐', 'warn_stored': '쌓인 데이터', 'warn_outside': '리포 밖 호출처', 'existing': '기존 데이터',
-        'premise': '확인하지 못한 전제', 'premise_none': '이 가운데 결론이 기대는 것은 없다. ',
+        'merge': {'merge': {'go': '이대로 머지해도 된다', 'after': '머지 전에 할 일이 있다', 'no': '이대로 머지하면 안 된다'},
+                  'ship': {'go': '이대로 내보내도 된다', 'after': '내보내기 전에 할 일이 있다', 'no': '이대로 내보내면 안 된다'}},
+        'premise': '확인하지 못한 전제', 'premise_none': '맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. ', 'premise_test': '확인하는 법: ',
         'back': {'ok': '되돌리기 가능', 'no': '배포만 되돌리면 안 됨', 'unverified': '되돌리기 확인하지 못함'},
         'back_later': lambda n, x: f'순서 {n} 뒤: {x}',
+        'last': '되돌릴 수 있는 마지막 때: ', 'last_step': lambda n: f'순서 {n} 전',
         'ship': '배포',
         'uc_h': '사용자에게 달라지는 것', 'uc_head': ('사용자 행동', '지금', '바뀐 뒤'),
         'uc_link': ' 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.',
@@ -99,13 +115,15 @@ T = {
         'unchanged_h': '변경 없는 레이어', 'no_change': '변경 없음.', 'unintended_h': '의도 밖 변경',
         'compat_head': ('호출처', '깨질 수 있나', '구 스펙 사용', 'breaking 조건', '안전해지는 시점'),
         'yn': {'yes': '예', 'ord': '순서를 어기면', 'no': '아니오', 'na': '해당 없음', 'unverified': '확인하지 못함'},
-        'partial': '부분 배포 상태: ', 'compat_fold': '호출처별 표',
+        'partial': '부분 배포 상태: ', 'compat_fold': '호출처별 표', 'reach_h': '찾아본 범위',
+        'reach': lambda n, m, left: '리포 안에는 없다.' if n == 0 else f'{n}곳을 {"모두 " if n > 1 else ""}끝까지 읽었다.' if n == m
+                 else f'{n}곳 중 {f"{m}곳을 끝까지 읽었다" if m else "끝까지 읽은 곳이 없다"}. 읽지 않은 곳: {left}.',
         'rows': lambda n: f'({n}행)',
         'heads': {'api_fields': ('필드', 'AS-IS', 'TO-BE', '시맨틱 변경'), 'data_fields': ('테이블과 필드', 'AS-IS', 'TO-BE', '근거'),
                   'inputs': ('입력과 상태', 'AS-IS', 'TO-BE', '근거'), 'links': ('번호', '무엇이 오가나', '인증', '근거'),
                   'user_ac': ('이슈 AC와 사용자 행동', 'AS-IS', 'TO-BE', '맡은 PR'), 'user_action': ('사용자 행동', 'AS-IS', 'TO-BE'),
                   'runs': ('회차', '커밋', '확인한 것', '결과'), 'call_sites': ('호출하는 곳', '파일', '읽는 필드')},
-        'chip_max': 14,
+        'chip_max': (28, 28, 20, 16, 14, 14), 'unwritten': '커밋 전', 'no_commit': '없음', 'unknown': '확인하지 못함',
     },
     'en': {
         'prs': lambda n: f'{n} PR' if n == 1 else f'{n} PRs',
@@ -124,11 +142,15 @@ T = {
         'places': lambda n, m, end: 'In the compatibility table: ' + ', '.join(x for x in (
             n and f'{n} that break{"s" if n == 1 else ""}', end and f'{"each " if n > 1 else ""}{end}', m and f'{m} not checked') if x),
         'downtime': 'Needs downtime',
-        'phase': {'expand': 'Expand step', 'migrate': 'Migrate step', 'contract': 'Contract step', 'swap': 'Old way ends at once'},
+        'phase': {'expand': 'Expand step: adds the new, keeps the old', 'migrate': 'Migrate step: moves use to the new',
+                  'contract': 'Contract step: removes or refuses what worked', 'swap': 'Old way ends at once: adds the new, removes the old'},
         'warn_order': 'Rollout order', 'warn_yes': 'Breaks on release', 'warn_flag': 'Breaks when turned on', 'warn_stored': 'Stored data', 'warn_outside': 'Outside the repo', 'existing': 'Existing data',
-        'premise': 'Unverified premise', 'premise_none': 'The conclusion rests on none of them. ',
+        'merge': {'merge': {'go': 'OK to merge as is', 'after': 'Something to do before merging', 'no': 'Do not merge as is'},
+                  'ship': {'go': 'OK to ship as is', 'after': 'Something to do before shipping', 'no': 'Do not ship as is'}},
+        'premise': 'Unverified premise', 'premise_none': 'Apart from what the top line names, nothing marked here would change its answer. ', 'premise_test': 'How to find out: ',
         'back': {'ok': 'Rollback possible', 'no': 'Redeploying is not enough', 'unverified': 'Rollback not verified'},
         'back_later': lambda n, x: f'After step {n}: {x[0].lower()}{x[1:]}',
+        'last': 'Last moment to go back: ', 'last_step': lambda n: f'before step {n}',
         'ship': 'Ship',
         'uc_h': 'What changes for users', 'uc_head': ('User action', 'Now', 'After'),
         'uc_link': ' Step-by-step evidence is in the <a href="#s1">scenarios</a> below.',
@@ -177,13 +199,15 @@ T = {
         'unchanged_h': 'Unchanged layers', 'no_change': 'No change.', 'unintended_h': 'Unintended changes',
         'compat_head': ('Consumer', 'Can it break?', 'Uses old contract', 'Breaks when', 'Safe after'),
         'yn': {'yes': 'Yes', 'ord': 'If the rollout order is wrong', 'no': 'No', 'na': 'Not applicable', 'unverified': 'Not verified'},
-        'partial': 'Partial rollout state: ', 'compat_fold': 'By consumer',
+        'partial': 'Partial rollout state: ', 'compat_fold': 'By consumer', 'reach_h': 'Searched',
+        'reach': lambda n, m, left: 'none in the repo.' if n == 0 else f'{"1 place" if n == 1 else "both places" if n == 2 else f"all {n} places"} read to the end.' if n == m
+                 else f'{m or "none"} of {n} place{"" if n == 1 else "s"} read to the end. Not read: {left}.',
         'rows': lambda n: f'({n} row)' if n == 1 else f'({n} rows)',
         'heads': {'api_fields': ('Field', 'AS-IS', 'TO-BE', 'Semantic change'), 'data_fields': ('Table and field', 'AS-IS', 'TO-BE', 'Evidence'),
                   'inputs': ('Input or state', 'AS-IS', 'TO-BE', 'Evidence'), 'links': ('No.', 'What goes over it', 'Authentication', 'Evidence'),
                   'user_ac': ('Acceptance criterion', 'AS-IS', 'TO-BE', 'Covered by'), 'user_action': ('User action', 'AS-IS', 'TO-BE'),
                   'runs': ('Run', 'Commit', 'What was checked', 'Result'), 'call_sites': ('Caller', 'File', 'Fields read')},
-        'chip_max': 18,
+        'chip_max': (40, 34, 28, 22, 18, 18), 'unwritten': 'Uncommitted', 'no_commit': 'None', 'unknown': 'Not verified',
     },
 }
 
@@ -345,6 +369,15 @@ def code_or_md(s):
     if s is None:
         return ''
     return f'<code>{esc(s)}</code>' if not re.search(r'[`*\[\\]', s) else md(s)
+
+
+def shas(s):
+    """The commits a text names, in lower case. `A1B2C3D` in backticks and 「a1b2c3d (PR head)」 name one too."""
+    return SHA.findall(str(s or '').lower())
+
+
+def same_commit(a, b):
+    return a.startswith(b) or b.startswith(a)
 
 
 def commit(s):
@@ -739,7 +772,10 @@ class Renderer:
         compat = d.get('compat')
         rows_html, worst, outside, loses, ends = [], 'no', False, False, []   # ends: what ends the breakage of each breaking row
         if compat is not None:
-            ck.obj(compat, 'compat', ['lead', 'rows'], ['partial'])
+            ck.obj(compat, 'compat', ['lead', 'rows'], ['reach', 'partial'])
+            if isinstance(compat, dict) and compat.get('reach') is None:
+                ck.err('compat.reach', 'missing: what you searched the repo for, how many places came up, how many of them you read up to what starts '
+                       'them, and which you did not (compatibility.md, "Callers in this repo")')
             if 'compat' in unchanged:
                 ck.err('unchanged', 'lists compat while compat is set; one or the other')
             crow = ck.lst(compat, 'rows', 'compat', lo=1) if isinstance(compat, dict) else []
@@ -801,7 +837,7 @@ class Renderer:
             upd_until = L['until_after' if own and 'deploy_end' in by else 'until'][own[-1] if own else 'deploy_end']
 
         # summary
-        sm = ck.obj(d.get('summary'), 'summary', ['verdict', 'rollback'], ['phase', 'downtime', 'premise', 'warn', 'warn_label', 'data_warn', 'ship', 'order'])
+        sm = ck.obj(d.get('summary'), 'summary', ['merge', 'verdict', 'rollback'], ['phase', 'downtime', 'premise', 'warn', 'warn_label', 'data_warn', 'ship', 'order'])
         phase = ck.enum(sm, 'phase', 'summary', list(L['phase']), null=True)
         shape_changed = any(ly in changed for ly in ('data', 'api'))
         if shape_changed and phase is None and sm.get('phase') is None:
@@ -818,12 +854,15 @@ class Renderer:
             ck.err('summary.warn', 'expected null: the compatibility rows make the badge no (호환)')
         data_warn = ck.text(sm, 'data_warn', 'summary', null=True)
         pr_in = sm.get('premise')
-        premise = premise_none = None
-        if isinstance(pr_in, dict):
+        premise = premise_none = premise_test = None
+        if isinstance(pr_in, dict) and 'none' in pr_in:
             premise_none = ck.text(ck.obj(pr_in, 'summary.premise', ['none']), 'none', 'summary.premise')
-        else:
-            premise = ck.text(sm, 'premise', 'summary', null=True)
-        rb = ck.obj(sm.get('rollback'), 'summary.rollback', ['kind', 'text'], ['later'])
+        elif isinstance(pr_in, dict):
+            po = ck.obj(pr_in, 'summary.premise', ['text', 'test'])
+            premise, premise_test = ck.text(po, 'text', 'summary.premise'), ck.text(po, 'test', 'summary.premise')
+        elif pr_in is not None:
+            ck.err('summary.premise', 'expected {"text": …, "test": …}, {"none": …}, or null; test says how to find out which way the premise comes out')
+        rb = ck.obj(sm.get('rollback'), 'summary.rollback', ['kind', 'text'], ['last', 'later'])
         rbk_in = ck.enum(rb, 'kind', 'summary.rollback', ['ok', 'no', 'unverified'])
         rbk = rbk_in or 'ok'
         ship = ck.text(sm, 'ship', 'summary', null=True)
@@ -841,7 +880,8 @@ class Renderer:
             card1.append(f'      <span class="phase {phase}">{L["phase"][phase]}</span>')
         card1.append(f'      <p class="verdict">{md(ck.text(sm, "verdict", "summary"))}</p>')
         if premise:
-            card1.append(f'      <div class="warn premise"><b>{L["premise"]}</b><span>{md(premise)}</span></div>')
+            card1 += [f'      <div class="warn premise"><b>{L["premise"]}</b><span>{md(premise)}</span>',
+                      f'        <span class="more">{L["premise_test"]}{md(premise_test)}</span></div>']
         wlab = None
         if sm.get('warn_label') == 'order':
             ck.err('summary.warn_label', '"order" is gone: the label of ord is 배포 순서 by itself, and no order prevents a yes. Use null, "stored", or "flag"')
@@ -865,15 +905,33 @@ class Renderer:
                 card1.append(f'      <p class="places"><a href="#compat">{L["places"](nb, nu, end)}</a></p>')
         if data_warn:
             card1.append(f'      <div class="warn"><b>{L["existing"]}</b><span>{md(data_warn)}</span></div>')
-        card1.append(f'      <div class="warn back{" ok" if rbk == "ok" else ""}"><b>{L["back"][rbk]}</b><span>{md(ck.text(rb, "text", "summary.rollback"))}</span></div>')
+        last = ck.text(rb, 'last', 'summary.rollback', null=True)
+        if rbk_in == 'no' and not last:
+            ck.err('summary.rollback.last', 'required with kind no: the last moment at which redeploying the previous version is still enough, as a phrase')
         later = rb.get('later')
+        orows_in = order.get('rows') if isinstance(order, dict) else None
+        orows_in = [r for r in orows_in if isinstance(r, dict)] if isinstance(orows_in, list) else []
+        steps = [r.get('step') for r in orows_in]
+        gone = [n for m in STEP_REF.finditer(last or '') for n in m.groups() if n and int(n) not in steps]
+        if gone:
+            ck.err('summary.rollback.last', f'names step {gone[0]}, ' + ('which summary.order does not have' if steps else 'and there is no summary.order'))
+        if rbk_in == 'ok' and isinstance(later, dict):
+            if last:
+                ck.err('summary.rollback.last', 'leave it out: with kind ok and a later block the last moment is that step, and the script writes it')
+            last = L['last_step'](later.get('step'))   # with a later block the last moment is that step, already on the page
+        card1.append(f'      <div class="warn back{" ok" if rbk == "ok" else ""}"><b>{L["back"][rbk]}</b><span>{md(ck.text(rb, "text", "summary.rollback"))}</span>'
+                     + (f'\n        <span class="more">{L["last"]}{md(last)}</span>' if last else '') + '</div>')
         if later is not None:
             lp = 'summary.rollback.later'
             later = ck.obj(later, lp, ['step', 'kind', 'text'])
             lk = ck.enum(later, 'kind', lp, ['ok', 'no', 'unverified'])
             ls = ck.int_(later, 'step', lp, lo=1)
-            orows_in = order.get('rows') if isinstance(order, dict) else None
-            steps = [r.get('step') for r in orows_in if isinstance(r, dict)] if isinstance(orows_in, list) else []
+            numbered = [r for r in orows_in if type(r.get('step')) is int]
+            # When no row names a TO-BE commit (a merge commit in its place), any commit is taken for this change
+            shipped = [r['step'] for r in numbered if self.ours(r.get('commit'))] or [r['step'] for r in numbered if shas(r.get('commit'))]
+            if ls in steps and shipped and ls <= min(shipped):
+                ck.err(join(lp, 'step'), f'step {ls} is not after step {min(shipped)}, the first one that ships this change: summary.rollback.kind already says '
+                       'what holds right after the deploy')
             if ls not in steps:
                 ck.err(join(lp, 'step'), f'no row of summary.order has step {ls}; a step this change does not ship is not a later rollback')
             if lk is not None and lk == rbk_in:
@@ -883,6 +941,8 @@ class Renderer:
                 card1.append(f'      <div class="warn back later{" ok" if lk == "ok" else ""}"><b>{L["back_later"](ls, L["back"][lk])}</b><span>{md(lt)}</span></div>')
         if ship:
             card1.append(f'      <p class="ship"><b>{L["ship"]}</b>{md(ship)}</p>')
+
+        merge = self.merge(sm, badge, premise, ship, order)
 
         uc_in = d.get('user_changes')
         uc_none = isinstance(uc_in, dict) and 'none' in uc_in
@@ -912,8 +972,15 @@ class Renderer:
                 ck.obj(r, p, ['step', 'pr', 'commit', 'after'])
                 if not isinstance(r, dict):
                     continue
+                cell = ck.text(r, 'commit', p)
+                if cell and not (shas(cell) or NO_COMMIT.match(cell) or UNWRITTEN.search(cell) or UNKNOWN.match(cell)):
+                    ck.err(join(p, 'commit'), f'expected a sha, 「{L["no_commit"]}」, 「{L["unwritten"]}」, or 「{L["unknown"]}」, got 「{cell}」. A step that ships no '
+                           f'commit of this change (a command, another team\'s deploy) has 「{L["no_commit"]}」')
                 orows.append(f'          <tr><td>{ck.int_(r, "step", p, lo=1)}</td><td>{md(ck.text(r, "pr", p))}</td>'
-                             f'<td>{commit(ck.text(r, "commit", p))}</td><td>{md(ck.text(r, "after", p))}</td></tr>')
+                             f'<td>{commit(cell)}</td><td>{md(ck.text(r, "after", p))}</td></tr>')
+            nums = [r['step'] for r in order.get('rows') or [] if isinstance(r, dict) and type(r.get('step')) is int] if isinstance(order, dict) else []
+            if nums and (nums != sorted(nums) or len(set(nums)) != max(nums)):
+                ck.err('summary.order.rows', f'steps numbered {", ".join(map(str, nums))}: number them 1, 2, 3 from top to bottom, in the order they happen')
             note = ck.text(order, 'note', 'summary.order', null=True) if isinstance(order, dict) else None
             oh = ''.join(f'<th>{x}</th>' for x in L['order_head'])
             order_html = ['    <div class="card order">', f'      <h4>{L["order_h"]}</h4>', '      <table class="ft">',
@@ -973,15 +1040,33 @@ class Renderer:
         if 'screen' in changed and not screen_moved and 'screen' not in seen:
             ck.err('unchanged', 'screen is not listed, but no scenario changes its 화면 cell and there is no screen section')
 
+        comp_html = []
         if compat is not None and isinstance(compat, dict):
             ch = ''.join(f'<th>{x}</th>' for x in L['compat_head'])
-            sec_html += ['', f'  <h2 id="compat">{L["layer"]["compat"]}</h2>', f'  <p class="lead">{md(ck.text(compat, "lead", "compat"))}</p>',
+            comp_html = ['', f'  <h2 id="compat">{L["layer"]["compat"]}</h2>', f'  <p class="lead">{md(ck.text(compat, "lead", "compat"))}</p>',
                          *([f'  <details><summary>{L["compat_fold"]} {L["rows"](len(rows_html))}</summary>'] if badge == 'no' and len(rows_html) > 4 else []),
                          '  <table class="ft">', f'    <thead><tr>{ch}</tr></thead>', '    <tbody>', *rows_html, '    </tbody>', '  </table>',
                          *(['  </details>'] if badge == 'no' and len(rows_html) > 4 else [])]
+            # How far the search went. A 「no」 reads as if everything had been looked at, so the page says how many places were, and which were not
+            if compat.get('reach') is not None:
+                rc = ck.obj(compat['reach'], 'compat.reach', ['what', 'found', 'followed'], ['left'])
+                what, left = ck.text(rc, 'what', 'compat.reach'), ck.text(rc, 'left', 'compat.reach', null=True)
+                found, followed = ck.int_(rc, 'found', 'compat.reach', lo=0), ck.int_(rc, 'followed', 'compat.reach', lo=0)
+                if any(type(rc.get(k)) is not int or rc[k] < 0 for k in ('found', 'followed')):
+                    pass    # already reported; what follows from a wrong count would only mislead
+                elif followed > found:
+                    ck.err('compat.reach.followed', f'{followed} places followed, but only {found} found')
+                elif followed < found and left is None:
+                    ck.err('compat.reach.left', f'required: {found - followed} of the {found} places were not followed. Name them by what they do for a person')
+                elif followed == found and left is not None:
+                    ck.err('compat.reach.left', 'expected null: every place found was followed. A place you did not read lowers followed')
+                comp_html.append(f'  <p class="reach"><b>{L["reach_h"]}</b>{md((what or "").rstrip(". :"))}: {L["reach"](found, followed, md((left or "").rstrip(". ")))}</p>')
             partial = ck.text(compat, 'partial', 'compat', null=True)
             if partial:
-                sec_html.append(f'  <p class="note">{L["partial"]}{md(partial)}</p>')
+                comp_html.append(f'  <p class="note">{L["partial"]}{md(partial)}</p>')
+        # Who breaks decides the merge, so with a badge other than no the table comes before the scenarios; with no it is evidence, after them
+        if badge == 'no':
+            sec_html, comp_html = sec_html + comp_html, []
         if unchanged:
             sec_html += ['', f'  <h2>{L["unchanged_h"]}</h2>']
             for ly in LAYERS + ['compat']:
@@ -1019,10 +1104,69 @@ class Renderer:
                *[repo_tag(r, i) for i, r in enumerate(repos)],
                f'    <span>{L["prs"](ck.int_(d, "prs", "", lo=0))}</span>', f'    <span>{esc(date or "")}</span>', '  </div>',
                '  <ul class="layers">', f'    {pills}', '  </ul>', '',
-               f'  <section class="sum" aria-label="{L["sum_aria"]}">', '    <div class="card">', *card1, '    </div>',
-               '    <div class="card">', f'      <h4>{L["uc_h"]}</h4>', *uc_card, '    </div>', *order_html,
-               '  </section>', '', scope, '', *asks, '', *scen, '', *base, '', *chain, *sec_html, '</main>']
+               f'  <section class="sum" aria-label="{L["sum_aria"]}">', *merge, '    <div class="card">', *card1, '    </div>',
+               *order_html, '    <div class="card">', f'      <h4>{L["uc_h"]}</h4>', *uc_card, '    </div>',
+               '  </section>', '', scope, '', *asks, *comp_html, '', *scen, '', *base, '', *chain, *sec_html, '</main>']
         return '\n'.join(out) + '\n'
+
+    def tobe(self):
+        """The commit cells of the TO-BE rows of the base table."""
+        base = self.doc.get('base')
+        rows = base.get('rows') if isinstance(base, dict) else None
+        return [str(r[2]) for r in rows if isinstance(r, list) and len(r) == 4 and r[0] == 'tobe'] if isinstance(rows, list) else []
+
+    def ours(self, cell):
+        """Whether a commit cell of the order ships this change: a commit still to be written, or one that a TO-BE cell names. A bundle
+        ships its PRs one by one, so there any commit may be one of them."""
+        cell, prs, cells = str(cell or ''), self.doc.get('prs'), self.tobe()
+        return bool(UNWRITTEN.search(cell) or shas(cell) and (type(prs) is not int or prs > 1 or not cells
+                                                              or any(same_commit(x, h) for x in shas(cell) for c in cells for h in shas(c))))
+
+    def merge(self, sm, badge, premise, ship, order):
+        """The first line of the page: can this change be merged as it is. The kind is the writer's judgement; a kind that the rest
+        of the page contradicts is refused."""
+        ck, L, p = self.ck, self.L, 'summary.merge'
+        if sm.get('merge') is None:
+            ck.err(p, 'write {"kind": "go", "after", or "no", "text": "<one or two sentences>"} (SKILL.md step 6)')
+            return []
+        m = ck.obj(sm.get('merge'), p, ['kind', 'text'], ['act'])
+        kind = ck.enum(m, 'kind', p, ['go', 'after', 'no'])
+        act = ck.enum(m, 'act', p, ['merge', 'ship'], null=True) or ('merge' if self.doc.get('prs') else 'ship')
+        text = md(ck.text(m, 'text', p))
+        rows = order.get('rows') if isinstance(order, dict) else None
+        rows = [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+        # The commits of each TO-BE row of the base table; none for a working tree, whatever commit it stands on
+        heads = [[] if WORK_TREE.search(c) else shas(c) for c in self.tobe()]
+        known = [h for hs in heads for h in hs]
+        if kind == 'go':
+            if badge == 'yes' and sm.get('warn_label') != 'flag':
+                ck.err(join(p, 'kind'), 'go with the badge yes: a call site stays broken whatever order this ships in. Use no when an edit to this '
+                       'change avoids that, after when its owner has to accept or check it first')
+            if sm.get('downtime') is True:
+                ck.err(join(p, 'kind'), 'go while summary.downtime says the service has to stop; use after, and let the text say that the hour comes first')
+            if premise:
+                ck.err(join(p, 'kind'), 'go while summary.premise names something nobody checked that would change this answer; use after, and let the text name the test')
+            steps = [r['step'] for r in rows if isinstance(r.get('step'), int)]
+            lead = [str(r.get('commit')) for r in rows if steps and r.get('step') == min(steps)]
+            if lead and not any(map(self.ours, lead)):
+                ck.err(join(p, 'kind'), f'go while the first step of summary.order is not a commit of this change (「{", ".join(lead)}」); use after, and let the '
+                       'text name that step. The row that ships this change has its TO-BE commit from the base table; a commit that belongs to this change is named in '
+                       'a TO-BE cell there')
+        # Against the order, only when every TO-BE is a commit: with a working tree among them, 커밋 전 is that tree and not an edit to come
+        if heads and all(heads):
+            shipped = [x for c in [r.get('commit') for r in rows] + [ship] for x in shas(c)]
+            waits = [join(join('summary.order.rows', i), 'commit') for i, r in enumerate(rows) if UNWRITTEN.search(str(r.get('commit')))]
+            # A sentence that names the TO-BE commit ships that one, whatever else it says about a time before a commit
+            if ship and UNWRITTEN.search(ship) and not any(same_commit(x, h) for x in shas(ship) for h in known):
+                waits.append('summary.ship')
+            if kind in ('go', 'after') and waits:
+                ck.err(join(p, 'kind'), f'{kind} while {", ".join(waits)} ships a commit that is still to be written (「{L["unwritten"]}」). When this change has to '
+                       'be edited first, use no and let the text name the edit. A step that ships no commit of this change (another team\'s deploy) has '
+                       f'「{L["no_commit"]}」, new code that is not part of this change stays out of the table, and a ship that sends this change out names its TO-BE commit')
+            if kind == 'no' and all(any(same_commit(x, h) for x in shipped for h in hs) for hs in heads):
+                ck.err(join(p, 'kind'), f'no while the rollout order still ships {", ".join(hs[0] for hs in heads)}; the row of the edited commit has '
+                       f'「{L["unwritten"]}」 as its commit, and ship names no sha')
+        return [f'    <div class="merge {kind or "after"}"><b role="heading" aria-level="2">{L["merge"][act][kind or "after"]}</b><span>{text}</span></div>']
 
     def asks(self, a):
         ck, L = self.ck, self.L
@@ -1040,7 +1184,7 @@ class Renderer:
             body = none_card(c, p)
         else:
             ck.obj(c, p, ['items'])
-            items = ck.lst(c, 'items', p, lo=1) if isinstance(c, dict) else []
+            items = ck.lst(c, 'items', p, lo=1, hi=6) if isinstance(c, dict) else []
             vals = []
             for i, it in enumerate(items):
                 ip = join(join(p, 'items'), i)
@@ -1117,6 +1261,7 @@ class Renderer:
             new = ck.text(it, 'new', p, null=True)
             title = md(ck.text(it, 'title', p))
             cells = ck.lst(it, 'cells', p, lo=6, hi=6)
+            cells = [self.cell(c, join(join(p, 'cells'), k)) for k, c in enumerate(cells)]
             kinds = []
             for k, c in enumerate(cells[:6]):
                 cp = join(join(p, 'cells'), k)
@@ -1156,8 +1301,8 @@ class Renderer:
                     if not new:
                         a = ck.text(c, 'a', cp)
                         pa = f'<span class="pill a hatch"><em>{md(a)}</em></span>'
-                        self.chip(a, join(cp, 'a'))
-                    self.chip(c.get('b'), join(cp, 'b'))
+                        self.chip(a, join(cp, 'a'), ndiff)
+                    self.chip(c.get('b'), join(cp, 'b'), ndiff)
                     rail.append(f'        <a class="step diff" href="#{sid}-p{st}" data-step="{st}"><span class="sh"><b>{st}</b><span class="nm">{nm}<span class="sk">{sk}</span></span>'
                                 f'<i class="kd {kind}" aria-hidden="true">{KD[kind]}</i></span>{pa}<span class="pill b"><em>{b}</em></span></a>')
                     gist = md(ck.text(c, 'gist', cp))
@@ -1184,6 +1329,8 @@ class Renderer:
                 panels += ['', f'      <article class="panel" id="{sid}-p{st}" data-step="{st}">',
                            f'        <h4 class="p-head"><b>{st}</b>{nm} <span class="sk">{sk}</span>{sm}<span class="{stcls}">{gist}</span></h4>',
                            *['        ' + x for x in blk], *srcl, '      </article>']
+            # The changed steps share the width that the unchanged ones do not need
+            cols = '' if ndiff in (0, 6) else ' style="--rail: ' + ' '.join('minmax(0, 1fr)' if x else 'var(--stub)' for x in diff) + '"'
             stage_html = []
             for k, stg in enumerate(stages, 1):
                 stage_html += [''] + ['    ' + x for x in self.stage(stg, join(join(p, 'stages'), k - 1), sid, k=k)]
@@ -1191,7 +1338,7 @@ class Renderer:
                      f'      <span class="scn-no">{L["scn"](n)}</span>', f'      <h3>{title}</h3>', f'      <span class="tally">{tally}</span>',
                      '    </div>', *head, '', '    <div class="railwrap">',
                      '      <div class="lanes" aria-hidden="true"><span class="a">AS-IS</span><span class="b">TO-BE</span></div>',
-                     '      <div class="rail">', *rail, '      </div>', '    </div>', '    <div class="rail-foot nojs-hide">',
+                     f'      <div class="rail"{cols}>', *rail, '      </div>', '    </div>', '    <div class="rail-foot nojs-hide">',
                      f'      <span>{L["rail_foot"]}</span>', f'      <button class="btn" type="button" data-all aria-pressed="false">{L["all"]}</button>',
                      '    </div>', '', '    <div class="panels">', *panels[1:], '    </div>', *stage_html, '  </section>']
         lg = L['legend']
@@ -1201,11 +1348,23 @@ class Renderer:
                 f'    <span>{lg[2]}</span>', '  </p>', *secs[1:]] if secs else \
                [f'  <h2>{L["scn_h"]}</h2>', f'  <p class="lead">{md(ck.text(s, "lead", "scenarios"))}</p>']
 
-    def chip(self, v, path):
+    def cell(self, c, p):
+        """An unchanged cell is written {"same": evidence} or {"na": reason}. The code below reads the long form."""
+        k = next((k for k in ('same', 'na') if isinstance(c, dict) and k in c and c.get('kind', k) == k), None)
+        if k is None:
+            return c
+        self.ck.obj(c, p, [k], ['name', 'missing', 'kind'])
+        blocks = [{'type': 'same', 'text': self.ck.text(c, k, p) or '-'}]
+        if c.get('missing') is not None:
+            blocks.append({'type': 'missing', 'text': self.ck.text(c, 'missing', p) or '-'})
+        return {'name': c.get('name'), 'kind': k, 'blocks': blocks}
+
+    def chip(self, v, path, ndiff):
         if isinstance(v, str):
-            shown = re.sub(r'<[^>]+>', '', md(v))
-            if len(html.unescape(shown)) > self.L['chip_max']:
-                self.ck.err(path, f'chip 「{v}」 is {len(html.unescape(shown))} characters; keep it to {self.L["chip_max"]} (about ten)')
+            shown = html.unescape(re.sub(r'<[^>]+>', '', md(v)))
+            most = self.L['chip_max'][max(ndiff, 1) - 1]
+            if len(shown) > most:
+                self.ck.err(path, f'chip 「{v}」 is {len(shown)} characters; with {ndiff} changed cells keep it to {most}')
 
     def scn_head(self, it, p, sid, new):
         ck, L = self.ck, self.L
@@ -1401,7 +1560,7 @@ INCLUDE = re.compile(r'<!--\s*include:\s*(.+?)\s*-->')
 
 def fill_counts(body, lang, base):
     """Counts 추정:, 확인하지 못함, 실물 없음 the way structure_lint.py does, over the body with its includes pulled in.
-    Returns (body, how many of them the summary has to answer for, how many there are)."""
+    Returns (body, those the summary has to answer for, how many there are)."""
     lint = load_lint()
     root = os.path.realpath(base)
 
@@ -1427,13 +1586,18 @@ def fill_counts(body, lang, base):
 
 
 def premise_errors(doc, need, total):
-    """The page marks what it could not check; the summary has to say whether its conclusion rests on any of it."""
+    """The page marks what it could not check; the summary has to say whether its conclusion rests on any of it. Places the search
+    found and nobody read are such an item too: 「깨지는 호출처가 없다」 over 12 unread places is a guess."""
     p = doc['summary'].get('premise')
-    if need and p is None:
-        return [f'summary.premise: required: the page marks {need} item(s) as assumed, not verified, or not available. Write the one the '
-                'badge, the rollout order, the conclusion, a user_changes row, or the rollback would change with, or {"none": "<why none of them would>"} '
-                '(document.md, "Unverified premise")']
-    if not total and p is not None:
+    reach = doc['compat'].get('reach') if isinstance(doc.get('compat'), dict) else None
+    counts = [reach.get(k) for k in ('found', 'followed')] if isinstance(reach, dict) else []
+    unread = counts[0] - counts[1] if len(counts) == 2 and all(type(n) is int for n in counts) else 0
+    if (need or unread > 0) and p is None:
+        what = [f'the page marks {len(need)} item(s) as assumed, not verified, or not available ({"; ".join(f"「{x}」" for x in need[:4])})'] if need else []
+        what += [f'compat.reach leaves {unread} place(s) unread'] if unread > 0 else []
+        return [f'summary.premise: required: {" and ".join(what)}. Write the one that would change summary.merge if you knew it came out the worse '
+                'way, or {"none": "<why the merge line holds either way>"} (document.md, "Unverified premise")']
+    if not total and unread <= 0 and p is not None:
         return ['summary.premise: expected null: the page marks nothing as assumed, not verified, or not available. Mark the item where it '
                 'stands, or use null']
     return []

@@ -18,7 +18,10 @@
   되돌리기 가능 Rollback possible · 배포만 되돌리면 안 됨 Redeploying is not enough · 되돌리기 확인하지 못함 Rollback not verified · 배포 Ship · 확인하지 못함 Not verified · 순서 N 뒤: 배포만 되돌리면 안 됨 After step N: redeploying is not enough
   옛 버전에서 값이 사라짐 Old version loses data (badge upd, with the warning label 값이 사라짐 Data lost)
   Warning label: 배포하면 깨짐 Breaks on release · 켜면 깨짐 Breaks when turned on · 쌓인 데이터 Stored data · 배포 순서 Rollout order
-  확인하지 못한 전제 Unverified premise · 이 가운데 결론이 기대는 것은 없다. The conclusion rests on none of them.
+  Merge line: 이대로 머지해도 된다 OK to merge as is · 머지 전에 할 일이 있다 Something to do before merging · 이대로 머지하면 안 된다 Do not merge as is
+    (nothing left to merge: 이대로 내보내도 된다 OK to ship as is · 내보내기 전에 할 일이 있다 Something to do before shipping · 이대로 내보내면 안 된다 Do not ship as is)
+  확인하는 법: How to find out: · 되돌릴 수 있는 마지막 때: Last moment to go back: · 순서 N 전 before step N
+  확인하지 못한 전제 Unverified premise · 맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. Apart from what the top line names, nothing marked here would change its answer.
   머지와 배포 순서 Merge and rollout order · 커밋 Commits
   추정: Assumed: · 확인 범위 Checked · 다시 돌린 주장 N건 N claims re-run · 고친 것 N건 N corrected · 다시 돌리지 않음 not re-run · 추정 N건 N estimates · 확인하지 못함 N건 N not verified · 실물 없음 N건 N not available
   배포 중 구버전 서버 Old server during the deploy · 갈래 Branch
@@ -35,7 +38,8 @@
            호출처 Consumer · 구 스펙 사용 Uses old contract · breaking 조건 Breaks when · 안전해지는 시점 Safe after
            이슈 AC와 사용자 행동 Acceptance criterion (no issue: 사용자 행동 User action) · 맡은 PR Covered by
   Badge: breaking change · 배포 순서를 어기면 깨짐 Breaks if rollout order is wrong · 새로고침 전까지 깨짐 Broken until reloaded · 호환 Compatible · 리포 밖 호출처 Outside the repo · 중단 필요 Needs downtime · 만료 전까지 Until expired · 배포가 끝날 때까지 Until the deploy ends
-  Phase: 확장 단계 Expand step · 옮기기 단계 Migrate step · 축소 단계 Contract step · 옛 방식 바로 종료 Old way ends at once · 켜기 turn on
+  Phase: 확장 단계: 새것을 더하고 옛것은 남김 Expand step: adds the new, keeps the old · 옮기기 단계: 호출처를 새것으로 옮김 Migrate step: moves use to the new
+         축소 단계: 되던 것을 없애거나 막음 Contract step: removes or refuses what worked · 옛 방식 바로 종료: 새것을 더하면서 옛것을 없앰 Old way ends at once: adds the new, removes the old · 켜기 turn on
 -->
 <main>
   <h1>{{title: one sentence on the change the user sees}}</h1>
@@ -54,8 +58,11 @@
   </ul>
 
   <!-- Summary. A reader must be able to decide from this alone. 3 or fewer per group.
-       First card: the decision (badge, conclusion, warning, rollback). Second: what changes for the user. Third, across both: the rollout order, when it has two or more steps -->
+       First the merge line, across both columns. Left card: the decision (badge, conclusion, warning, rollback).
+       Right: the rollout order, when it has two or more steps, then what changes for the user -->
   <section class="sum" aria-label="요약">
+    <!-- Can this commit be merged as it is. One of go, after, no, with its fixed label. Rules: SKILL.md step 6. The text: what the reader has to do or accept, first -->
+    <div class="merge {{go|after|no}}"><b role="heading" aria-level="2">{{이대로 머지해도 된다 / 머지 전에 할 일이 있다 / 이대로 머지하면 안 된다}}</b><span>{{the edit it waits for, what comes first, or why it is fine and what merging accepts}}</span></div>
     <div class="card">
       <!-- One badge. Choose the worst case (yes > ord > upd > no). The four are mutually exclusive. Rules: references/compatibility.md
            yes  breaking change          an old call site stays broken until it is replaced
@@ -71,13 +78,15 @@
       <span class="downtime">중단 필요</span>
       <!-- Change phase, right after the badge (after 중단 필요 when present), only when the Data or API spec layer changed; delete it otherwise.
            Rules: references/compatibility.md, "Change phase". One of, class and label:
-             expand 확장 단계 · migrate 옮기기 단계 · contract 축소 단계 · swap 옛 방식 바로 종료 -->
+             expand 확장 단계: 새것을 더하고 옛것은 남김 · migrate 옮기기 단계: 호출처를 새것으로 옮김
+             contract 축소 단계: 되던 것을 없애거나 막음 · swap 옛 방식 바로 종료: 새것을 더하면서 옛것을 없앰 -->
       <span class="phase {{expand|migrate|contract|swap}}">{{the label for the class you picked}}</span>
       <!-- Conclusion within 100 characters for ko, 160 for en. In the user's words: no field names, status codes, or other identifiers -->
       <p class="verdict">{{one-sentence verdict: what changes, and what differs for whom}}</p>
-      <!-- Only when the badge, the rollout order, the conclusion, a user-change row, or the rollback rests on something the page marks 추정: / 확인하지 못함 / 실물 없음; otherwise delete it
-           and end the scope line with <span class="rests">이 가운데 결론이 기대는 것은 없다. {{why}}</span>. Rules: references/document.md, "Unverified premise" -->
-      <div class="warn premise"><b>확인하지 못한 전제</b><span>{{what was not checked, and what holds if it is false}}</span></div>
+      <!-- Only when something the page marks 추정: / 확인하지 못함 / 실물 없음 would change the merge line if you knew it came out the worse way; otherwise delete it
+           and end the scope line with <span class="rests">맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. {{why}}</span>. Rules: references/document.md, "Unverified premise" -->
+      <div class="warn premise"><b>확인하지 못한 전제</b><span>{{what was not checked, every way it can come out, and what hangs on it}}</span>
+        <span class="more">확인하는 법: {{the command, query, or person that tells the outcomes apart, and what each result means}}</span></div>
       <!-- For every badge except no; delete the block if no. Label: 배포 순서 for badge ord, 배포하면 깨짐 for yes (켜면 깨짐 when it breaks only once a flag is turned on, 리포 밖 호출처 when yes comes from an
            outside consumer you could not look at: who was not checked, what would break them, who can confirm), 새로고침 전까지 (or 재시작, 업데이트) for badge upd.
            Body: who experiences what, and until when; two sentences at most. The rollout order table covers the preventing order -->
@@ -91,7 +100,8 @@
            되돌리기 가능: class="warn back ok" (a plain line). The other two: class="warn back".
            Body in plain words: what happens if we go back, and what the way back is (a backup taken before the deploy). The error text may follow in <code>.
            A change behind a flag: with 되돌리기 가능 the body starts with turning the flag off; with 배포만 되돌리면 안 됨 it starts with why (references/compatibility.md, "Behind a flag") -->
-      <div class="warn back"><b>{{되돌리기 가능 / 배포만 되돌리면 안 됨 / 되돌리기 확인하지 못함}}</b><span>{{what going back means, and the way back}}</span></div>
+      <div class="warn back"><b>{{되돌리기 가능 / 배포만 되돌리면 안 됨 / 되돌리기 확인하지 못함}}</b><span>{{what going back means, everything that stops, and the way back}}</span>
+        <span class="more">되돌릴 수 있는 마지막 때: {{순서 2 의 마이그레이션 전. Always with 배포만 되돌리면 안 됨}}</span></div>
       <!-- Only when a later row of the rollout order changes that answer; delete it otherwise. Class ok when the later label is 되돌리기 가능 -->
       <div class="warn back later"><b>순서 {{n}} 뒤: {{배포만 되돌리면 안 됨}}</b><span>{{what that step takes away, and what to do before it}}</span></div>
       <!-- One shipping unit and no order to keep: this one line replaces the rollout order card below; delete that whole card.
@@ -99,19 +109,7 @@
            Two or more steps: delete this line and keep the card -->
       <p class="ship"><b>배포</b>{{how it ships, what runs then, what is released now}}</p>
     </div>
-    <div class="card">
-      <!-- What changes for the user, one row per thing a user does. Six rows at most, the action in the user's words, no identifiers.
-           지금 is one phrase (「없음」 when the action is new). A change with no user-visible effect has no row here.
-           The per-step detail is in the scenario rails; this card does not list requests, responses, or logs -->
-      <h4>사용자에게 달라지는 것</h4>
-      <table class="ft uc">
-        <thead><tr><th>사용자 행동</th><th>지금</th><th>바뀐 뒤</th></tr></thead>
-        <tbody><tr><td>{{what the user does}}</td><td>{{one phrase, or 없음}}</td><td>{{one phrase}}</td></tr></tbody>
-      </table>
-      <!-- What happens to existing data, if anything, and where the evidence is -->
-      <p class="src">{{one line on existing data, e.g. 기존 할 일은 모두 「Inbox」 목록으로 들어간다}} 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.</p>
-    </div>
-    <!-- Rollout order card, across both columns. Two or more rows only (several PRs, or a step the breakage depends on).
+    <!-- Rollout order card: the safest order the pieces of this change allow. Two or more rows only (several PRs, or a step the breakage depends on).
          With one step, delete this card and use the 배포 line in the first card -->
     <div class="card order">
       <h4>머지와 배포 순서</h4>
@@ -126,6 +124,18 @@
              <tr><td>2</td><td><code>NEW_CHECKOUT</code> 켜기</td><td>없음</td><td>1 의 배포</td></tr> -->
       </table>
       <p class="note">{{first sentence, only with PRs in two or more repos: 리포를 적지 않은 PR 은 <default repo> 다. Then operational notes the table cannot hold, such as stacked-PR merge cautions. Then whether a released version exists (「배포된 버전은 없다. <what you checked>」). Leave out a sentence that does not apply}}</p>
+    </div>
+    <div class="card">
+      <!-- What changes for the user, one row per thing a user does. Six rows at most, the action in the user's words, no identifiers.
+           지금 is one phrase (「없음」 when the action is new). A change with no user-visible effect has no row here.
+           The per-step detail is in the scenario rails; this card does not list requests, responses, or logs -->
+      <h4>사용자에게 달라지는 것</h4>
+      <table class="ft uc">
+        <thead><tr><th>사용자 행동</th><th>지금</th><th>바뀐 뒤</th></tr></thead>
+        <tbody><tr><td>{{what the user does}}</td><td>{{one phrase, or 없음}}</td><td>{{one phrase}}</td></tr></tbody>
+      </table>
+      <!-- What happens to existing data, if anything, and where the evidence is -->
+      <p class="src">{{one line on existing data, e.g. 기존 할 일은 모두 「Inbox」 목록으로 들어간다}} 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.</p>
     </div>
   </section>
 
@@ -144,8 +154,7 @@
     <div class="card" id="ask-decide">
       <!-- What this change decided on someone's behalf: defaults, limits, what gets deleted, how long things are kept, on-screen wording,
            behaviour in edge cases. Each line is a question someone can answer yes or no to, with the current choice stated.
-           Badge not 호환, and the code shows what would have kept the old consumer working (a required field that could take a default):
-           that choice is one of the visible items, as a question. Do not recommend a design -->
+           Six at most. What the page found out is not a question: a safer split goes to the rollout order, a missed call site to the merge line -->
       <h4>정해야 할 것</h4>
       <ul><li>{{the choice the change made, then the question, e.g. 기본 목록 이름이 영어 「Inbox」다. 한국어로 바꿀까?}}</li></ul>
       <!-- Folded: the remaining items, then one line of file:line evidence per item, the visible ones included -->
@@ -164,7 +173,8 @@
     </div>
     <div class="card" id="ask-check">
       <!-- How to see it for yourself. Check items first: what to do and what must happen. When the badge is not 호환, the first item is
-           the warned breakage and, if rollback is not possible, one item checks that. Then, folded, how to get and run each version and the seed data -->
+           the warned breakage and, if rollback is not possible, one item checks that. A query or command stands in <code>, ready to run,
+           and one item says what to watch after the deploy. Then, folded, how to get and run each version and the seed data -->
       <h4>직접 확인하는 법</h4>
       <ul><li>{{what to do, then what must happen}}</li></ul>
       <details><summary>실행 방법과 나머지 {{n}}건</summary><ul>
@@ -175,6 +185,21 @@
       </ul></details>
     </div>
   </section>
+
+  <!-- Here when the badge is not 호환: who breaks decides the merge. With 호환 it is evidence and comes after the layer sections -->
+  <h2>호환성</h2>
+  <p class="lead">{{one-line conclusion of this section}}</p>
+  <table class="ft">
+    <thead><tr><th>호출처</th><th>깨질 수 있나</th><th>구 스펙 사용</th><th>breaking 조건</th><th>안전해지는 시점</th></tr></thead>
+    <tbody><tr><td>{{}}</td><td><span class="yn yes">예</span> / <span class="yn yes">순서를 어기면</span> / <span class="yn yes">새로고침 전까지</span> / <span class="yn no">아니오</span> / <span class="yn no">해당 없음</span> / <span class="yn no">확인하지 못함</span></td><td>{{}}</td><td>{{}}</td><td>{{}}</td></tr></tbody>
+  </table>
+  <!-- A request that is accepted but clears a field the old consumer does not know: the row is breaking, and its condition cell says
+       「200 이지만 <field>가 지워진다」. Old server code beside the new one (a rolling deploy, several instances): a row 「배포 중 구버전 서버」.
+       Rules for both: references/compatibility.md -->
+  <!-- How far the search went (compatibility.md, "Callers in this repo"). All of them read: 「…: {{n}}곳을 모두 끝까지 읽었다.」 -->
+  <p class="reach"><b>찾아본 범위</b>{{what you searched the repo for}}: {{n}}곳 중 {{n}}곳을 끝까지 읽었다. 읽지 않은 곳: {{by what they do for a person}}</p>
+  <!-- The warning is in the summary. Only partial rollout states here -->
+  <p class="note">부분 배포 상태: {{what happens when only one side has shipped}}</p>
 
   <h2>시나리오별 전후</h2>
   <p class="lead">{{one-line conclusion of this section, e.g. two of three scenarios change only the screen; request and response stay the same}}</p>
@@ -197,7 +222,9 @@
        Chips: changed cell    <a class="step diff" …><span class="sh">…<i class="kd add|del|mod">…</i></span><span class="pill a hatch"><em>AS-IS short value</em></span><span class="pill b"><em>TO-BE short value</em></span></a>
               unchanged cell  <a class="step" …><span class="sh">…</span><span class="pill m"><em>같음</em></span></a>
               new (신설)      delete .pill a and keep only .pill b
-       Chip values are about ten characters (e.g. 「+ imageQuality」, 「정렬 3종」). At 420px the rail folds to three steps per row and the chips keep their text -->
+       An unchanged step is a stub and the changed ones share the rest of the width: --rail on .rail, set by the script
+       (style="--rail: var(--stub) minmax(0, 1fr) …"). Chip values stay short (e.g. 「+ imageQuality」, 「정렬 3종」); the limit grows as fewer steps change.
+       At 420px the rail folds to three steps per row and a long chip wraps -->
   <section class="scn" id="s1" data-default="2">
     <div class="scn-head">
       <span class="scn-no">시나리오 1</span>
@@ -457,7 +484,7 @@
       <tbody><tr><td><code>{{}}</code></td><td>{{}}</td><td>{{}}</td><td>{{migration}}</td></tr></tbody>
     </table>
   </details>
-  <!-- After the two folded blocks, the flows that carry the newly written values (SKILL.md step 10, item 4), one per item:
+  <!-- After the two folded blocks, the flows that carry the newly written values (SKILL.md step 10, item 5), one per item:
        <ul><li>{{flow}}: {{carries the value or not}}. <code>{{file:line}}</code></li></ul> -->
 
   <h2>동작</h2>
@@ -493,18 +520,6 @@
   </table>
   <!-- The summary's 「사용자에게 달라지는 것」 already shows these rows, so this table (each row carrying its evidence, a scenario number or a test name, in its TO-BE cell) is always folded:
        wrap it in <details><summary>사용자 행동별 전후 표 ({{n}}행)</summary> … </details> -->
-
-  <h2>호환성</h2>
-  <p class="lead">{{one-line conclusion of this section}}</p>
-  <table class="ft">
-    <thead><tr><th>호출처</th><th>깨질 수 있나</th><th>구 스펙 사용</th><th>breaking 조건</th><th>안전해지는 시점</th></tr></thead>
-    <tbody><tr><td>{{}}</td><td><span class="yn yes">예</span> / <span class="yn yes">순서를 어기면</span> / <span class="yn yes">새로고침 전까지</span> / <span class="yn no">아니오</span> / <span class="yn no">해당 없음</span> / <span class="yn no">확인하지 못함</span></td><td>{{}}</td><td>{{}}</td><td>{{}}</td></tr></tbody>
-  </table>
-  <!-- A request that is accepted but clears a field the old consumer does not know: the row is breaking, and its condition cell says
-       「200 이지만 <field>가 지워진다」. Old server code beside the new one (a rolling deploy, several instances): a row 「배포 중 구버전 서버」.
-       Rules for both: references/compatibility.md -->
-  <!-- The warning is in the summary. Only partial rollout states here -->
-  <p class="note">부분 배포 상태: {{what happens when only one side has shipped}}</p>
 
   <h2>변경 없는 레이어</h2>
   <p class="note">{{layer}}: 변경 없음. {{evidence}}</p>

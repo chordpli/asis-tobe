@@ -11,13 +11,15 @@
   "summary": {
     "phase": "swap",
     "downtime": false,
+    "merge": {"kind": "go", "text": "The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip step 2."},
     "verdict": "Users can split todos into lists and use tags, due dates, and due-based reminders. All existing todos go into the default list.",
     "premise": {"none": "Two are screens that did not exist before, so there is nothing to compare. If an already open screen stopped receiving reminders, a reload would fix it, so the badge, the rollout order, and the conclusion stay the same."},
     "warn": "Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.",
     "data_warn": null,
     "rollback": {
       "kind": "no",
-      "text": "Going back to the old version after the deploy leaves the server unable to start. The way back is a backup of the DB file taken before the deploy, and everything written after it is lost. `Error: Migrate(VersionMissing(3))`"
+      "text": "Going back to the old version after the deploy leaves the server unable to start. The way back is a backup of the DB file taken before the deploy, and everything written after it is lost. `Error: Migrate(VersionMissing(3))`",
+      "last": "before the restart in step 3, when the migration runs"
     },
     "ship": null,
     "order": {
@@ -105,10 +107,6 @@
           "ev": "`static/index.html:401`"
         },
         {
-          "text": "The delivery log is deleted after 30 days. Is this period right?",
-          "ev": "`src/application/reminder_service.rs:41`"
-        },
-        {
           "text": "An error with no friendly message defined shows the server's English text as is. Should it be in Korean?",
           "ev": "`static/index.html:120`, `:142`"
         },
@@ -119,18 +117,6 @@
         {
           "text": "When the same todo is edited in two places, the later edit is discarded. Is merging needed?",
           "ev": "`static/index.html:601`"
-        },
-        {
-          "text": "The screen offers five due-based reminders: 10 minutes, 30 minutes, 1 hour, 3 hours, and 1 day before. Are more needed?",
-          "ev": "`static/index.html:193`"
-        },
-        {
-          "text": "A todo takes up to 10 tags. Tags come in 7 colors, and the default is gray. Keep it this way?",
-          "ev": "`src/domain/todo.rs:133`, `src/domain/tag.rs:40`"
-        },
-        {
-          "text": "List names take up to 50 characters and tag names up to 30. Keep it this way?",
-          "ev": "`src/domain/list.rs:24`, `src/domain/tag.rs:16`"
         }
       ]
     },
@@ -282,18 +268,7 @@
               }
             ]
           },
-          {
-            "name": null,
-            "kind": "same",
-            "small": null,
-            "src": "`src/web/mod.rs:71`, AS-IS `src/web/mod.rs:52`. `grep -rniE \"captureException|sentry|gtag|analytics|posthog\" src static Cargo.toml` exit code 1",
-            "blocks": [
-              {
-                "type": "same",
-                "text": "Both sides write the request log in one middleware. App error reporting and analytics events: not applicable. A grep for such calls finds 0 hits."
-              }
-            ]
-          },
+          {"same": "Both sides write the request log in one middleware. App error reporting and analytics events: not applicable. A grep for such calls finds 0 hits. `src/web/mod.rs:71`, AS-IS `src/web/mod.rs:52`. `grep -rniE \"captureException|sentry|gtag|analytics|posthog\" src static Cargo.toml` exit code 1"},
           {
             "name": null,
             "kind": "add",
@@ -446,18 +421,7 @@
         "cutover": null,
         "timeline": null,
         "cells": [
-          {
-            "name": null,
-            "kind": "same",
-            "small": null,
-            "src": "the same data as the setup of scenario 1.",
-            "blocks": [
-              {
-                "type": "same",
-                "text": "The state after scenario 1. There are four todos and one reminder."
-              }
-            ]
-          },
+          {"same": "The state after scenario 1. There are four todos and one reminder. The same data as the setup of scenario 1."},
           {
             "name": null,
             "kind": "add",
@@ -502,18 +466,7 @@
               }
             ]
           },
-          {
-            "name": null,
-            "kind": "same",
-            "small": null,
-            "src": null,
-            "blocks": [
-              {
-                "type": "same",
-                "text": "The evidence is the same as for the logs of scenario 1."
-              }
-            ]
-          },
+          {"same": "The evidence is the same as for the logs of scenario 1."},
           {
             "name": null,
             "kind": "add",
@@ -587,18 +540,7 @@
         "cutover": null,
         "timeline": null,
         "cells": [
-          {
-            "name": null,
-            "kind": "same",
-            "small": null,
-            "src": "the same data as the setup of scenario 1.",
-            "blocks": [
-              {
-                "type": "same",
-                "text": "“Dentist appointment” has one reminder, for 2026-11-20 at 09:00."
-              }
-            ]
-          },
+          {"same": "“Dentist appointment” has one reminder, for 2026-11-20 at 09:00. The same data as the setup of scenario 1."},
           {
             "name": null,
             "kind": "add",
@@ -661,18 +603,7 @@
               }
             ]
           },
-          {
-            "name": null,
-            "kind": "same",
-            "small": null,
-            "src": null,
-            "blocks": [
-              {
-                "type": "same",
-                "text": "The evidence is the same as for the logs of scenario 1."
-              }
-            ]
-          },
+          {"same": "The evidence is the same as for the logs of scenario 1."},
           {
             "name": null,
             "kind": "add",
@@ -1282,11 +1213,11 @@
         "safe": "From the start"
       },
       {
-        "consumer": "Open AS-IS screen: add a reminder, delete a todo",
+        "consumer": "Open AS-IS screen: add or delete a reminder, delete a todo",
         "breaks": "no",
         "until": null,
         "counts_as": null,
-        "old": "AS-IS `static/index.html:78`, `:82`",
+        "old": "AS-IS `static/index.html:78`, `:82`, `:83`",
         "when": "Never. 201, 204",
         "safe": "From the start"
       },
@@ -1336,6 +1267,7 @@
         "safe": "Not applicable"
       }
     ],
+    "reach": {"what": "calls to the server from the open AS-IS screen (AS-IS `static/index.html:75-83`, `:360`)", "found": 9, "followed": 9, "left": null},
     "partial": "the screen is embedded in the server binary, so there is no state where only one side has shipped. What remains is screens that were already open."
   },
   "unintended": []

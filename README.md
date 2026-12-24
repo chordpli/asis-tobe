@@ -8,7 +8,7 @@ A Claude Code skill that shows, on **one HTML page**, what a single change does 
 
 The page is for reviewers, QA, and planners to read before they open the code. The first screen alone should tell them whether the change is safe to merge, what breaks, and whether it can be rolled back.
 
-![Summary screen: compatibility badge and change phase, verdict, warnings, rollback, rollout order, what changes for users, and three question cards](docs/images/en/summary.png)
+![Summary screen: whether the change can be merged as it is, compatibility badge and change phase, verdict, warnings, rollback, rollout order, what changes for users, and three question cards](docs/images/en/summary.png)
 
 Full example documents: [English](examples/example-todo.en.html), [한국어](examples/example-todo.ko.html)
 
@@ -54,11 +54,12 @@ You can also call it directly with `/asis-tobe`. The document is written in Kore
 
 ### The first screen is enough to decide
 
+- **Can it be merged as it is.** The first line of the page gives one of three answers, “OK to merge as is”, “Something to do before merging”, or “Do not merge as is” (“ship” instead of “merge” when there is no PR, as in the picture above), and then what has to change or happen first. The build refuses an answer the rest of the page contradicts, such as “OK” over a breaking change.
 - **One badge.** The worst case among “Compatible”, “Broken until reloaded”, “Breaks if rollout order is wrong”, and “breaking change”. “Broken until reloaded” becomes “Old version loses data” when a reload does not bring the lost value back. A consumer outside the repo that could not be checked is judged by the contract: if the change removes, renames, or narrows something it might use, the badge is “breaking change” and a warning names who must confirm.
-- **The change phase.** When data or the API contract changes, a tag next to the badge says which step of an expand-and-contract change this is: “Expand step”, “Migrate step”, “Contract step”, or “Old way ends at once” when one release does both. Each has a usual verdict, so a badge that disagrees with it gets a second look.
-- **A one-sentence verdict.** In the user's words, with no field names or status codes. When the badge, the rollout order, or the verdict rests on something that could not be checked, that premise is written right under it, with what holds if it is false.
-- **Warnings and rollback.** Who runs into what, how many places in the compatibility table break, and whether redeploying the previous version right after shipping is enough to go back. When a later rollout step changes that answer, the step is named. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
-- **Rollout order.** One line per step, including the steps a breakage depends on (a server restart, a page reload) and turning on each flag the change sits behind. A change behind a flag is judged with the flag on, and turning the flag off is named as the first way back.
+- **The change phase.** When data or the API contract changes, a tag next to the badge says which step of an expand-and-contract change this is and what that step does, such as “Expand step: adds the new, keeps the old”. The others are “Migrate step”, “Contract step”, and “Old way ends at once” when one release does both. Each has a usual verdict, so a badge that disagrees with it gets a second look.
+- **A one-sentence verdict.** In the user's words, with no field names or status codes. When the answer on the first line would change with something that could not be checked, that premise is written right under the verdict, with every way it can come out and how to find out which one is true.
+- **Warnings and rollback.** Who runs into what, how many places in the compatibility table break, and whether redeploying the previous version right after shipping is enough to go back. The last moment at which that is still enough is named, and so is a later rollout step that changes the answer. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
+- **Rollout order.** The safest order the pieces of the change allow, even when they arrived together. One line per step, including the steps a breakage depends on (a server restart, a page reload) and turning on each flag the change sits behind. A change behind a flag is judged with the flag on, and turning the flag off is named as the first way back.
 - **What changes for users.** One row per user action, now and after.
 - **What was checked.** One line under the summary: whether the tests were run, how many claims were re-run, and how many items the page marks as assumed, not verified, or not available.
 - **Three question cards.** “To decide”, “Where to read first”, and “How to check”. They are split by what the reader asks, not by the reader's job.
@@ -91,9 +92,9 @@ A change in the data leads to a change in the API, which reaches a screen and th
 
 ### Compatibility is written per consumer
 
-For each request an already-running old page or old app sends to the new server, one row says whether it breaks, why, and when it becomes safe. A request the new server accepts while clearing a field the old page has never heard of counts as a breakage. Old server code that still runs beside the new one during a rolling deploy gets a row too. What could not be checked stays “Not verified”.
+For each request an already-running old page or old app sends to the new server, one row says whether it breaks, why, and when it becomes safe. A request the new server accepts while clearing a field the old page has never heard of counts as a breakage. Old server code that still runs beside the new one during a rolling deploy gets a row too. What could not be checked stays “Not verified”. One line under the table says how far the search went: how many places use what changed, how many of them were read to the end, and what the others are. When something breaks, this table comes right after the question cards, before the scenarios.
 
-![Compatibility table: for each request from a page that was already open, whether it breaks, the evidence, and when it becomes safe](docs/images/en/compat.png)
+![Compatibility table: for each request from a page that was already open, whether it breaks, the evidence, and when it becomes safe, with a line on how far the search went](docs/images/en/compat.png)
 
 ## When it fits and when it does not
 
@@ -202,7 +203,7 @@ CHANGELOG.md              What changed between versions
 ## Good to know
 
 - One run takes 10 to a little over 20 minutes, depending on the size of the change. It builds both versions, runs them, measures, and measures again at the end.
-- One run uses many tokens. Over 15 measured runs the median was about 70,000 output tokens and a context that grew to about 357,000 tokens. In 8 of the 15, Claude Code summarized the conversation on the way.
+- One run uses many tokens. Over 15 runs measured before 1.2.0 the median was about 70,000 output tokens and a context that grew to about 357,000 tokens. In 8 of the 15, Claude Code summarized the conversation on the way. On the changes that were run again, 1.2.0 wrote 16 to 24 percent more.
 - The document is long. Folded, it can pass 10,000px at 1280px width. It is built so that you decide on the first screen and open only what you need.
 - Consumers outside the repo cannot be seen. When the change removes or narrows something they might use, they are “Not verified” and the badge is “breaking change”. When it only adds, they are “No”.
 

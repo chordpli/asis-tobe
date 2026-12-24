@@ -10,21 +10,22 @@
     {"layer": "{{data|api|behavior|screen|user|compat, one entry per unchanged layer; empty list when every layer changed}}", "text": "{{evidence after 변경 없음.}}"}
   ],
   "summary": {
+    "merge": {"kind": "{{go|after|no: can this commit be merged as it is; decide it last}}", "text": "{{no: the edit the merge waits for. after: what comes first, and what happens without it. go: why, and what merging accepts}}"},
     "phase": "{{expand|migrate|contract|swap when data or api changed, else null}}",
     "downtime": false,
     "verdict": "{{one-sentence verdict in the user's words, no identifiers}}",
-    "premise": "{{what you could not check that the badge, the rollout order, the conclusion, a user-change row, or the rollback rests on, and what holds if it is false; or {\"none\": \"why none of them changes either way\"}; null when nothing is marked}}",
+    "premise": {"text": "{{what you could not check that would change the merge line if you knew it came out the worse way, every way it can come out, and what hangs on it; the whole field is {\"none\": \"why the merge line holds either way\"} when nothing would, null when nothing is marked}}", "test": "{{the command, query, or person that tells the outcomes apart, and what each result means}}"},
     "warn": "{{who experiences what, and until when; null when the compatibility rows are all no}}",
     "warn_label": "{{badge yes only: stored (쌓인 데이터) when a 배포 전에 쌓인 … row causes it, flag (켜면 깨짐) when it breaks only once a flag is turned on; else null}}",
     "data_warn": "{{what existing data is lost or hidden when this ships, or null}}",
-    "rollback": {"kind": "{{ok|no|unverified, right after the deploy, with the new version in use}}", "text": "{{what going back means, and the way back}}", "later": "{{{step, kind, text} when a later rollout step changes the answer, else null}}"},
+    "rollback": {"kind": "{{ok|no|unverified, right after the deploy, with the new version in use}}", "text": "{{what going back means, everything that stops, and the way back}}", "last": "{{with kind no: the last moment a redeploy is still enough, a phrase; else null}}", "later": "{{{step, kind, text} when a later rollout step changes the answer, else null}}"},
     "ship": "{{how it ships in one step, what runs then; null when order is set}}",
     "order": {
       "rows": [
-        {"step": 1, "pr": "{{[#n](PR URL) one word, or 작업 트리 커밋}}", "commit": "{{head sha, 없음, or 커밋 전}}", "after": "{{없음 / N 머지 / N 의 배포}}"},
+        {"step": 1, "pr": "{{the safest order these pieces allow: [#n](PR URL) one word, or 작업 트리 커밋}}", "commit": "{{head sha, 없음, or 커밋 전}}", "after": "{{없음 / N 머지 / N 의 배포 / N 의 배포 뒤 1시간}}"},
         {"step": 2, "pr": "{{}}", "commit": "{{}}", "after": "{{}}"}
       ],
-      "note": "{{operational notes the table cannot hold, or null; set the whole order to null when ship is set}}"
+      "note": "{{what breaks when all of it ships at once unless the merge line says it, a limit a step can hit, or null; set the whole order to null when ship is set}}"
     }
   },
   "user_changes": {
@@ -37,7 +38,7 @@
   "asks": {
     "decide": {
       "items": [
-        {"text": "{{the choice the change made, then the yes/no question}}", "ev": "{{`file:line`}}"}
+        {"text": "{{the choice the change made, then a question the page cannot answer; six items at most}}", "ev": "{{`file:line`}}"}
       ]
     },
     "read": {
@@ -49,7 +50,7 @@
       "tests": "{{`file` n→n, …. 실행 결과: 통과 n개 / 통과 n개, 실패 m개(<실패한 테스트>) / 확인하지 못함 / 테스트 없음}}"
     },
     "check": {
-      "items": ["{{what to do, then what must happen}}"],
+      "items": ["{{what to do, with the query or command in backticks, then what must happen and what a pass leaves open}}", "{{what to watch after the deploy: a metric, log line, or count that exists in the code}}"],
       "get": "{{branch, PR, or 커밋 전 작업 트리}}",
       "run": "{{`build and run commands`}}",
       "seed": "{{the data the captures and checks start from}}"
@@ -77,9 +78,7 @@
           "label": "{{1 repo #n, 2 repo #n; set timeline to null with fewer than two repos}}"
         },
         "cells": [
-          {"name": null, "kind": "same", "small": null, "gist": null,
-           "blocks": [{"type": "same", "text": "{{account, device and width, data that must already exist}}"},
-                      {"type": "missing", "text": "{{optional, screen cell only: the state that cannot be captured; delete this block otherwise}}"}], "src": null},
+          {"same": "{{an unchanged cell is this one line of evidence, or {\"na\": \"reason\"}; here: account, device and width, data that must already exist}}"},
           {"name": null, "kind": "add", "a": "{{AS-IS chip}}", "b": "{{TO-BE chip}}", "small": "{{body of what}}", "gist": "{{one field added}}",
            "blocks": [{"type": "include", "file": "s1-p2.diff.html"}], "src": "{{fixture path, test name}}"},
           {"name": null, "kind": "add", "a": "{{}}", "b": "{{}}", "small": "{{response of what}}", "gist": "{{}}",
@@ -221,6 +220,7 @@
       {"consumer": "{{}}", "breaks": "{{yes|ord|upd|no|na|unverified}}", "until": "{{reload|restart|update|expire|deploy_end for upd, else null}}", "loses": "{{true on an upd row that loses a value for good, else null}}",
        "counts_as": "{{yes for an outside consumer whose contract changed, else null}}", "old": "{{}}", "when": "{{}}", "safe": "{{}}"}
     ],
+    "reach": {"what": "{{what you searched the repo for, the pattern in backticks}}", "found": null, "followed": null, "left": "{{the places not read, by what they do for a person, or null when followed equals found}}"},
     "partial": "{{what happens when only one side has shipped, or null}}"
   },
   "unintended": []

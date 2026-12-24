@@ -11,10 +11,11 @@ What it finds:
 - paren: a parenthetical is over 40 chars. Unwrap it into a sentence or move it to an evidence line
 - strong: two or more <strong> in one paragraph. Emphasis stops being emphasis
 - quote: three or more quotation pairs (「」 or “”) in one sentence. Quote only on-screen text
-- verdict: the summary conclusion is too long (over 100 chars for ko, 160 for en)
+- verdict: the summary conclusion is too long (over 100 chars for ko, 160 for en), or the text of the merge line is (over 140 for ko, 230 for en)
 - verdict-code: the summary conclusion contains an identifier (<code>); it is written in the user's words
 - cell: a cell of a summary card (.card) table is over 25 chars (45 for en) or has two or more clauses split by sentence punctuation. Each cell of the rollout order table is one phrase
 - dense: a paragraph is too dense. Over 280 chars for ko (500 for en), or over 70% of that with more than four sentences, or over half of that with five or more identifiers (<code>). If the paragraph lists runs, commits, or items as sentences, turn it into a table
+- asked-order: a 「정해야 할 것」 item asks whether to split the change or put part of it off (「나눌까?」). The page knows the safer order: write it in the rollout order and the merge line. Keep it when it is about something else (splitting a list on the screen)
 - term-mix: two words for one concept in the same document (버전 and 판, 필드 and 칸, ...). Pick one and keep it (terms.md, "One concept, one term")
 - transl: Korean translationese shapes (~에 의해, ~에 대한, ~을 통해, ~로부터, ~로 하여금, -들 on common nouns, ~할 수 있게 된다). Rewrite as Korean (terms.md, "Korean editing")
 - link: `[text](address)` stands on the page as it was written. Only `#…` and `http(s)://…` become links; write another address as text or as code
@@ -35,6 +36,19 @@ KO_MODIFIERS = ['매우', '정말', '아주', '굉장히', '상당히', '크게'
 KO_VAGUE = ['깔끔한', '강력한', '효과적인', '효율적인', '획기적인', '직관적인', '원활한', '최적의', '다양한', '유연한', '개선된']
 EN_MODIFIERS = ['very', 'really', 'simply', 'just', 'basically', 'actually', 'quite', 'extremely', 'easily',
                 'seamlessly', 'significantly', 'greatly', 'clearly', 'obviously', 'completely']
+# The end of a question that hands the rollout order to the reader. English ship, merge, and land are also what a product does (「Should new todos land first?」),
+# so they count only with a pronoun or with what a rollout ships
+SHIPS = (r'(PRs?|pull requests?|change|commits?|migrations?|releases?|servers?|back ?end|service|api|app|page|front ?end|client|schema|column|index|flag|job|worker)')
+ASKED_ORDER = {'ko': re.compile(r'(나눌까|쪼갤까|미룰까|(따로|먼저|나눠서?|나중에) (머지할까|낼까|내보낼까|배포할까|나갈까)|(별도|다른|다음) (PR|커밋|배포|릴리스) ?((에서|(으)?로)(?!도)[^?.]*까|[을를] [^?.]{0,6}(낼까|뺄까|만들까))|(PR|커밋|배포|릴리스)( ?(둘|셋|(두|세|여러) (개|번)))?(을|를)? ?(으)?로 [^?.]{0,8}분리할까|(이|이번) (PR|커밋|배포|릴리스) ?에서[^?.]{0,20}뺄까|따로 뺄까|'
+                                r'(PR|커밋|배포|마이그레이션) ?(을|를|은|는|도|만) [^?.]*분리할까|다음 (배포|릴리스|버전)(에|으?로|까지| 때)[^?.]*까)(요)?\?'),
+               'en': re.compile(r'\b(split (it|this|them|(the |this )?(PR|pull request|change|commit|migration|release|deploy))\b|'
+                                r'(PR|pull request|change|commit|migration|release|deploy)s? be split|split (up )?into [^?.]{0,40}\b(PRs?|pull requests?|commits?|releases?|deploys?)|(ship|merge|deploy|land) (it|them|this) (separately|later|first)|'
+                                r'(should|do|does|can|could|shall) (we|the|this|these|that)( new| old)?( ' + SHIPS + r')?( be)? (ship|merge|deploy|land)(p?ed)?( the)?( new| old)?( ' + SHIPS + r')? (separately|later|first)|'
+                                r'(should|do|can|could|shall) we (ship|merge|deploy|land)( the)?( new| old)? ' + SHIPS + r' (before|after)|'
+                                r'(should|do|does|can|could) (the|this|these|that)( new| old)?( ' + SHIPS + r')?( be)? (ship|merge|deploy|land)(p?ed)? (before|after)( the)?( new| old)? ?(#\d+|' + SHIPS + r')|'
+                                r'(separate|next|later) (release|PR|pull request)|put (it|this) off)\b[^?.]*\?', re.I)}
+# The fixed words before the second line of the premise and of the rollback
+MORE_LABEL = re.compile(r'^\s*(확인하는 법|되돌릴 수 있는 마지막 때|How to find out|Last moment to go back): ')
 EN_VAGUE = ['robust', 'clean', 'powerful', 'effective', 'efficient', 'intuitive', 'seamless', 'optimal', 'various', 'improved']
 
 P = r'(?=[이가은는을를의에와과도로만,.)」\s]|$)'
@@ -64,7 +78,7 @@ KO_TRANSL = [
 SKIP_TAGS = {'script', 'style', 'pre', 'code', 'kbd', 'title'}
 VOID_TAGS = {'br', 'img', 'input', 'meta', 'link', 'hr', 'col', 'source', 'wbr', 'area', 'base', 'embed', 'track'}
 NOLONG_CLASSES = {'rail', 'prs'}   # chips and quoted PR titles are not sentences
-MUTE_CLASSES = {'where', 'erd-wrap', 'dv-body'}   # a location tag glued to the end of an impact path claim; the entity diagram's SVG labels; code and payload lines of a line diff
+MUTE_CLASSES = {'where', 'erd-wrap', 'dv-head', 'dv-body'}   # a location tag glued to the end of an impact path claim; the entity diagram's SVG labels; the name and path over a line diff, and its lines
 BLOCK_TAGS = {'p', 'li', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'summary', 'div', 'section'}
 
 
@@ -80,6 +94,7 @@ class Blocks(HTMLParser):
         self.stack = []
         self.divs = 0
         self.card_at = None
+        self.decide_at = None
         self.open = []      # (tag, kind) for every open non-void element; kind is 'nolong', 'mute' or ''
         self.nolong = 0
         self.mute = 0
@@ -110,11 +125,19 @@ class Blocks(HTMLParser):
             self.divs += 1
             if self.card_at is None and 'card' in (dict(attrs).get('class') or '').split():
                 self.card_at = self.divs
+            if dict(attrs).get('id') == 'ask-decide':
+                self.decide_at = self.divs
         if tag in BLOCK_TAGS:
             self.flush()
             self.cur = {'tag': tag, 'text': '', 'strong': 0, 'br': 0, 'verdict': 'verdict' in (dict(attrs).get('class') or ''),
-                        'scope': (dict(attrs).get('class') or '') == 'scope',
-                        'card': self.card_at is not None, 'nolong': self.nolong > 0}
+                        'scope': (dict(attrs).get('class') or '') == 'scope', 'merge': 'merge' in (dict(attrs).get('class') or '').split(),
+                        'card': self.card_at is not None, 'decide': self.decide_at is not None, 'nolong': self.nolong > 0,
+                        'labelled': bool({'warn', 'merge', 'ship'} & set((dict(attrs).get('class') or '').split()))}
+        elif tag == 'span' and self.cur is not None and (dict(attrs).get('class') or '') == 'more':
+            # The second line of a summary block (how to find out, the last moment to go back) is read as a paragraph of its own
+            at = self.cur
+            self.flush()
+            self.cur = {**at, 'text': '', 'strong': 0, 'br': 0, 'more': True}
         elif tag == 'span' and self.cur is not None and self.cur['scope'] and (dict(attrs).get('class') or '') == 'rests':
             # The reason at the end of the scope line is the author's own text, unlike the counts before it
             at = self.cur
@@ -128,6 +151,8 @@ class Blocks(HTMLParser):
                 self.cur['br'] += 1
 
     def handle_endtag(self, tag):
+        if tag == 'b' and self.cur is not None and self.cur['labelled']:    # the fixed label is not part of the author's first sentence
+            self.cur.update(text='', labelled=False)
         while self.open:
             otag, kind = self.open.pop()
             if kind == 'nolong':
@@ -139,6 +164,8 @@ class Blocks(HTMLParser):
         if tag == 'div':
             if self.card_at == self.divs:
                 self.card_at = None
+            if self.decide_at == self.divs:
+                self.decide_at = None
             self.divs = max(0, self.divs - 1)
         if tag in SKIP_TAGS:
             self.skip = max(0, self.skip - 1)
@@ -195,10 +222,17 @@ def main(argv):
         if b.get('scope'):      # the script writes this line; the reason in it is a block of its own
             continue
         text = html.unescape(b['text'])
+        if b.get('more'):
+            text = MORE_LABEL.sub('', text)
         if b.get('verdict') and len(text.replace('⟨code⟩', 'x')) > vlimit:
             hit('verdict', text, f'{len(text)} chars, limit {vlimit}')
+        mlimit = 230 if lang == 'en' else 140
+        if b.get('merge') and len(text.replace('⟨code⟩', 'x')) > mlimit:
+            hit('verdict', text, f'the merge line, {len(text)} chars, limit {mlimit}')
         if b.get('verdict') and '⟨code⟩' in text:
             hit('verdict-code', text, 'the conclusion names an identifier; say it in the user\'s words')
+        if b.get('decide') and b['tag'] == 'li' and ASKED_ORDER['en' if lang == 'en' else 'ko'].search(text):
+            hit('asked-order', text, 'write the safer order in the rollout order and the merge line')
         if b['br']:
             hit('br', text)
         for m in re.findall(r'\[[^\[\]]+\]\((?:[^()\s]+|[^()]*[/.][^()]*)\)', text):

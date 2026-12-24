@@ -1,5 +1,60 @@
 # Changelog
 
+## 1.2.0 (2026-12-24)
+
+Found by running the skill on five merged pull requests of public projects and having a model decide on each merge from the page, in five different roles. The page said what breaks and for whom, but not whether to merge, and a plain answer without the skill served that one question better in all ten readings. After these changes it still did in seven of ten.
+
+A `doc.json` written for 1.1.x needs `summary.merge`, `compat.reach`, a `test` beside the text of the premise, `rollback.last` when redeploying is not enough, a sha, 「없음」, 「커밋 전」, or 「확인하지 못함」 in the commit cells of the rollout order, and at most six items under 「정해야 할 것」. The build names what does not fit.
+
+### First screen
+
+- **The first line says whether the change can be merged as it is**: 「이대로 머지해도 된다」, 「머지 전에 할 일이 있다」, or 「이대로 머지하면 안 된다」 (OK to merge as is, Something to do before merging, Do not merge as is), and then what comes first or what has to change. The build refuses an answer that the badge, the premise, or the rollout order contradicts. The badge, the conclusion, the warning, and the rollback describe the commit as it is; when the answer is no, only the rollout order is for the edited one.
+- **The rollout order is the safest one the pieces of the change allow**, not the order they arrived in. In four of ten pages the safer order was known and stood on the page as a question to the reader. `text_lint.py` reports such a question (`asked-order`).
+- **The premise lists every way it can come out**, a value that is simply ignored included, and the test that tells them apart. An unchecked item is a premise only when knowing that it comes out the worse way would change the answer: an unknown is not judged more strictly than the same thing known. Otherwise the first line says what is then lost, and when. A pair of versions that the recommended order passes through and nobody tried is always one. A worry that nothing in the repo points to, or a flag this change introduces that might already be on, is not one.
+- **The last moment to go back.** With 「배포만 되돌리면 안 됨」 the rollback block ends with the last step before which a redeploy is still enough.
+- **The change-phase tag says what the phase does**: 「확장 단계: 새것을 더하고 옛것은 남김」 (Expand step: adds the new, keeps the old). In both rounds of reading, two or three of the five roles noted that the page never says what the bare name means.
+- **What the PR already says is told apart from what its author does not know yet.** When the title or the plan already names what the merge waits for, the first line or the note under the rollout order says so.
+- **What decides comes first.** The rollout order moved to the right of the conclusion, above what changes for users. When something breaks, the compatibility table comes right after the question cards, before the scenarios.
+- 「정해야 할 것」 holds six items at most, and only what the page cannot answer itself.
+
+### Judging
+
+- **Callers the change did not edit.** When a change starts refusing something (a function that throws without a context, a limit checked on reading, a value that is gone), every path to the refusal is listed with the line that gives it what is asked for, the ones without a user first: a webhook, a scheduled job, a queue consumer. The path is what counts, not the handler it starts from: a webhook can set the context around its own work and publish an event after it that runs without one. A path that was not followed gets a row under its own name, and a row that says 「아니오」 names what it covers. This does not find every path. On one of the five pull requests the path that broke in production was of that kind: 1.1.11 named it in two of four runs, the drafts without the next item in none of five, and this version in two of three; in the third it stood among what was not checked.
+- **How far the search went is on the page.** One line under the compatibility table says what was searched for, how many places there are, how many of them were read up to what starts them, and what the others are (`compat.reach`). The build refuses a table without it, more places read than found, and unread places without a name. Unread places count as something nobody checked: the summary names the one that would change the answer, or says why none would. Two model graders who did not know which version had written a page looked for sentences that call a path safe when it breaks. They found one in none or one of the four runs of 1.1.11, in two or three of the five runs of the drafts without the line, and in none of the three with it. A row can still read wider than what was checked: each of those three pages has one, such as a name that two webhooks share when only one was read.
+- **Reassurances are tested.** Every sentence that says something stays the same, keeps working, or can be undone is tried against the deploy window, the other ways in, and a value at the limit. The exception goes into the sentence. A sentence that says something is the only one is searched for by what it does, not by the name already at hand.
+- **A check after the deploy says what means going back**: which result is a reason to redeploy the previous version, and which one is not.
+- **One row per answer.** When the plan, the API version, or the way it is installed decides who breaks, each value is a row of the compatibility table. 「아니오」 covers the deploy itself, in both directions.
+- **An old value with a new use.** A stored id that was only shown so far and is now sent with every request gets the row 「배포 전에 저장된 …」: nobody has had a reason to find out whether the stored ones are right.
+- **A server this change calls that nobody here can read** comes first in the order: its own deploy or, when nobody here deploys it, a test call. A field its published reference documents needs neither.
+- **A fix that was tried is written as it ran.** In one run the copy that worked filled in a missing value, and the page said only to pass the field on: followed to the letter, it would have failed for everyone who has no value.
+- **Limits in the code.** A query timeout, the delay of a job, or the TTL of a cache that decides whether a step finishes is written next to that step.
+- **What counts as an order**: shipping apart what already ships on its own (a PR, a migration, a service), or a command somebody can run. An order that splits or adds code does not count.
+- A new limit or a stricter check is a contract step, an index an expand step. A migration that locks a table the repo shows to be large is a row 「배포가 끝날 때까지」; for any other table the note gives the query that counts its rows.
+
+### Build
+
+- **Pages that contradict themselves are refused**: OK to merge although the first step of the order is another team's deploy; Do not merge although the order still ships the commit, also when its sha stands in backticks or in capitals; a rollback that names a step the order does not have, or that changes at the very step that ships the change; steps that are not numbered 1, 2, 3.
+- When the premise is missing, the message quotes the items that call for one.
+- In an English page an "Assumed:" at the start of a cell was not counted when the cell before it had no full stop, in 1.1.11 too. The page then said 0 assumed.
+- In a window of half a screen (761 to 1040 pixels) a long chip wraps. It was cut.
+
+### Measuring
+
+- **Test requests go only to the server that was started.** In one eval run another program was listening on the port the run had picked, and got its test writes (it refused them all). A server started to measure gets a port nothing uses, and its listener is checked before the first request.
+
+### Scenarios
+
+- A step that did not change is one line in `doc.json` (`{"same": "…"}`), and its chip gives its width to the steps that did.
+- With several scenarios, one in which a single step changes is not drawn. A change nobody sees, such as an index, needs one scenario: the deploy that runs it.
+
+### Evals
+
+- The merge line is graded in all 18 cases. `grade.py --wrong` also turns it around.
+- `unknown-deploy-add` no longer expects a premise. `rolling-new-page` is merged knowing that old and new servers overlap, so not knowing it cannot hold the same change back; the first line says what an overlap would lose.
+- Two graders let a wrong page pass and are stricter: a test call counted as shipping the server first (`unseen-server`), and a row that breaks with the flag off (`flag-gated`). New ones refuse the tag 「중단 필요」 on a page that has not shown that the service stops.
+- More graders refuse a rollout order that would break something if it were followed: open pages reloaded before the deploy (`required-field`, `unseen-server`), a flag turned on before they are (`flag-gated`), the app's team asked after the deploy (`outside-caller`), the migration run after the new servers (`rolling-deploy`, `expand-column`, `expand-column-edit`), only some of the old servers stopped (`rolling-deploy`, `unknown-deploy`), the new version started before the queue is empty (`queued-drain`). A run that leaves no page fails every grader.
+- Two more cases. `missed-caller`: a weekly job nobody edited calls a function that now refuses it, only logs the error, and its test does not notice. `split-handler`: a handler sets what is now required around its own write, and an event the server publishes after that runs without it.
+
 ## 1.1.11 (2026-12-24)
 
 Found by reviewing twelve finished pages from seven angles (operations, API compatibility, code review, information design, skill and evals, security, first use) and by asking questions that had to be answered from the first screen alone.

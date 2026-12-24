@@ -12,9 +12,9 @@ Output: one line per grader (PASS / FAIL), then one summary line per case. With 
 to evals/LEDGER.md: date, version, case, runner, model, passed/total (weights ignored), the graders that failed, the note.
 
 --wrong grades the graders. It makes wrong versions of each document that gets full marks (the verdicts of a breaking row and
-a safe row swapped, a breaking or unchecked row dropped, an unchecked row called safe, the unverified premise dropped, the
-rollback label turned around, a rollout step dropped or swapped with the next one, the downtime tag added or dropped) and
-lists those that still get full marks. Each one is a hole in the graders, unless what it changed is not what the case is
+a safe row swapped, a breaking or unchecked row dropped, an unchecked row called safe, the merge line turned around, the
+unverified premise dropped, the rollback label turned around, a rollout step dropped or swapped with the next one, the
+downtime tag added or dropped) and lists those that still get full marks. Each one is a hole in the graders, unless what it changed is not what the case is
 about. A document that misses a grader is not used: every wrong version of it would fail too, and say nothing.
 Dependencies: standard library only.
 """
@@ -48,8 +48,8 @@ def grade(repo, case, text=None):
             if pattern[:1] == pattern[-1:] == "'":
                 pattern = pattern[1:-1].replace("''", "'")
             doc = repo / 'out/asis-tobe.html'
-            hit = doc.exists() and re.search(pattern, text or doc.read_text()) is not None
-            ok = (not hit) if meta.get('match', '').strip() == 'not_contains' else hit
+            # Without a page every grader fails, not_contains too: nothing wrong on no page is not a right page
+            ok = doc.exists() and (re.search(pattern, text or doc.read_text()) is not None) != (meta.get('match', '').strip() == 'not_contains')
         else:
             sys.exit(f'{g}: grader type {kind!r} is not supported here')
         results.append((g.stem, ok))
@@ -69,7 +69,11 @@ def wrong_versions(doc):
     for a in (m for m in rows if m[3] == '확인하지 못함'):
         yield f'unchecked row dropped: {plain(a)}', doc[:a.start()] + doc[a.end():]
         yield f'unchecked row called safe: {plain(a)}', doc[:a.start(3)] + '아니오' + doc[a.end(3):]
-    premise = re.search(r'<div class="warn premise">[^\n]*</div>', doc)
+    merge = re.search(r'<div class="merge (go|after|no)">', doc)
+    if merge:
+        turned = 'no' if merge[1] == 'go' else 'go'
+        yield f'merge line turned around: {merge[1]} to {turned}', doc[:merge.start(1)] + turned + doc[merge.end(1):]
+    premise = re.search(r'<div class="warn premise">.*?</div>', doc, re.S)
     if premise:
         yield 'premise dropped', doc[:premise.start()] + doc[premise.end():]
     for a, b in (('되돌리기 가능', '배포만 되돌리면 안 됨'), ('배포만 되돌리면 안 됨', '되돌리기 가능'), ('되돌리기 불가', '되돌리기 가능')):

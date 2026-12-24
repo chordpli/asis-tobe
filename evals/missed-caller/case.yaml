@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: missed-caller
+description: "A mail function starts refusing a call without a language. The change edits the two API routes; the Monday letter that cron runs still calls it without one, only logs the error, and its test replaces the function."
+tags: [verdict]
+runs: 1
+context:
+  scaffold_script: fixture.sh

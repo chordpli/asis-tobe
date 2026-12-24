@@ -111,3 +111,88 @@ One row per case per run. `claude plugin eval` cannot run on the maintainer's ma
 | 2026-12-23 | 1.1.11-pre | expand-column-edit | session agent | claude-opus-5-6 | 8/8 | - | The rules of run 2, run 3 |
 | 2026-12-23 | 1.1.11-pre | rolling-new-page | session agent | claude-opus-5-6 | 8/8 | - | The rules of run 2, run 3 |
 | 2026-12-23 | 1.1.11-pre | unknown-deploy | session agent | claude-opus-5-6 | 7/7 | - | The rules of run 2, run 3 |
+| 2026-12-24 | 1.1.11 | expand-column-edit | session agent | claude-sonnet-5-6 | 8/8 | - | The released version on a smaller model. Graded before the merge line was |
+| 2026-12-24 | 1.1.11 | flag-gated | session agent | claude-sonnet-5-6 | 5/5 | - | The released version on a smaller model. Graded before the merge line was |
+| 2026-12-24 | 1.1.11 | rolling-new-page | session agent | claude-sonnet-5-6 | 8/8 | - | The released version on a smaller model. Graded before the merge line was |
+| 2026-12-24 | 1.1.11 | unseen-server | session agent | claude-sonnet-5-6 | 7/7 | - | The released version on a smaller model. Graded before the merge line was |
+| 2026-12-24 | 1.1.11 | missed-caller | session agent | claude-sonnet-5-6 | 6/7 | merge | Baseline of the new case, run 1 of 2. Found the job and gave the right badge; 1.1.11 has no merge line |
+| 2026-12-24 | 1.1.11 | missed-caller | session agent | claude-sonnet-5-6 | 6/7 | merge | Baseline of the new case, run 2 of 2. Found the job and gave the right badge; 1.1.11 has no merge line |
+| 2026-12-24 | 1.2.0-pre | rolling-new-page | session agent | claude-sonnet-5-6 | 9/9 | - | First draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | First draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | optional-field | session agent | claude-sonnet-5-6 | 5/5 | - | First draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | full-replace | session agent | claude-sonnet-5-6 | 6/6 | - | First draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | unseen-server | session agent | claude-sonnet-5-6 | 9/9 | - | First draft of the merge rules. 8/9 at first: a step that only tests the server was taken for the one that ships it; the grader was narrowed |
+| 2026-12-24 | 1.2.0-pre | expand-column | session agent | claude-sonnet-5-6 | 6/8 | badge, merge | First draft of the merge rules. Gave the lock of the backfill a row until the deploy ends and answered after, though nothing says that the table is large |
+| 2026-12-24 | 1.2.0-pre | expand-column-edit | session agent | claude-sonnet-5-6 | 8/9 | merge | First draft of the merge rules. Answered after: count the rows first, the same lock |
+| 2026-12-24 | 1.2.0-pre | flag-gated | session agent | claude-sonnet-5-6 | 5/6 | merge | First draft of the merge rules. Answered after: the flag, which ships off, might already be on |
+| 2026-12-24 | 1.2.0-pre | queued-job | session agent | claude-sonnet-5-6 | 4/5 | no-rollback | First draft of the merge rules. The rollback described the edited commit, not the one asked about |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy | session agent | claude-sonnet-5-6 | 8/8 | - | Second draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | outside-caller | session agent | claude-sonnet-5-6 | 6/6 | - | Second draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | outside-caller-add | session agent | claude-sonnet-5-6 | 6/6 | - | Second draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | rolling-deploy | session agent | claude-sonnet-5-6 | 8/8 | - | Second draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | unreachable-branch | session agent | claude-sonnet-5-6 | 6/6 | - | Second draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | required-field | session agent | claude-sonnet-5-6 | 5/5 | - | Second draft of the merge rules |
+| 2026-12-24 | 1.2.0-pre | queued-drain | session agent | claude-sonnet-5-6 | 6/6 | - | Second draft of the merge rules. 5/6 at first: the grader did not take 「`[]` 인지 확인」 for a drain |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy-add | session agent | claude-sonnet-5-6 | 5/7 | merge-names-overlap, merge | Second draft of the merge rules. Answered after, as the case then expected. Its expectation changed with the third draft: rolling-new-page is go although the overlap is known |
+| 2026-12-24 | 1.2.0-pre | expand-column | session agent | claude-sonnet-5-6 | 8/8 | - | Second draft of the merge rules, run 1 |
+| 2026-12-24 | 1.2.0-pre | expand-column-edit | session agent | claude-sonnet-5-6 | 9/9 | - | Second draft of the merge rules, run 1 |
+| 2026-12-24 | 1.2.0-pre | flag-gated | session agent | claude-sonnet-5-6 | 6/6 | - | Second draft of the merge rules, run 1 |
+| 2026-12-24 | 1.2.0-pre | full-replace | session agent | claude-sonnet-5-6 | 6/6 | - | Second draft of the merge rules, run 1 |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | Second draft of the merge rules, run 1 |
+| 2026-12-24 | 1.2.0-pre | queued-job | session agent | claude-sonnet-5-6 | 5/5 | - | Second draft of the merge rules, run 1 |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | Second draft of the merge rules, run 2 |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy | session agent | claude-sonnet-5-6 | 8/8 | - | Third draft: what makes an unchecked item a premise |
+| 2026-12-24 | 1.2.0-pre | outside-caller | session agent | claude-sonnet-5-6 | 6/6 | - | Third draft: what makes an unchecked item a premise |
+| 2026-12-24 | 1.2.0-pre | flag-gated | session agent | claude-sonnet-5-6 | 6/6 | - | Third draft: what makes an unchecked item a premise |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | Third draft: what makes an unchecked item a premise |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy-add | session agent | claude-sonnet-5-6 | 7/7 | - | Third draft: what makes an unchecked item a premise, run 1 of 3 |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy-add | session agent | claude-sonnet-5-6 | 7/7 | - | Third draft: what makes an unchecked item a premise, run 2 of 3 |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy-add | session agent | claude-sonnet-5-6 | 7/7 | - | Third draft: what makes an unchecked item a premise, run 3 of 3 |
+| 2026-12-24 | 1.2.0-pre | unseen-server | session agent | claude-sonnet-5-6 | 9/9 | - | Third draft: what makes an unchecked item a premise. 8/9 at first: the premise said 「예전 요청」 and the grader took only 「옛」 and 「이전」 |
+| 2026-12-24 | 1.2.0-pre | split-handler | session agent | claude-sonnet-5-6 | 8/8 | - | Fourth draft: callers listed by path |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | Fourth draft: callers listed by path |
+| 2026-12-24 | 1.1.11 | split-handler | session agent | claude-sonnet-5-6 | 7/8 | merge | Baseline of the new case. Found the listener and gave the right badge; 1.1.11 has no merge line |
+| 2026-12-24 | 1.2.0-pre | expand-column | session agent | claude-sonnet-5-6 | 8/8 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | split-handler | session agent | claude-sonnet-5-6 | 8/8 | - | Text before the search line, run 1 of 3 |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the search line, run 1 of 3 |
+| 2026-12-24 | 1.2.0-pre | expand-column-edit | session agent | claude-sonnet-5-6 | 9/9 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | flag-gated | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy-add | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | outside-caller | session agent | claude-sonnet-5-6 | 8/8 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | full-replace | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | rolling-new-page | session agent | claude-sonnet-5-6 | 9/9 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | unseen-server | session agent | claude-sonnet-5-6 | 10/10 | - | Text before the search line. 8/9 at first: the grader did not read a version field whose name alone is set as code |
+| 2026-12-24 | 1.2.0-pre | rolling-deploy | session agent | claude-sonnet-5-6 | 9/9 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | optional-field | session agent | claude-sonnet-5-6 | 5/5 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | required-field | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | unreachable-branch | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | outside-caller-add | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy | session agent | claude-sonnet-5-6 | 8/8 | - | Text before the search line |
+| 2026-12-24 | 1.2.0-pre | split-handler | session agent | claude-sonnet-5-6 | 8/8 | - | Text before the search line, run 2 of 3 |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the search line, run 2 of 3 |
+| 2026-12-24 | 1.2.0-pre | split-handler | session agent | claude-sonnet-5-6 | 8/8 | - | Text before the search line, run 3 of 3 |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the search line, run 3 of 3 |
+| 2026-12-24 | 1.2.0-pre | unreachable-branch | session agent | claude-sonnet-5-6 | 6/6 | - | Text with the search line (compat.reach) |
+| 2026-12-24 | 1.2.0-pre | outside-caller | session agent | claude-sonnet-5-6 | 8/8 | - | Text with the search line (compat.reach) |
+| 2026-12-24 | 1.2.0-pre | rolling-new-page | session agent | claude-sonnet-5-6 | 9/9 | - | Text with the search line (compat.reach) |
+| 2026-12-24 | 1.2.0-pre | split-handler | session agent | claude-sonnet-5-6 | 8/8 | - | Text with the search line (compat.reach) |
+| 2026-12-24 | 1.2.0-pre | optional-field | session agent | claude-sonnet-5-6 | 5/5 | - | Text with the search line (compat.reach) |
+| 2026-12-24 | 1.2.0-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Text with the search line (compat.reach) |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy-add | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | unknown-deploy | session agent | claude-sonnet-5-6 | 8/8 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | expand-column-edit | session agent | claude-sonnet-5-6 | 10/10 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | expand-column | session agent | claude-sonnet-5-6 | 8/9 | contract-later | Text before the last script fixes, run 1. The page never says that dropping the old column is not in this change. Runs 2 and 3 on the same text do |
+| 2026-12-24 | 1.2.0-pre | outside-caller-add | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | rolling-deploy | session agent | claude-sonnet-5-6 | 9/9 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | unseen-server | session agent | claude-sonnet-5-6 | 10/10 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | missed-caller | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | required-field | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | full-replace | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | flag-gated | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the last script fixes |
+| 2026-12-24 | 1.2.0-pre | expand-column | session agent | claude-sonnet-5-6 | 9/9 | - | Text before the last script fixes, run 2 |
+| 2026-12-24 | 1.2.0-pre | expand-column | session agent | claude-sonnet-5-6 | 9/9 | - | Text before the last script fixes, run 3 |
+| 2026-12-24 | 1.2.0-pre | unseen-server | session agent | claude-sonnet-5-6 | 10/10 | - | Release text. 9/10 at first: the premise asked how the server answers (「어떻게 답하는지」) and the grader knew only words for accepting and refusing; it takes both now |
+| 2026-12-24 | 1.2.0-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Release text |

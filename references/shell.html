@@ -269,12 +269,13 @@
   .js .step.on { box-shadow: 0 0 0 5px var(--surface), 0 0 0 7px var(--fg); background: var(--surface); color: var(--fg); }
   .js .scn:not(.all) .step.on::after { content: ""; position: absolute; left: 50%; bottom: -19px; width: 2px; height: 12px; margin-left: -1px; background: var(--fg); }
   .rail-foot { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; margin-top: 16px; font-size: 12.5px; color: var(--muted); }
-  .btn { font: 600 12.5px/1 inherit; font-family: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line-2); border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
+  /* a button says its size: Safari would give it 11px, Chrome 13.3333px */
+  .btn { font-family: inherit; font-size: 13.3333px; color: var(--fg); background: var(--surface); border: 1px solid var(--line-2); border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
   .btn:hover { border-color: var(--fg); }
   .btn[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--surface); }
   html:not(.js) .nojs-hide { display: none; }
   /* Copy buttons are made by the script: without it there is nothing to press, and paper has none */
-  .cp { font: 600 11.5px/1 inherit; font-family: inherit; color: var(--muted); background: none; border: 1px solid var(--line-2); border-radius: 6px; min-height: 24px; padding: 4px 7px; margin: 0 3px 0 5px; cursor: pointer; white-space: nowrap; }
+  .cp { font-family: inherit; font-size: 13.3333px; color: var(--muted); background: none; border: 1px solid var(--line-2); border-radius: 6px; min-height: 24px; padding: 4px 7px; margin: 0 3px 0 5px; cursor: pointer; white-space: nowrap; }
   .cp:hover, .cp:focus-visible { color: var(--fg); border-color: var(--fg); background: var(--surface); }
   /* The line of the colour switch: a button there takes no height from the conclusion, on a phone either */
   .topline { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 12px 16px 0; }
@@ -414,7 +415,7 @@
   .stat i.p { background: var(--b-edge); border-color: var(--b-edge); }
   .stat i.m { border: 1.5px dashed var(--a-edge); }
   .seg { display: inline-flex; background: var(--sunken); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
-  .seg button { font: 600 12px/1 inherit; font-family: inherit; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+  .seg button { font-family: inherit; font-size: 13.3333px; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
   .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 0 0 1px var(--line-2); }
   .dv-body { overflow-x: auto; }
   table.dl { border-collapse: collapse; min-width: 100%; font: 12.5px/1.75 var(--mono); }
@@ -776,7 +777,7 @@
   }
   /* Keep the toggle in the flow. Floating it on top overlaps long titles */
   .theme-tg { display: flex; width: max-content; max-width: calc(100% - 32px); flex-wrap: wrap; margin: 12px 16px 0 auto; gap: 2px; padding: 2px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); }
-  .theme-tg button { font: 600 12px/1 inherit; font-family: inherit; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  .theme-tg button { font-family: inherit; font-size: 13.3333px; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
   .theme-tg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 0 0 1px var(--line-2); }
   /* On a phone a table of four or five columns does not fit: the column that says until when was off the screen, and scrolling to it took the
      name of who breaks off the other side. One block per row instead: who on top, the answers under it, the evidence last */

@@ -11,7 +11,7 @@
 //             One image of the whole page is not written: past 16,384 device pixels Chrome repeats the top of the page.
 // Prints one JSON line: pairs (stages found), foldedHeight (page height at the given width before anything is opened),
 //   outside (stages whose boxes or numbers leave the image), overflowX (variants that scroll sideways),
-//   cutTables (comparison tables whose third column, TO-BE or 「바뀐 뒤」, is not fully visible at 360px), consoleErrors,
+//   cutTables (tables with a cell that runs past the right edge of its box at 360px), consoleErrors,
 //   slices (how many slices each variant has), out.
 // e.g. NODE_PATH=<app repo>/node_modules. The script may live outside it (createRequire).
 import { createRequire } from 'node:module';
@@ -117,10 +117,11 @@ try {
   // A table scrolls inside its own box, so overflowX says nothing about it. On a phone a table cut after 「지금」 looks finished, with nothing to show a column is missing
   await page.setViewport({ width: 360, height: 800, deviceScaleFactor: 1 });
   await openAll();
-  const cutTables = await page.evaluate(() => [...document.querySelectorAll('table.uc, table.cmp')].filter((t) => {
-    const third = t.querySelectorAll('thead th')[2];
+  const cutTables = await page.evaluate(() => [...document.querySelectorAll('table.ft')].filter((t) => {
     const box = t.parentElement.getBoundingClientRect();
-    return third && box.width && third.getBoundingClientRect().right > box.right + 1;
+    // on a phone the header row of a stacked table is there for screen readers only: it is clipped, not cut
+    const rows = [...t.rows].filter((r) => getComputedStyle(r.parentElement).position !== 'absolute');
+    return box.width && rows.some((r) => [...r.cells].some((c) => c.getBoundingClientRect().right > box.right + 1));
   }).length);
   console.log(JSON.stringify({ pairs: pairs.length, foldedHeight, outside, overflowX, cutTables, consoleErrors, slices, out: resolve(outDir) }));
 } finally {

@@ -21,16 +21,20 @@ What it does:
 
 Prints the body to stdout, or writes it to --out. Standard library only.
 """
+import functools
 import html
 import importlib.util
+import itertools
 import json
 import os
 import re
 import sys
+from urllib.parse import quote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAYERS = ['data', 'api', 'behavior', 'screen', 'user']
 RANK = {'yes': 3, 'ord': 2, 'upd': 1, 'no': 0}
+BREAK_ORDER = {'yes': 0, 'ord': 1, 'upd': 2, 'unverified': 3, 'no': 4, 'na': 5}
 SHA = re.compile(r'(?<![0-9A-Za-z_])[0-9a-f]{7,40}(?![0-9A-Za-z_])')     # not \b: a particle right after it (a1b2c3d를) is a word character
 # How a commit cell says that the row ships no commit, or one that does not exist yet
 NO_COMMIT = re.compile(r'\W*(?:(?:해당|커밋)? ?없음|(?:none|no commit|no code|n/a|not applicable)\b(?! yet)|$)', re.I)
@@ -38,17 +42,51 @@ UNWRITTEN = re.compile(r'(?<!이 )커밋 전(?=$|[^가-힣]|이[다며고]|인|�
 # A TO-BE cell that is a working tree; a sha beside it is the commit the tree stands on. A tree called clean is that commit
 WORK_TREE = re.compile(UNWRITTEN.pattern + r'|미커밋|작업 ?트리(?!에? ?(?:깨끗|(?:남은 )?변경 없))|(?<!clean )\bwork(?:ing)? ?tree\b(?! (?:is )?clean)'
                        r'|\blocal changes\b|\bWIP\b|-dirty\b', re.I)
+# The names of the page's own parts. Its links go to them, so nothing else may carry one, also on a page that has no such part
+OWN_ID = re.compile(r'order(?:-\d+)?|back|uc|scope|premise|compat|base|user|data|api|behavior|screen|ask-(?:check|decide|read)')
 UNKNOWN = re.compile(r'\W*(?:확인하지 못함|not verified\b)', re.I)
-# The steps a phrase names: 「순서 2 의 배포 전」, 「순서 2 와 3 사이」, "before step 3", or a number that opens it (「3 의 재시작 전」)
-STEP_REF = re.compile(r'(?:(?:순서|\bsteps?) ?(\d+)|^ ?([1-9]\d*)(?= ?(?:의|번(?!째)|전(?:에)?(?![가-힣])|[과와]|사이)))'
-                      r'(?: ?번)?(?: ?(?:[과와~-]|and|to) ?(\d+)(?!\d| ?(?:번째|일|주|달|시간|분|초|대|개|건|day|week|hour|minute|second)))?', re.I)
+# 「없음. 200」 answers 「깨지는 조건」. On a row that does not break any other text says why not, so on a phone it stands under a plain label
+NEVER = re.compile(r'\W*(?:(?:해당 )?없음|never|none|n/a|not applicable)\**\s*(?:$|[.,;:(·—–-])', re.I)
+# A cell that may point at another compatibility row by where it stands. Wide on purpose: a wrong hit only leaves the rows in the order they were written
+BY_PLACE = re.compile(r'(?<![가-힣\d])(?:(?:첫|둘|셋|넷|다섯|여섯)째?|(?:두|세|네|다섯|여섯|\d{1,2}) ?번째|맨 ?위의?|위의?|윗|아래|(?:앞|이전|다음)의?(?: ?(?:한|두|세|네))?|마지막) ?(?:행|줄|칸)'
+                      r'|(?<![가-힣\d])(?:두|세|네|\d{1,2}번?) ?(?:행|줄|칸)(?:과|와|의|이랑|처럼| ?참[고조])|(?<![가-힣])(?:위와|상동)(?![가-힣])'
+                      r'|\b(?:first|second|third|fourth|fifth|top|previous|preceding|next|last)(?: (?:two|three|four))? rows?\b|\b(?:row|one) (?:above|below|before)\b|\brow \d{1,2}\b'
+                      r'|\b(?:as|see) above\b|\bditto\b', re.I)
+# The steps a phrase names: 「순서 2 의 배포 전」, "before step 3", or a number that opens it (「3 의 재시작 전」)
+STEP_REF = re.compile(r'(?:순서|\bsteps?) ?(\d+)|^ ?([1-9]\d*)(?= ?(?:의|번(?!째)|전(?:에)?(?![가-힣])|[과와]|사이))', re.I)
+STEP_GAP = re.compile(r'(?:순서 ?|^ ?)(\d+)(?: ?번)? ?[과와~-] ?(?:순서 ?)?(\d+)(?: ?번)? ?사이|\bbetween steps? (\d+) and (?:step )?(\d+)', re.I)
+STEP_LATER = re.compile(r'끝|마[치친]|완료|뒤|까지|다음|지나|(?<!오)후(?:에|로|의)?(?![가-힣])|(?<![재창광신경사])고 |(?:에서|부터) ?\d+(?: ?(?:번|단계))? ?(?:으?로|까지)(?![가-힣])')    # 「순서 1 이후 재시작 전」, 「순서 1 에서 2 로 넘어가기 전」: the moment is past that step
 KD = {'add': '+', 'del': '−', 'mod': '~'}
+
+
+def step_refs(last, steps):
+    """The steps a phrase names. A number that opens it without 「순서」 is one only when the order has it: 「10 번 재시도가 끝나기 전」 names none."""
+    return [m for m in STEP_REF.finditer(last or '') if m[1] or int(m[2]) in steps]
+
+
+def stop_at(last, steps):
+    """The step right above which the last moment stands. Its first sentence says it plainly in three forms: one step and 「전」 at the end of a phrase (「순서 2 의 마이그레이션 전」),
+    "before" ahead of the only step ("before the restart in step 3"), and the gap between two steps (「순서 2 와 3 사이」). Any other gives None: a line at the wrong step is worse than none."""
+    said = re.split(r'[.;](?=\s|$)', last or '')[0]
+    gap, refs = STEP_GAP.search(said), step_refs(said, steps)
+    if gap:
+        a, b = sorted(int(x) for x in gap.groups() if x)
+        return b if b == a + 1 and b in steps else None
+    if len(refs) != 1:
+        return None
+    ahead, behind = said[:refs[0].start()], said[refs[0].end():]
+    ends = re.search(r'(?<![가-힣])전(?:에|까지)?\s*(?:$|[,:()」])', behind)
+    if ends and not STEP_LATER.search(behind[:ends.start()]) or (
+            re.search(r'\bbefore\b', ahead, re.I) and not re.search(r'\b(?:after|once|until|through|including|follows?|following)\b', ahead, re.I)):
+        return int(refs[0][1] or refs[0][2])
+    return None
+
 
 T = {
     'ko': {
         'prs': lambda n: f'PR {n}건',
-        'layer': {'data': '데이터', 'api': 'API 스펙', 'behavior': '동작', 'screen': '화면', 'user': '사용자 영향', 'compat': '호환성'},
-        'sum_aria': '요약',
+        'layer': {'data': '데이터', 'api': 'API 스펙', 'behavior': '동작', 'screen': '화면', 'user': '사용자에게 달라지는 것', 'compat': '호환성'},
+        'sum_aria': '요약', 'pill_same': '그대로', 'pill_cap': '바뀐 곳',
         'badge': {'yes': 'breaking change', 'ord': '배포 순서를 어기면 깨짐', 'no': '호환'},
         'until': {'reload': '새로고침 전까지', 'restart': '재시작 전까지', 'update': '업데이트 전까지', 'expire': '만료 전까지',
                   'deploy_end': '배포가 끝날 때까지'},
@@ -69,25 +107,32 @@ T = {
         'premise': '확인하지 못한 전제', 'premise_none': '맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. ', 'premise_test': '확인하는 법: ',
         'back': {'ok': '되돌리기 가능', 'no': '배포만 되돌리면 안 됨', 'unverified': '되돌리기 확인하지 못함'},
         'back_later': lambda n, x: f'순서 {n} 뒤: {x}',
-        'last': '되돌릴 수 있는 마지막 때: ', 'last_step': lambda n: f'순서 {n} 전',
+        'toc': ('절', '순서', '되돌리기'),
+        'last': '되돌릴 수 있는 마지막 때: ', 'last_no': '되돌릴 수 있는 마지막 때(고친 뒤 기준): ', 'last_step': lambda n: f'순서 {n} 전',
         'ship': '배포',
-        'uc_h': '사용자에게 달라지는 것', 'uc_head': ('사용자 행동', '지금', '바뀐 뒤'),
+        'in_detail': ', 자세히', 'uc_h': '사용자에게 달라지는 것', 'uc_head': ('사용자 행동', '지금', '바뀐 뒤'),
         'uc_link': ' 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.',
+        'uc_head_no': ('사용자 행동', '지금', '이대로 나가면'),
+        'uc_no': '고치기 전 코드가 기준이다. 필요한 수정이 모두 들어가면 달라질 수 있다.',
+        'uc_more': lambda n: f' <a href="#user">아래 표</a>에 {n}가지가 더 있다.',
+        'order_no': ' (고친 뒤 기준)', 'tobe_no': 'TO-BE 는 아직 고치기 전 커밋이다',
         'order_h': '머지와 배포 순서', 'order_head': ('순서', 'PR', '마지막 커밋', '먼저 끝낼 것'),
-        'scope_b': '확인 범위',
-        'rerun': lambda r, f: f'다시 돌린 주장 <span data-k="rerun">{r}</span>건, 고친 것 <span data-k="fixed">{f}</span>건.',
-        'not_rerun': '<span data-k="rerun">다시 돌리지 않음</span>.',
-        'counts': lambda: ('추정 <span data-k="est">\x00est\x00</span>건, 확인하지 못함 <span data-k="unv">\x00unv\x00</span>건, '
-                           '실물 없음 <span data-k="na">\x00na\x00</span>건.'),
+        'scope_b': '확인 범위', 'ck_scope': '확인 범위', 'when_no': '조건',
+        'ck_ran': '테스트 ', 'ck_not_ran': '테스트를 돌린 결과가 없다', 'ck_no_test': '테스트가 없다', 'ck_no_shot': '화면 캡처가 없다',
+        'ck_reach': lambda n, m: f'바뀐 것을 쓰는 {n}곳 중 {m}곳만 끝까지 읽었다' if m else f'바뀐 것을 쓰는 {n}곳 중 끝까지 읽은 곳이 없다', 'ck_steps': lambda n: f'{n}단계', 'ck_items': lambda n: f'{n}건',
+        'rerun': lambda r, f: f'코드와 다시 대조한 문장 <span data-k="rerun">{r}</span>개, 그중 고친 것 <span data-k="fixed">{f}</span>개.',
+        'not_rerun': '<span data-k="rerun">문장을 코드와 다시 대조하지 않음</span>.',
+        'counts': lambda: ('추정 <span data-k="est">\x00est\x00</span>곳, 확인하지 못함 <span data-k="unv">\x00unv\x00</span>곳, '
+                           '실물(캡처나 실제 응답) 없음 <span data-k="na">\x00na\x00</span>곳.'),
         'asks_aria': '읽는 사람이 묻는 것',
-        'decide_h': '정해야 할 것', 'read_h': '먼저 볼 곳', 'check_h': '직접 확인하는 법',
+        'decide_h': '정해야 할 것', 'read_h': '코드에서 먼저 볼 파일', 'check_h': '직접 확인하는 법',
         'none': '없음. ',
-        'decide_fold': lambda n: f'나머지 {n}건과 근거' if n else '근거',
-        'decide_ev': {1: '위 한 줄의 근거: ', 2: '위 두 줄의 근거: ', 3: '위 세 줄의 근거: '},
+        'decide_fold': '근거',
+        'decide_ev': {n: f'위 {w} 줄의 근거: ' for n, w in enumerate(('한', '두', '세', '네', '다섯', '여섯'), 1)},
         'size': lambda f, a, d, n: f'파일 {f}개, <b>+{a} −{d}</b>, 새 파일 {n}개',
         'read_fold': '전제와 테스트',
         'new_lines': lambda n, k: f'새 파일 {n}개의 {k:,}줄은 위 줄 수에 들어 있지 않다.',
-        'tests': '테스트 함수: ', 'ran': '테스트 실행 결과: ', 'ran_re': r'(?s)실행 결과: *(?=.*(?:(?:통과|실패) (?:\*\*)?[\d,]+(?:\*\*)?개|확인하지 못함|테스트 없음))(\S.*?)\.?\s*$', 'ran_say': '실행 결과: 통과 n개 / 통과 n개, 실패 m개(<실패한 테스트>) / 확인하지 못함 / 테스트 없음',
+        'tests': '테스트 함수: ', 'ran': '테스트: ', 'ran_none': '돌린 결과 없음', 'no_test': r'테스트 없음', 'ran_re': r'(?s)실행 결과: *(?=.*(?:(?:통과|실패) (?:\*\*)?[\d,]+(?:\*\*)?개|확인하지 못함|테스트 없음))(\S.*?)\.?\s*$', 'ran_say': '실행 결과: 통과 n개 / 통과 n개, 실패 m개(<실패한 테스트>) / 확인하지 못함 / 테스트 없음',
         'check_fold': lambda n: f'실행 방법과 나머지 {n}건' if n else '실행 방법',
         'get': '받기: ', 'run': '빌드와 실행: ', 'seed': '시드: ',
         'scn_h': '시나리오별 전후', 'picks_aria': '시나리오 고르기', 'scn': lambda n: f'시나리오 {n}',
@@ -96,8 +141,8 @@ T = {
         'cells': ['준비', '요청', '응답', '화면', '로그', '결과'],
         'sk': ['전제 조건', '트리거', '처리', '접점', '감사 추적', '사후 조건'],
         'same': '같음', 'na': '해당 없음',
-        'rail_foot': '칩을 누르면 그 단계가 아래에 펼쳐진다. 좌우 화살표 키로도 옮긴다.', 'all': '여섯 단계 모두 펼치기',
-        'new_ml': 'AS-IS: 이 행동을 할 수 없다. ', 'change_req': '변경 요청', 'cutover': '전환 계획',
+        'rail_foot': '단계를 누르면 그 내용이 아래에 펼쳐진다.<span class="kb"> 좌우 화살표 키로도 옮긴다.</span>', 'all': '여섯 단계 모두 펼치기',
+        'new_ml': 'AS-IS: 이 행동을 할 수 없다. ', 'change_req': '변경 요청', 'cutover': '배포할 때',
         'commits': lambda r: f'{r} 커밋: ', 'from': '에서',
         'tl_aria': '머지 순서. ',
         'gate_hard': '굵은 세로선은 지켜야 하는 순서다.', 'gate_soft': '가는 세로선은 어겨도 깨지지 않는 순서다.',
@@ -113,7 +158,7 @@ T = {
         'base_kind': {'asis': 'AS-IS', 'tobe': 'TO-BE', 'capture': '캡처'},
         'chain_h': '영향 경로', 'branch': lambda n: f'갈래 {n}: ',
         'unchanged_h': '변경 없는 레이어', 'no_change': '변경 없음.', 'unintended_h': '의도 밖 변경',
-        'compat_head': ('호출처', '깨질 수 있나', '구 스펙 사용', 'breaking 조건', '안전해지는 시점'),
+        'compat_head': ('호출처', '깨질 수 있나', '깨지는 조건', '안전해지는 시점', '옛 방식 사용'),
         'yn': {'yes': '예', 'ord': '순서를 어기면', 'no': '아니오', 'na': '해당 없음', 'unverified': '확인하지 못함'},
         'partial': '부분 배포 상태: ', 'compat_fold': '호출처별 표', 'reach_h': '찾아본 범위',
         'reach': lambda n, m, left: '리포 안에는 없다.' if n == 0 else f'{n}곳을 {"모두 " if n > 1 else ""}끝까지 읽었다.' if n == m
@@ -127,9 +172,9 @@ T = {
     },
     'en': {
         'prs': lambda n: f'{n} PR' if n == 1 else f'{n} PRs',
-        'layer': {'data': 'Data', 'api': 'API contract', 'behavior': 'Behavior', 'screen': 'Screen', 'user': 'User impact',
+        'layer': {'data': 'Data', 'api': 'API contract', 'behavior': 'Behavior', 'screen': 'Screen', 'user': 'What changes for users',
                   'compat': 'Compatibility'},
-        'sum_aria': 'Summary',
+        'sum_aria': 'Summary', 'pill_same': 'unchanged', 'pill_cap': 'Changed',
         'badge': {'yes': 'breaking change', 'ord': 'Breaks if rollout order is wrong', 'no': 'Compatible'},
         'until': {'reload': 'Until reloaded', 'restart': 'Until restarted', 'update': 'Until updated', 'expire': 'Until expired',
                   'deploy_end': 'Until the deploy ends'},
@@ -150,27 +195,34 @@ T = {
         'premise': 'Unverified premise', 'premise_none': 'Apart from what the top line names, nothing marked here would change its answer. ', 'premise_test': 'How to find out: ',
         'back': {'ok': 'Rollback possible', 'no': 'Redeploying is not enough', 'unverified': 'Rollback not verified'},
         'back_later': lambda n, x: f'After step {n}: {x[0].lower()}{x[1:]}',
-        'last': 'Last moment to go back: ', 'last_step': lambda n: f'before step {n}',
+        'toc': ('Sections', 'Order', 'Rollback'),
+        'last': 'Last moment to go back: ', 'last_no': 'Last moment to go back (after the edits): ', 'last_step': lambda n: f'before step {n}',
         'ship': 'Ship',
-        'uc_h': 'What changes for users', 'uc_head': ('User action', 'Now', 'After'),
+        'in_detail': ', in detail', 'uc_h': 'What changes for users', 'uc_head': ('User action', 'Now', 'After'),
         'uc_link': ' Step-by-step evidence is in the <a href="#s1">scenarios</a> below.',
+        'uc_head_no': ('User action', 'Now', 'If shipped as is'),
+        'uc_no': 'This is the code before the edits. The table can change once every needed edit is in.',
+        'uc_more': lambda n: f' {n} more {"is" if n == 1 else "are"} in <a href="#user">the table below</a>.',
+        'order_no': ' (after the edits)', 'tobe_no': 'TO-BE is the commit before the edits',
         'order_h': 'Merge and rollout order', 'order_head': ('Order', 'PR', 'Head commit', 'Finish first'),
-        'scope_b': 'Checked',
-        'rerun': lambda r, f: f'<span data-k="rerun">{r}</span> claim{"" if r == 1 else "s"} re-run, <span data-k="fixed">{f}</span> corrected.',
-        'not_rerun': '<span data-k="rerun">Not re-run</span>.',
+        'scope_b': 'Checked', 'ck_scope': 'What was checked', 'when_no': 'Condition',
+        'ck_ran': 'Tests: ', 'ck_not_ran': 'No test result', 'ck_no_test': 'There are no tests', 'ck_no_shot': 'No screen captures',
+        'ck_reach': lambda n, m: f'Only {m} of the {n} places that use what changed were read to the end' if m else f'None of the {n} places that use what changed was read to the end', 'ck_steps': lambda n: f'({n} steps)', 'ck_items': lambda n: f'({n})',
+        'rerun': lambda r, f: f'<span data-k="rerun">{r}</span> statement{"" if r == 1 else "s"} checked again against the code, <span data-k="fixed">{f}</span> corrected.',
+        'not_rerun': '<span data-k="rerun">Statements not checked again against the code</span>.',
         'counts': lambda: ('<span data-k="est">\x00est\x00</span> assumed, <span data-k="unv">\x00unv\x00</span> not verified, '
-                           '<span data-k="na">\x00na\x00</span> not available.'),
+                           '<span data-k="na">\x00na\x00</span> with no capture or real response.'),
         'asks_aria': 'What readers ask',
-        'decide_h': 'To decide', 'read_h': 'Where to read first', 'check_h': 'How to check',
+        'decide_h': 'To decide', 'read_h': 'Files to open first', 'check_h': 'How to check',
         'none': 'None. ',
-        'decide_fold': lambda n: f'{n} more, with evidence' if n else 'Evidence',
-        'decide_ev': {1: 'Evidence for the item above: ', 2: 'Evidence for the two items above: ',
-                      3: 'Evidence for the three items above: '},
+        'decide_fold': 'Evidence',
+        'decide_ev': {1: 'Evidence for the item above: ',
+                      **{n: f'Evidence for the {w} items above: ' for n, w in enumerate(('two', 'three', 'four', 'five', 'six'), 2)}},
         'size': lambda f, a, d, n: f'{f} file{"" if f == 1 else "s"}, <b>+{a} −{d}</b>, {n} new file{"" if n == 1 else "s"}',
         'read_fold': 'Premises and tests',
         'new_lines': lambda n, k: (f'The {k:,} line{"" if k == 1 else "s"} of the {n} new file{"" if n == 1 else "s"} '
                                    f'{"is" if k == 1 else "are"} not included in the line counts above.'),
-        'tests': 'Test functions: ', 'ran': 'Test run: ', 'ran_re': r'(?s)Run result: *(?=.*(?:[\d,]+(?:\*\*)? (?:passed|failed)|Not verified|[Nn]o tests))(\S.*?)\.?\s*$', 'ran_say': 'Run result: n passed / n passed, m failed (<tests>) / Not verified / no tests',
+        'tests': 'Test functions: ', 'ran': 'Tests: ', 'ran_none': 'no result', 'no_test': r'[Nn]o tests', 'ran_re': r'(?s)Run result: *(?=.*(?:[\d,]+(?:\*\*)? (?:passed|failed)|Not verified|[Nn]o tests))(\S.*?)\.?\s*$', 'ran_say': 'Run result: n passed / n passed, m failed (<tests>) / Not verified / no tests',
         'check_fold': lambda n: f'How to run, and {n} more' if n else 'How to run',
         'get': 'Get the code: ', 'run': 'Build and run: ', 'seed': 'Seed: ',
         'scn_h': 'Scenarios, before and after', 'picks_aria': 'Choose a scenario', 'scn': lambda n: f'Scenario {n}',
@@ -179,9 +231,9 @@ T = {
         'cells': ['Setup', 'Request', 'Response', 'Screen', 'Logs', 'Outcome'],
         'sk': ['Precondition', 'Trigger', 'Process', 'Touchpoint', 'Audit trail', 'Postcondition'],
         'same': 'Same', 'na': 'Not applicable',
-        'rail_foot': 'Select a chip to expand that step below. The left and right arrow keys also move between steps.',
+        'rail_foot': 'Select a step to expand it below.<span class="kb"> The left and right arrow keys also move between steps.</span>',
         'all': 'Expand all six steps',
-        'new_ml': 'AS-IS: This action is not possible. ', 'change_req': 'Change request', 'cutover': 'Cutover',
+        'new_ml': 'AS-IS: This action is not possible. ', 'change_req': 'Change request', 'cutover': 'During rollout',
         'commits': lambda r: f'{r} commits: ', 'from': 'to',
         'tl_aria': 'Merge order. ',
         'gate_hard': 'A thick vertical line is an order that must be kept.',
@@ -197,7 +249,7 @@ T = {
         'base_kind': {'asis': 'AS-IS', 'tobe': 'TO-BE', 'capture': 'Captures'},
         'chain_h': 'Impact chain', 'branch': lambda n: f'Branch {n}: ',
         'unchanged_h': 'Unchanged layers', 'no_change': 'No change.', 'unintended_h': 'Unintended changes',
-        'compat_head': ('Consumer', 'Can it break?', 'Uses old contract', 'Breaks when', 'Safe after'),
+        'compat_head': ('Consumer', 'Can it break?', 'Breaks when', 'Safe after', 'Uses old contract'),
         'yn': {'yes': 'Yes', 'ord': 'If the rollout order is wrong', 'no': 'No', 'na': 'Not applicable', 'unverified': 'Not verified'},
         'partial': 'Partial rollout state: ', 'compat_fold': 'By consumer', 'reach_h': 'Searched',
         'reach': lambda n, m, left: 'none in the repo.' if n == 0 else f'{"1 place" if n == 1 else "both places" if n == 2 else f"all {n} places"} read to the end.' if n == m
@@ -213,6 +265,16 @@ T = {
 
 
 # ---------------------------------------------------------------- checking
+
+def screen_at(d):
+    """Where the page shows that the screen changed: the captures of the first scenario whose screen step changed, or that step."""
+    s = d.get('scenarios')
+    for i, it in enumerate(s.get('items') or [] if isinstance(s, dict) else [], 1):
+        c = it.get('cells') if isinstance(it, dict) else None
+        if isinstance(c, list) and len(c) == 6 and isinstance(c[3], dict) and c[3].get('kind') in KD:
+            return f'#s{i}-stage' if it.get('stages') else f'#s{i}-p4'
+    return None
+
 
 class Checker:
     """Reads values out of doc.json and records every mismatch with its path. A bad value comes back as a harmless default,
@@ -326,6 +388,15 @@ def placeholders(v, path, ck):
             placeholders(x, join(path, k), ck)
 
 
+def texts(v, path=''):
+    """Every text of a part of doc.json with the path to it."""
+    if isinstance(v, str):
+        yield path, v
+    elif isinstance(v, (list, dict)):
+        for k, x in enumerate(v) if isinstance(v, list) else v.items():
+            yield from texts(x, join(path, k))
+
+
 # ---------------------------------------------------------------- text marks
 
 # Only an anchor or a web address becomes a link. Anything else (javascript:, file:) stays as the text that was written
@@ -334,6 +405,25 @@ LINK = re.compile(r'\[((?:\\.|[^\]\\])+)\]\(((?:#|https?://)[^)\s]+)\)')
 
 def esc(s, quote=False):
     return html.escape(s, quote=quote)
+
+
+# folders / file name . extension : line. A path like this is set in three parts
+PATH = re.compile(r'((?:[^\s/:]+/)+)([^\s/:]+\.[A-Za-z][A-Za-z0-9]{0,9})(:\d+(?:-\d+)?)?')
+
+
+def code(s):
+    """An identifier. A file path breaks after a slash, a long file name after a hyphen too, elsewhere only where it is wider than the line, and its folders stay quiet. A short one moves
+    to the next line whole."""
+    m = PATH.fullmatch(s)
+    if not m:
+        return f'<code>{esc(s)}</code>'
+    names = [f'{esc(x)}/<wbr>' for x in m.group(1).split('/')[:-1]]
+    up = f'<span class="up">{"".join(names[:-1])}</span>' if names[1:] else ''    # what a phone may leave out when the path is a link
+    folders = f'<span class="dir">{up}{names[-1]}</span>'
+    name = esc(m.group(2)) + (f'<span class="ln">{m.group(3)}</span>' if m.group(3) else '')
+    if len(s) <= 36:    # one line of the narrowest column on a wide screen
+        return f'<code><span class="file">{folders}{name}</span></code>'
+    return f'<code>{folders}<span class="file{" long" if len(m.group(2)) > 36 else ""}">{name}</span></code>'
 
 
 def md(s):
@@ -348,7 +438,7 @@ def md(s):
             i += 2
         elif c == '`' and s.find('`', i + 1) > i:
             j = s.find('`', i + 1)
-            out.append(f'<code>{esc(s[i + 1:j])}</code>')
+            out.append(code(s[i + 1:j]))
             i = j + 1
         elif s.startswith('**', i) and s.find('**', i + 2) > i + 2:
             j = s.find('**', i + 2)
@@ -368,12 +458,27 @@ def code_or_md(s):
     """A value with no marks at all is one identifier: shown as code. Otherwise the marks decide."""
     if s is None:
         return ''
-    return f'<code>{esc(s)}</code>' if not re.search(r'[`*\[\\]', s) else md(s)
+    return code(s) if not re.search(r'[`*\[\\]', s) else md(s)
 
 
 def shas(s):
     """The commits a text names, in lower case. `A1B2C3D` in backticks and 「a1b2c3d (PR head)」 name one too."""
     return SHA.findall(str(s or '').lower())
+
+
+def alone(text):
+    """The first line number of a text that stands before any file in it (「거절한다 `:129`」), or None. A usual port is none."""
+    ev = load('evidence_check')
+    p = ev.Refs()
+    p.feed(f'<p>{md(text)}</p>')
+    p.close()
+    read = [r['text'] for r in p.refs]
+    return next((x for x in re.findall(r'`(:\d+(?:-\d+)?)`', text or '') if x not in read and x[1:] not in ev.PORTS), None)
+
+
+def plain(s):
+    """A text without its marks and spaces, to tell whether two cells say the same."""
+    return re.sub(r'[\s`*\\]', '', str(s))
 
 
 def same_commit(a, b):
@@ -399,7 +504,9 @@ class Renderer:
         self.base = base
         self.L = T['ko']
         self.includes = []
+        self.notes = []     # what the build says without stopping
         self.stage_no = 0
+        self.h3_ids = []    # (where in doc.json, id)
 
     # -- small pieces
 
@@ -549,6 +656,10 @@ class Renderer:
             i = ck.text(b, 'id', path, null=True)
             if i is not None and not re.fullmatch(r'[A-Za-z][\w-]*', i):
                 ck.err(join(path, 'id'), f'expected an id of letters, digits, - and _, got {i}')
+            elif i is not None and OWN_ID.fullmatch(i):
+                ck.err(join(path, 'id'), f'{i} is an id the page gives itself, and its links would go to the wrong one: choose another')
+            elif i is not None:
+                self.h3_ids.append((join(path, 'id'), i))
             return [f'<h3{f" id={chr(34)}{esc(i, True)}{chr(34)}" if i else ""}>{md(ck.text(b, "text", path))}</h3>']
         return []
 
@@ -590,6 +701,7 @@ class Renderer:
                 ck.err(p, f'expected {len(cells)} cells to match the header (a rename counts as two), got {width}')
             rows.append(f'    <tr>{"".join(tds)}</tr>')
         cls = 'ft cmp' if ck.bool_(b, 'cmp', path) else 'ft'
+        cls += ' ev' if head in ('data_fields', 'inputs') else ''    # the last column is the evidence
         out = [f'<table class="{cls}">', f'  <thead><tr>{"".join(f"<th>{c}</th>" for c in cells)}</tr></thead>', '  <tbody>', *rows,
                '  </tbody>', '</table>']
         fold = ck.text(b, 'fold', path, null=True)
@@ -727,7 +839,8 @@ class Renderer:
                     ck.err(join(cp, 'side'), f'callout {n} names side {k2}, but this stage has no {k2} capture')
                 elif k2 in need and n not in nums[k2]:
                     ck.err(join(cp, 'side'), f'callout {n} names side {k2}, but the {k2} capture has no box {n}')
-            spans = [f'          <span><i class="lt {k2}">{esc(lab[k2])}</i>{md(ck.text(c, k2, cp))}</span>' for k2 in need]
+            # Its class tells the side of the paths in it. With `labels` both captures are the new version
+            spans = [f'          <span class="{"b" if labels else k2}"><i class="lt {k2}">{esc(lab[k2])}</i>{md(ck.text(c, k2, cp))}</span>' for k2 in need]
             nside = 'a' if sd == 'a' else 'b'
             out += [f'        <li><span class="n {nside}" aria-hidden="true">{n}</span><div class="sides{"" if sd == "both" else " one"}">',
                     *spans, '        </div></li>']
@@ -770,7 +883,7 @@ class Renderer:
 
         # compat decides the badge
         compat = d.get('compat')
-        rows_html, worst, outside, loses, ends = [], 'no', False, False, []   # ends: what ends the breakage of each breaking row
+        rows_html, by_place, worst, outside, loses, ends = [], [], 'no', False, False, []   # ends: what ends the breakage of each breaking row
         if compat is not None:
             ck.obj(compat, 'compat', ['lead', 'rows'], ['reach', 'partial'])
             if isinstance(compat, dict) and compat.get('reach') is None:
@@ -816,8 +929,28 @@ class Renderer:
                     yn, cls = L['yn'][br], 'yes' if br in ('yes', 'ord') else 'no'
                 else:
                     yn, cls = '', 'no'
-                rows_html.append(f'      <tr><td>{md(ck.text(r, "consumer", p))}</td><td><span class="yn {cls}">{yn}</span></td>'
-                                 f'<td>{md(ck.text(r, "old", p))}</td><td>{md(ck.text(r, "when", p))}</td><td>{md(ck.text(r, "safe", p))}</td></tr>')
+                h, old = L['compat_head'], ck.text(r, 'old', p) or ''
+                when, safe = ck.text(r, 'when', p), ck.text(r, 'safe', p)
+                n = alone(when) or alone(safe)
+                if n and re.search(r'`[^`\s]+\.\w+:\d', old):
+                    self.notes.append(f'{p} names `{n}` without its file. The evidence is the last column, so the reader meets the number first: write the path out')
+                if BY_PLACE.search(f'{r.get("consumer")} {old} {when} {safe}'):
+                    by_place.append(i)
+                rows_html.append((BREAK_ORDER.get(br, 9),
+                                  f'      <tr><th scope="row">{md(ck.text(r, "consumer", p))}</th><td><span class="yn {cls}{" unv" if br == "unverified" else ""}">{yn}</span></td>'
+                                  f'<td data-h="{L["when_no"] if br in ("no", "na") and not NEVER.match(when or "") else h[2]}">{md(when)}</td><td data-h="{h[3]}">{md(safe)}</td>'
+                                  f'<td class="evd" data-h="{h[4]}">{md(old)}</td></tr>', i))
+        # What breaks comes first, then what nobody checked, then what is safe; rows of one kind keep the order they were written in
+        rows_sorted = sorted(rows_html, key=lambda x: x[0])
+        if [x[2] for x in rows_sorted] != [x[2] for x in rows_html]:
+            # 「호환성 표의 첫 줄에 있다」 elsewhere on the page points at a row too
+            told = ([join('compat.rows', i) for i in by_place] + [p for p, s in texts({k: v for k, v in compat.items() if k != 'rows'}, 'compat') if BY_PLACE.search(s)]
+                    + [p for p, s in texts({k: v for k, v in d.items() if k != 'compat'}) if re.search(r'호환성|\bcompatibility\b', s, re.I) and BY_PLACE.search(s)])
+            if told:
+                self.notes.append(f'{told[0]} seems to point at a compatibility row by its place (「첫 행」, "the row above"), so the rows stay in the order '
+                                  'you wrote them; name the caller instead, and the rows that break come first')
+                rows_sorted = rows_html
+        rows_html = [x[1] for x in rows_sorted]
         badge = worst
         if badge == 'no' and any(isinstance(r, dict) and r.get('breaks') == 'unverified' for r in (compat or {}).get('rows', []) if isinstance(compat, dict)):
             ck.err('compat.rows', 'a row says unverified while every other row leaves the badge no: make it no with evidence that nothing it '
@@ -880,7 +1013,7 @@ class Renderer:
             card1.append(f'      <span class="phase {phase}">{L["phase"][phase]}</span>')
         card1.append(f'      <p class="verdict">{md(ck.text(sm, "verdict", "summary"))}</p>')
         if premise:
-            card1 += [f'      <div class="warn premise"><b>{L["premise"]}</b><span>{md(premise)}</span>',
+            card1 += [f'      <div class="warn premise" id="premise"><b role="heading" aria-level="3">{L["premise"]}</b><span>{md(premise)}</span>',
                       f'        <span class="more">{L["premise_test"]}{md(premise_test)}</span></div>']
         wlab = None
         if sm.get('warn_label') == 'order':
@@ -894,7 +1027,7 @@ class Renderer:
             wl = {'upd': L['warn_loses'] if loses else upd_until, 'ord': L['warn_order'], 'yes': L['warn_outside'] if outside else L['warn_yes']}[badge]
             if wlab and badge == 'yes':
                 wl = L[f'warn_{wlab}']
-            card1.append(f'      <div class="warn"><b>{wl}</b><span>{md(warn)}</span></div>')
+            card1.append(f'      <div class="warn"><b role="heading" aria-level="3">{wl}</b><span>{md(warn)}</span></div>')
             # The warning tells one breakage; a reader who stops here has to know there are more
             brs = [r.get('breaks') for r in (compat.get('rows') if isinstance(compat, dict) else None) or [] if isinstance(r, dict)]
             nb, nu = sum(b in ('yes', 'ord', 'upd') for b in brs), brs.count('unverified')
@@ -904,23 +1037,31 @@ class Renderer:
                 end = L['ends'].get(alike.pop()) if len(alike) == 1 else None
                 card1.append(f'      <p class="places"><a href="#compat">{L["places"](nb, nu, end)}</a></p>')
         if data_warn:
-            card1.append(f'      <div class="warn"><b>{L["existing"]}</b><span>{md(data_warn)}</span></div>')
+            card1.append(f'      <div class="warn"><b role="heading" aria-level="3">{L["existing"]}</b><span>{md(data_warn)}</span></div>')
         last = ck.text(rb, 'last', 'summary.rollback', null=True)
         if rbk_in == 'no' and not last:
             ck.err('summary.rollback.last', 'required with kind no: the last moment at which redeploying the previous version is still enough, as a phrase')
+        as_is = isinstance(sm.get('merge'), dict) and sm['merge'].get('kind') == 'no'   # the page is about a commit that must not ship
         later = rb.get('later')
         orows_in = order.get('rows') if isinstance(order, dict) else None
         orows_in = [r for r in orows_in if isinstance(r, dict)] if isinstance(orows_in, list) else []
         steps = [r.get('step') for r in orows_in]
-        gone = [n for m in STEP_REF.finditer(last or '') for n in m.groups() if n and int(n) not in steps]
+        gone = [m[1] for m in step_refs(last, steps) if m[1] and int(m[1]) not in steps]
         if gone:
             ck.err('summary.rollback.last', f'names step {gone[0]}, ' + ('which summary.order does not have' if steps else 'and there is no summary.order'))
+        if rbk_in == 'no' and last and any(steps) and not as_is and not step_refs(last, steps):
+            ck.err('summary.rollback.last', f'「{last}」 names no step of summary.order: say at which step it passes (「순서 4 에서 …」, "before step 4"), so that the '
+                   'order table can mark the place to stop')
         if rbk_in == 'ok' and isinstance(later, dict):
             if last:
                 ck.err('summary.rollback.last', 'leave it out: with kind ok and a later block the last moment is that step, and the script writes it')
             last = L['last_step'](later.get('step'))   # with a later block the last moment is that step, already on the page
-        card1.append(f'      <div class="warn back{" ok" if rbk == "ok" else ""}"><b>{L["back"][rbk]}</b><span>{md(ck.text(rb, "text", "summary.rollback"))}</span>'
-                     + (f'\n        <span class="more">{L["last"]}{md(last)}</span>' if last else '') + '</div>')
+        # A later step is one of the order, which starts from the edited code; any other last moment is about the commit as it is, like the badge
+        by = L['last_no' if as_is and isinstance(later, dict) else 'last']
+        # The deadline is the answer; what fails after it is the reason, and the reason can be four lines of paths long
+        why = md(ck.text(rb, "text", "summary.rollback"))
+        card1.append(f'      <div class="warn back{" ok" if rbk == "ok" else ""}" id="back"><b role="heading" aria-level="3">{L["back"][rbk]}</b>'
+                     + (f'<span class="by">{by}{md(last)}</span>\n        <span class="more">{why}</span>' if last else f'<span>{why}</span>') + '</div>')
         if later is not None:
             lp = 'summary.rollback.later'
             later = ck.obj(later, lp, ['step', 'kind', 'text'])
@@ -938,10 +1079,23 @@ class Renderer:
                 ck.err(join(lp, 'kind'), f'is {lk}, the same as summary.rollback.kind; use null when no later step changes the answer')
             lt = ck.text(later, 'text', lp)
             if lk is not None:
-                card1.append(f'      <div class="warn back later{" ok" if lk == "ok" else ""}"><b>{L["back_later"](ls, L["back"][lk])}</b><span>{md(lt)}</span></div>')
+                card1.append(f'      <div class="warn back later{" ok" if lk == "ok" else ""}"><b role="heading" aria-level="3">{L["back_later"](ls, L["back"][lk])}</b><span>{md(lt)}</span></div>')
         if ship:
             card1.append(f'      <p class="ship"><b>{L["ship"]}</b>{md(ship)}</p>')
 
+        # The step at which redeploying the previous version stops being enough, and what the page says about it. The sentence stands in the
+        # rollback block already; right above the step it is read by the person who is about to take it
+        at = stop_at(last, steps)
+        if as_is and not later:
+            if step_refs(last, steps):
+                self.notes.append(f'summary.rollback.last: 「{last}」 names a step of summary.order, which starts from the edited code, while with the merge answer no this '
+                                  'moment is about the commit as it is. Say the moment without a step number (「마이그레이션이 돌기 전」)')
+        elif step_refs(last, steps) and not at:
+            self.notes.append(f'summary.rollback.last: 「{last}」 does not say plainly before which step, so the order table does not mark the place to stop. '
+                              'Name that one step only: 「순서 4 에서 … 전」, "before step 4"')
+        marked = re.search(r'추정:|확인하지 못함|실물 없음|\b(?:Assumed|Estimated?):|[Nn]ot verified|[Nn]ot available', last or '')    # counted where it stands, not again here
+        # With the answer no and no later step the moment belongs to the commit as it is: it has no place in an order that starts from the edited code
+        edge = {at: L['last'].rstrip(': ') if marked else f'{L["last"]}{md(last)}'} if at and (later or not as_is) else {}
         merge = self.merge(sm, badge, premise, ship, order)
 
         uc_in = d.get('user_changes')
@@ -955,13 +1109,18 @@ class Renderer:
             if not isinstance(r, list) or len(r) != 3:
                 ck.err(p, 'expected [action, now, after]')
                 continue
-            uc_rows.append('          <tr>' + ''.join(f'<td>{md(ck.text_v(x, join(p, j)))}</td>' for j, x in enumerate(r)) + '</tr>')
-        uc_head = ''.join(f'<th>{x}</th>' for x in L['uc_head'])
+            uc_rows.append('          <tr>' + ''.join(f'<td>{md(ck.text_v(x, join(p, j)))}</td>' if j else f'<th scope="row">{md(ck.text_v(x, join(p, j)))}</th>'
+                                                  for j, x in enumerate(r)) + '</tr>')
+        uc_head = ''.join(f'<th>{x}</th>' for x in L['uc_head_no' if as_is else 'uc_head'])
+        shown = {plain(r[0]) for r in (uc.get('rows') if not uc_none else None) or [] if isinstance(r, list) and r}
+        more = sum(isinstance(r, list) and bool(r) and plain(r[0]) not in shown for s in d.get('sections') or [] if isinstance(s, dict) and s.get('layer') == 'user'
+                   for b in s.get('blocks') or [] if isinstance(b, dict) and b.get('type') == 'table' and b.get('head') == 'user_action' for r in b.get('rows') or [])
         if uc_none:
             uc_card = [f'      <p class="src">{L["none"]}{md(ck.text(uc, "none", "user_changes"))}{L["uc_link"]}</p>']
         else:
-            uc_card = ['      <table class="ft uc">', f'        <thead><tr>{uc_head}</tr></thead>', '        <tbody>', *uc_rows, '        </tbody>',
-                       '      </table>', f'      <p class="src">{md(ck.text(uc, "note", "user_changes"))}{L["uc_link"]}</p>']
+            uc_card = [*([f'      <p class="which">{L["uc_no"]}</p>'] if as_is else []),
+                       '      <table class="ft uc">', f'        <thead><tr>{uc_head}</tr></thead>', '        <tbody>', *uc_rows, '        </tbody>',
+                       '      </table>', f'      <p class="src">{md(ck.text(uc, "note", "user_changes"))}{L["uc_more"](more) if more else ""}{L["uc_link"]}</p>']
 
         order_html = []
         if order is not None:
@@ -976,14 +1135,19 @@ class Renderer:
                 if cell and not (shas(cell) or NO_COMMIT.match(cell) or UNWRITTEN.search(cell) or UNKNOWN.match(cell)):
                     ck.err(join(p, 'commit'), f'expected a sha, 「{L["no_commit"]}」, 「{L["unwritten"]}」, or 「{L["unknown"]}」, got 「{cell}」. A step that ships no '
                            f'commit of this change (a command, another team\'s deploy) has 「{L["no_commit"]}」')
-                orows.append(f'          <tr><td>{ck.int_(r, "step", p, lo=1)}</td><td>{md(ck.text(r, "pr", p))}</td>'
+                no = ck.int_(r, 'step', p, lo=1)
+                first = not any(f' id="order-{no}"' in x for x in orows)    # steps that may go in either order share a number
+                if first and no in edge:
+                    orows.append(f'          <tr class="edge"><td colspan="{len(L["order_head"])}">{edge[no]}</td></tr>')
+                at_id = f' id="order-{no}"' if first else ''
+                orows.append(f'          <tr{at_id}><th scope="row">{no}</th><td>{md(ck.text(r, "pr", p))}</td>'
                              f'<td>{commit(cell)}</td><td>{md(ck.text(r, "after", p))}</td></tr>')
             nums = [r['step'] for r in order.get('rows') or [] if isinstance(r, dict) and type(r.get('step')) is int] if isinstance(order, dict) else []
             if nums and (nums != sorted(nums) or len(set(nums)) != max(nums)):
                 ck.err('summary.order.rows', f'steps numbered {", ".join(map(str, nums))}: number them 1, 2, 3 from top to bottom, in the order they happen')
             note = ck.text(order, 'note', 'summary.order', null=True) if isinstance(order, dict) else None
             oh = ''.join(f'<th>{x}</th>' for x in L['order_head'])
-            order_html = ['    <div class="card order">', f'      <h4>{L["order_h"]}</h4>', '      <table class="ft">',
+            order_html = ['    <div class="card order" id="order">', f'      <h4 aria-level="3">{L["order_h"]}{L["order_no"] if as_is else ""}</h4>', '      <table class="ft">',
                           f'        <thead><tr>{oh}</tr></thead>', '        <tbody>', *orows, '        </tbody>', '      </table>']
             if note:
                 order_html.append(f'      <p class="note">{md(note)}</p>')
@@ -1006,10 +1170,13 @@ class Renderer:
                 said, bold = m[1], re.compile(r'(`[^`]*`)|\*\*')     # ** inside code is part of a test's name
                 if sum(not c[1] for c in bold.finditer(said)) % 2:      # a bold that began before the captured part
                     said = bold.sub(lambda c: c[1] or '', said).strip().rstrip('.')
-                ran = f'{L["ran"]}{md(said)}. '
+                # 「12개 통과, 3개 실패, 통합 테스트는 확인하지 못함」 is a result: what failed must not turn into 「no result」
+                unrun = bool(UNKNOWN.match(said)) and not re.search(r'통과|실패|pass|fail', said, re.I)
+                ran = f'{L["ran"]}{L["ran_none"] if unrun else md(said)}. '
+                self.checked(merge, unrun, md(said), changed, compat)
             else:
                 ck.err('asks.read.tests', f'say whether you ran them, in these words: 「{L["ran_say"]}」. The scope line repeats it')
-        scope = f'  <p class="scope"><b>{L["scope_b"]}</b>{ran}{first} {L["counts"]()}'
+        scope = f'  <p class="scope" id="scope"><b>{L["scope_b"]}</b>{ran}{first} {L["counts"]()}'
         scope += f' <span class="rests">{L["premise_none"]}{md(premise_none)}</span></p>' if premise_none else '</p>'
 
         asks = self.asks(d.get('asks'))
@@ -1033,7 +1200,7 @@ class Renderer:
             if ly in unchanged:
                 ck.err(join(p, 'layer'), f'{ly} is listed in unchanged; an unchanged layer has no section')
             seen.add(ly)
-            sec_html += ['', f'  <h2 id="{ly}">{L["layer"].get(ly, "")}</h2>', f'  <p class="lead">{md(ck.text(s, "lead", p))}</p>']
+            sec_html += ['', f'  <h2 id="{ly}">{L["layer"].get(ly, "")}{L["in_detail"] if ly == "user" and uc_card else ""}</h2>', f'  <p class="lead">{md(ck.text(s, "lead", p))}</p>']
             sec_html += ['  ' + x for x in self.blocks(s.get('blocks'), join(p, 'blocks'))]
         if screen_moved and 'screen' in unchanged:
             ck.err('unchanged', 'lists screen, but a scenario\'s 화면 cell (cell 4) changed')
@@ -1045,7 +1212,7 @@ class Renderer:
             ch = ''.join(f'<th>{x}</th>' for x in L['compat_head'])
             comp_html = ['', f'  <h2 id="compat">{L["layer"]["compat"]}</h2>', f'  <p class="lead">{md(ck.text(compat, "lead", "compat"))}</p>',
                          *([f'  <details><summary>{L["compat_fold"]} {L["rows"](len(rows_html))}</summary>'] if badge == 'no' and len(rows_html) > 4 else []),
-                         '  <table class="ft">', f'    <thead><tr>{ch}</tr></thead>', '    <tbody>', *rows_html, '    </tbody>', '  </table>',
+                         '  <table class="ft compat">', f'    <thead><tr>{ch}</tr></thead>', '    <tbody>', *rows_html, '    </tbody>', '  </table>',
                          *(['  </details>'] if badge == 'no' and len(rows_html) > 4 else [])]
             # How far the search went. A 「no」 reads as if everything had been looked at, so the page says how many places were, and which were not
             if compat.get('reach') is not None:
@@ -1086,7 +1253,10 @@ class Renderer:
         date = ck.text(d, 'date', '')
         if date and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
             ck.err('date', f'expected YYYY-MM-DD, got {date}')
-        pills = ''.join(f'<li class="{"off" if ly in unchanged else "on"}">{L["layer"][ly]}</li>' for ly in LAYERS)
+        moved = screen_at(d)
+        to = {ly: f'#{ly}' for ly in seen} | {'user': '#uc'} | ({'screen': moved} if 'screen' not in seen and moved else {})
+        pills = ''.join(f'<li class="off" data-same="{L["pill_same"]}">{L["layer"][ly]}</li>' if ly in unchanged else
+                        f'<li class="on">' + (f'<a href="{to[ly]}">{L["layer"][ly]}</a>' if ly in to else L['layer'][ly]) + '</li>' for ly in sorted(LAYERS, key=lambda x: x in unchanged))
         # each repo's TO-BE commit, taken from the base table, so a reader can compare it with the PR's head at a glance
         heads = {}
         b = d.get('base')
@@ -1097,17 +1267,60 @@ class Renderer:
         def repo_tag(r, i):
             name = ck.text_v(r, join('repos', i)) or ''
             h = heads.get(name)
-            head = f' <a class="head" href="#base">TO-BE {commit(h)}</a>' if h else ''
+            web, at = web_base(d)
+            to = f'{web}/compare/{at["asis"]}...{at["tobe"]}" target="_blank" rel="noopener noreferrer' if web and len(at) == 2 else '#base'
+            head = f' <a class="head" href="{to}">TO-BE {commit(h)}</a>' if h else ''
             return f'    <span class="tag">{esc(name)}</span>{head}'
         out = ['<main>', f'  <h1>{md(ck.text(d, "title", ""))}</h1>',
                f'  <p class="lead">{esc(key) + " " if key else ""}{lead}</p>', '  <div class="meta">',
                *[repo_tag(r, i) for i, r in enumerate(repos)],
                f'    <span>{L["prs"](ck.int_(d, "prs", "", lo=0))}</span>', f'    <span>{esc(date or "")}</span>', '  </div>',
-               '  <ul class="layers">', f'    {pills}', '  </ul>', '',
+               f'  <ul class="layers" data-cap="{L["pill_cap"]}">', f'    {pills}', '  </ul>', '',
                f'  <section class="sum" aria-label="{L["sum_aria"]}">', *merge, '    <div class="card">', *card1, '    </div>',
-               *order_html, '    <div class="card">', f'      <h4>{L["uc_h"]}</h4>', *uc_card, '    </div>',
-               '  </section>', '', scope, '', *asks, *comp_html, '', *scen, '', *base, '', *chain, *sec_html, '</main>']
-        return '\n'.join(out) + '\n'
+               *order_html, '    <div class="card" id="uc">', f'      <h4 aria-level="3">{L["uc_h"]}</h4>', *uc_card, '    </div>',
+               '  </section>', '', scope, '', *asks, '  <!--toc-->', *comp_html, '', *scen, '', *base, '', *chain, *sec_html, '</main>']
+        page = self.toc('\n'.join(out) + '\n')
+        for path, i in self.h3_ids:    # `s1-p4`, `h3`: numbered as the page is built, so only the finished page knows
+            if re.search(rf'<(?!h3\b)[a-z][a-z0-9]*\b[^>]* id="{re.escape(i)}"', page):
+                ck.err(path, f'{i} is an id the page gives itself, and its links would go to the wrong one: choose another')
+        return page
+
+    def toc(self, page):
+        """The sections as links, for a viewer that runs no scripts (a pull request tab, a mail preview). The page script puts its own in its place."""
+        parts = re.split(r'<h2(?: id="([^"]+)")?>', page)
+        ids = [x or f'h{n}' for n, x in enumerate(parts[1::2], 1)]    # the same names the page script gives
+        page = parts[0] + ''.join(f'<h2 id="{x}">{rest}' for x, rest in zip(ids, parts[2::2]))
+        name, order, back = self.L['toc']
+        pins = ''.join(f'<a href="#{x}">{t}</a>' for x, t in (('order', order), ('back', back)) if f' id="{x}"' in page)
+        pins = f'<span class="pins">{pins}</span>' if pins else ''
+        links = ''.join(f'<a href="#{x}">{t}</a>' for x, t in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', page))
+        nav = f'  <nav class="toc plain" aria-label="{name}">{pins}{links}</nav>' if len(ids) > 2 else ''
+        return page.replace('  <!--toc-->', nav, 1)
+
+    def checked(self, merge, unrun, said, changed, compat):
+        """Second line of the merge block: whether tests were run, places found and not read, no capture of a changed screen. Only
+        from fields the document already has, so the writer adds nothing; only gaps, so the line never makes a page look more checked."""
+        L, d = self.L, self.doc
+        if not merge:
+            return
+        say = [L['ck_not_ran'] if unrun else L['ck_no_test'] if re.fullmatch(L['no_test'], said) else L['ck_ran'] + said]
+        rc = compat.get('reach') if isinstance(compat, dict) else None
+        n, m = (rc.get('found'), rc.get('followed')) if isinstance(rc, dict) else (None, None)
+        if type(n) is int and type(m) is int and 0 <= m < n:
+            say.append(L['ck_reach'](n, m))
+        items = (d.get('scenarios') or {}).get('items') if isinstance(d.get('scenarios'), dict) else None
+        shots = any(isinstance(i, dict) and i.get('stages') for i in items or []) or any(
+            isinstance(b, dict) and b.get('type') == 'stage' for s in d.get('sections') or [] if isinstance(s, dict) for b in s.get('blocks') or [])
+        if 'screen' in changed and not shots:
+            say.append(L['ck_no_shot'])
+        # Links under the names of the places they go to: the order, what waits for a decision, how much was checked
+        sm, ask = d.get('summary'), (d.get('asks') or {}).get('decide') if isinstance(d.get('asks'), dict) else None
+        steps = len((sm.get('order') or {}).get('rows') or []) if isinstance(sm, dict) and isinstance(sm.get('order'), dict) else 0
+        wait = len(ask.get('items') or []) if isinstance(ask, dict) and 'class="merge go"' not in merge[0] else 0
+        go = [f'<a href="#{i}">{t}</a>' for i, t in (('order', steps and f'{L["order_h"]} {L["ck_steps"](steps)}'),
+                                                     ('ask-decide', wait and f'{L["decide_h"]} {L["ck_items"](wait)}'), ('scope', L['ck_scope'])) if t]
+        end = '</div>'
+        merge[0] = merge[0][:-len(end)] + f'<span class="checked"><span>{". ".join(say)}.</span>{"".join(go)}</span>{end}'
 
     def tobe(self):
         """The commit cells of the TO-BE rows of the base table."""
@@ -1191,15 +1404,12 @@ class Renderer:
                 ck.obj(it, ip, ['text'], ['ev'])
                 if isinstance(it, dict):
                     vals.append((md(ck.text(it, 'text', ip)), ck.text(it, 'ev', ip, null=True)))
-            shown, rest = vals[:3], vals[3:]
-            body = ['      <ul>', *[f'        <li>{t}</li>' for t, _ in shown], '      </ul>']
-            fold = [f'        <li>{t}{" " + md(e) if e else ""}</li>' for t, e in rest]
-            evs = [md(e) for _, e in shown if e]
-            if evs:
-                fold.append(f'        <li>{L["decide_ev"][len(shown)]}{", ".join(evs)}</li>')
-            if fold:
-                body += [f'      <details><summary>{L["decide_fold"](len(rest))}</summary><ul>', *fold, '      </ul></details>']
-        out += ['    <div class="card" id="ask-decide">', f'      <h4>{L["decide_h"]}</h4>', *body, '    </div>']
+            # Every decision is on the page: what stands behind a fold is mostly not opened. Only the evidence is folded
+            body = ['      <ul>', *[f'        <li>{t}</li>' for t, _ in vals], '      </ul>']
+            evs = [f'<span class="ev">{md(e)}</span>' if e else '–' for _, e in vals]     # one part for each question, in the same order, its paths read on their own
+            if any(e for _, e in vals):
+                body.append(f'      <details><summary>{L["decide_fold"]}</summary><ul><li>{L["decide_ev"].get(len(vals), "")}{"; ".join(evs)}</li></ul></details>')
+        out += ['    <div class="card" id="ask-decide">', f'      <h4 aria-level="3">{L["decide_h"]}</h4>', *body, '    </div>']
 
         # read
         c, p = a.get('read'), 'asks.read'
@@ -1226,7 +1436,7 @@ class Renderer:
             fold.append(f'        <li>{L["tests"]}{md(tests)}</li>')
             body = [f'      <p class="size">{L["size"](nf, na_, nd, nn)}</p>', '      <ul>', *lis, '      </ul>',
                     f'      <details><summary>{L["read_fold"]}</summary><ul>', *fold, '      </ul></details>']
-        out += ['    <div class="card" id="ask-read">', f'      <h4>{L["read_h"]}</h4>', *body, '    </div>']
+        out += ['    <div class="card" id="ask-read">', f'      <h4 aria-level="3">{L["read_h"]}</h4>', *body, '    </div>']
 
         # check
         c, p = a.get('check'), 'asks.check'
@@ -1242,7 +1452,7 @@ class Renderer:
             fold += [f'        <li>{x}</li>' for x in rest]
             body = ['      <ul>', *[f'        <li>{x}</li>' for x in shown], '      </ul>',
                     f'      <details><summary>{L["check_fold"](len(rest))}</summary><ul>', *fold, '      </ul></details>']
-        out += ['    <div class="card" id="ask-check">', f'      <h4>{L["check_h"]}</h4>', *body, '    </div>']
+        out += ['    <div class="card" id="ask-check">', f'      <h4 aria-level="3">{L["check_h"]}</h4>', *body, '    </div>']
         out.append('  </section>')
         return out
 
@@ -1300,11 +1510,11 @@ class Renderer:
                     pa = ''
                     if not new:
                         a = ck.text(c, 'a', cp)
-                        pa = f'<span class="pill a hatch"><em>{md(a)}</em></span>'
+                        pa = f'<span class="pill a hatch"><span class="vh">AS-IS </span><em>{md(a)}</em></span>'
                         self.chip(a, join(cp, 'a'), ndiff)
                     self.chip(c.get('b'), join(cp, 'b'), ndiff)
                     rail.append(f'        <a class="step diff" href="#{sid}-p{st}" data-step="{st}"><span class="sh"><b>{st}</b><span class="nm">{nm}<span class="sk">{sk}</span></span>'
-                                f'<i class="kd {kind}" aria-hidden="true">{KD[kind]}</i></span>{pa}<span class="pill b"><em>{b}</em></span></a>')
+                                f'<i class="kd {kind}" aria-hidden="true">{KD[kind]}</i></span>{pa}<span class="pill b"><span class="vh">TO-BE </span><em>{b}</em></span></a>')
                     gist = md(ck.text(c, 'gist', cp))
                 else:
                     chip = L['na'] if kind == 'na' else L['same']
@@ -1342,6 +1552,9 @@ class Renderer:
                      f'      <span>{L["rail_foot"]}</span>', f'      <button class="btn" type="button" data-all aria-pressed="false">{L["all"]}</button>',
                      '    </div>', '', '    <div class="panels">', *panels[1:], '    </div>', *stage_html, '  </section>']
         lg = L['legend']
+        mg = (self.doc.get('summary') or {}).get('merge') if isinstance(self.doc.get('summary'), dict) else None
+        if isinstance(mg, dict) and mg.get('kind') == 'no':
+            lg = (*lg[:2], f'{lg[2]}</span><span>{L["tobe_no"]}')
         return [f'  <h2>{L["scn_h"]}</h2>', f'  <p class="lead">{md(ck.text(s, "lead", "scenarios"))}</p>',
                 f'  <nav class="picks" aria-label="{L["picks_aria"]}">', *picks, '  </nav>', '  <p class="legend">',
                 f'    <span><i class="lt a">AS-IS</i>{lg[0]}</span>', f'    <span><i class="lt b">TO-BE</i>{lg[1]}</span>',
@@ -1548,8 +1761,135 @@ class Renderer:
         return out
 
 
-def load_lint():
-    spec = importlib.util.spec_from_file_location('structure_lint', os.path.join(HERE, 'structure_lint.py'))
+# 「순서 2」 is a step when nothing, a mark, or one of these words follows. Any other word may count something: 「순서 2가지」, 「순서 2단계」, 「순서 2 개월 뒤」. Not "step 2 of the checkout" either
+STEP_THEN = r'(?:의|를|을|은|는|이|가|과|와|으?로|보다|도|번|뒤|전|후|다음|이전|이후|직전|직후|동안|없이|대신|시작|완료|종료|까지|부터|에서|에)(?:에서|에|까지|부터|만|는|도|은|의|로)*(?![가-힣])'
+STEP_WORD = {k: re.compile(rf'(?:{w}) ?(\d+)(?!\d| ?(?!{STEP_THEN})[가-힣]| of (?!the (?:order|rollout)\b))') for k, w in ((1, '순서'), (2, r'순서|\b[Ss]tep'))}
+
+def link_places(body, L, own_last=False):
+    """A step of the rollout order and a card of this page that a sentence names become links to them. Text inside a link, a code, a heading,
+    or a fold title stays as it is, and inside the order card a step is no link. 「순서 2」 is always a step of the rollout; "step 2" is one only
+    in the summary and the question cards: elsewhere, and in an item that names a scenario, it may be a step of a scenario.
+    own_last: the last moment to go back is about the commit as it is, and the order starts from the edited one, so a step in it is no link."""
+    cards = {L['premise']: 'premise', L['check_h']: 'ask-check', L['decide_h']: 'ask-decide', L['read_h']: 'ask-read', L['order_h']: 'order'}
+    ids = set(re.findall(r'\bid="([^"]+)"', body))
+    names = '|'.join(re.escape(k) for k, v in cards.items() if v in ids)
+    quoted = re.compile(rf'(?<=[「“"])({names})(?=[」”"])') if names else None
+    out, stack, scene = [], [], False    # scene: this item names a scenario
+    block = re.compile(r'</?(?:p|li|div|td|th|dd|dt|h[1-6]|ul|ol|small|summary|section|table)\b', re.I)
+
+    def text(t, steps):
+        if steps:
+            t = STEP_WORD[steps].sub(lambda m: m[0] if f'order-{m[1]}' not in ids or scene and m[0][0] in 'sS' else f'<a href="#order-{m[1]}">{m[0]}</a>', t)
+        return quoted.sub(lambda m: f'<a href="#{cards[m[1]]}">{m[1]}</a>', t) if quoted else t
+
+    parts = re.split(r'(<[^>]*>)', body)
+    for k, part in enumerate(parts):
+        m = re.match(r'<(/?)([a-zA-Z][\w-]*)', part)
+        if m and block.match(part):
+            item = itertools.takewhile(lambda x: not block.match(x), (parts[j] for j in range(k + 1, len(parts))))
+            scene = bool(re.search(r'(?i)scenario|시나리오', ''.join(x for x in item if x[:1] != '<')))
+        if m and m[1]:
+            while stack and stack.pop()[0] != m[2].lower():
+                pass
+        elif m and m[2].lower() not in ('br', 'img', 'input', 'hr', 'wbr', 'col', 'meta', 'link'):
+            shut = m[2].lower() in ('a', 'code', 'h1', 'h2', 'h3', 'h4', 'summary', 'button', 'title', 'svg') or own_last and part == '<span class="by">'
+            up = stack[-1] if stack else (None, False, 1)
+            own = re.search(r'class="(card order|sum|asks)\b', part)
+            stack.append((m[2].lower(), shut or up[1], up[2] if not own else 0 if own[1] == 'card order' else 2))
+        out.append(part if part.startswith('<') or stack and stack[-1][1] else text(part, stack[-1][2] if stack else 1))
+    return ''.join(out)
+
+
+PULL = re.compile(r'(https?://[^\s/)"]+/([\w.-]+/[\w.-]+))/pull/\d+')
+
+
+def web_base(doc):
+    """The web address of the repo and its two commits: (address, {'asis': sha, 'tobe': sha}). The address is the one a PR link of the
+    document already has. Only with one repo: with several, nothing says which one a path belongs to, and a link to the wrong file is
+    worse than none."""
+    repos, base = doc.get('repos'), doc.get('base')
+    if not (isinstance(repos, list) and len(repos) == 1 and isinstance(repos[0], str)):
+        return None, {}
+    web = next((m[1] for m in PULL.finditer(json.dumps(doc, ensure_ascii=False)) if m[2].lower() == repos[0].lower()), None)
+    owner, _, name = repos[0].rpartition('/')
+    own = re.compile(rf'(?<![\w./-])(?:{re.escape(owner)}/)?{re.escape(name)}(?![\w./-])', re.I)      # `shop`, `acme/shop #12`, a link; not acme/shop-admin
+    at = {}
+    for r in (base.get('rows') if isinstance(base, dict) and isinstance(base.get('rows'), list) else []):
+        if isinstance(r, list) and len(r) == 4 and r[0] in ('asis', 'tobe') and own.search(str(r[1])) and not WORK_TREE.search(str(r[2])) and shas(r[2]):
+            if not same_commit(at.setdefault(r[0], shas(r[2])[0]), shas(r[2])[0]):
+                return None, {}    # two head commits of one repo: nothing says which of them a path is read at
+    if not doc.get('prs'):
+        at.pop('tobe', None)    # a commit without a PR may not have been pushed: its link would be a 404
+    return web, at
+
+
+def folders(refs):
+    return {r['path'] for r in refs if r['kind'] == 'file' and '/' in r['path']}
+
+
+def in_repo(r, paths):
+    """Whether a path can be a link at all. A bare name such as test_api.py is no path from the root, and a name without an extension may be a branch or a folder.
+    ~/.claude/x.json is on some computer, ~/x.vue and @/x.vue are aliases, and installed packages are in no repo."""
+    ev, path = load('evidence_check'), r['path']
+    if ev.bad_path(path) or re.match(r'~|@/|(?:.*/)?node_modules/', path) or r['n'] is None and ('/' not in path or path.rsplit('.', 1)[-1].lower() not in ev.EXTS):
+        return False
+    return '/' in path or not any(x.endswith('/' + path) for x in paths)    # `server.py:12` beside `src/worker/server.py`: there may be no such file at the root
+
+
+def link_refs(body, doc):
+    """Turns each `path:line` into a link to that line at the commit of its side, and each commit into a link to it. The references and
+    their sides are the ones evidence_check.py reads, so a link opens exactly what that check looked up."""
+    web, at = web_base(doc)
+    if not web or not at:
+        return body
+    p = load('evidence_check').Refs()
+    p.feed(body)
+    p.close()
+    starts = [0]
+    for ln in body.split('\n'):
+        starts.append(starts[-1] + len(ln) + 1)
+    paths = folders(p.refs)
+    named_shas = shas(json.dumps([doc.get('base'), (doc.get('summary') or {}).get('order')], ensure_ascii=False))
+    out, end = [], 0
+    for r in p.refs:
+        if r['in_a'] or r['kind'] == 'file' and not (r['sure'] and r['own']):
+            continue
+        i = starts[r['at'][0] - 1] + r['at'][1]
+        j = body.index('</code>', i) + len('</code>')
+        side = 'asis' if r['asis'] else 'tobe'
+        if r['kind'] == 'sha':
+            if not any(same_commit(r['text'], x) for x in ({*at.values(), *named_shas} if 'tobe' in at else at.values())):
+                continue    # a request id is hex too: only a commit that the document lists is one
+            href, tip, inner = f'{web}/commit/{r["text"]}', '', body[i:j]
+        else:
+            path, n, m = r['path'], r['n'], r['m']
+            if side not in at or not in_repo(r, paths):
+                continue
+            href = f'{web}/blob/{at[side]}/{quote(path)}' + (f'#L{n}' if n else '') + (f'-L{m}' if m else '')
+            tip = f'{"AS-IS" if r["asis"] else "TO-BE"} {at[side]}'
+            inner = body[i:j]
+        out += [body[end:i], f'<a class="ref" href="{esc(href, True)}"{f" title={chr(34)}{esc(tip, True)}{chr(34)}" if tip else ""} target="_blank" rel="noopener noreferrer">{inner}</a>']
+        end = j
+    body = ''.join(out) + body[end:]
+    # A sha of digits only is no sha to the check (1500000 is a count), but one that the base table names is
+    for sha in set(at.values()):
+        body = body.replace(f'<td><code>{sha}</code></td>', f'<td><a class="ref" href="{web}/commit/{sha}" target="_blank" rel="noopener noreferrer"><code>{sha}</code></a></td>')
+    return body
+
+
+def unclear(body):
+    """What the text leaves open, so that it is no link: the paths whose side it does not say, and the line numbers whose file it does not say."""
+    p = load('evidence_check').Refs()
+    p.feed(body)
+    p.close()
+    paths = folders(p.refs)
+    refs = [r for r in p.refs if r['kind'] == 'file' and not r['in_a'] and in_repo(r, paths)]
+    return [f'`{r["text"]}`' for r in refs if r['own'] and not r['sure']], [f'`{r["text"]}`' for r in refs if not r['own']]
+
+
+@functools.lru_cache(maxsize=None)
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + '.py'))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -1561,7 +1901,7 @@ INCLUDE = re.compile(r'<!--\s*include:\s*(.+?)\s*-->')
 def fill_counts(body, lang, base):
     """Counts 추정:, 확인하지 못함, 실물 없음 the way structure_lint.py does, over the body with its includes pulled in.
     Returns (body, those the summary has to answer for, how many there are)."""
-    lint = load_lint()
+    lint = load('structure_lint')
     root = os.path.realpath(base)
 
     def pull(m):
@@ -1631,7 +1971,25 @@ def render_file(path):
         for e in errors:
             sys.stderr.write(f'  {e}\n')
         raise SystemExit(2)
-    return body, doc
+    web, at = web_base(doc)
+    if web and not at and doc.get('prs'):
+        r.notes.append(f'no asis or tobe row of base.rows names {doc["repos"][0]} with a commit, so the paths on the page are no links')
+    if not web and len(doc['repos']) == 1 and '/' not in doc['repos'][0]:
+        full = next((m[2] for m in PULL.finditer(json.dumps(doc, ensure_ascii=False)) if m[2].lower().endswith('/' + doc['repos'][0].lower())), None)
+        if full:
+            r.notes.append(f'repos says "{doc["repos"][0]}" without its owner, so the paths on the page are no links; write "{full}"')
+    if web and at:
+        side, own = unclear(body)
+        if side:
+            r.notes.append(f'{len(side)} path(s) are no links, because the text around them names the other side or a commit and they have no mark of their own: write AS-IS or TO-BE, '
+                           f'one of the two, right before {", ".join(dict.fromkeys(side))}')
+        if own:
+            r.notes.append(f'{len(own)} line number(s) are no links, because other words stand between them and their file: write the path out at {", ".join(dict.fromkeys(own))}')
+    for n in r.notes:
+        sys.stderr.write(f'render.py: note: {n}\n')
+    sm = doc['summary']
+    own_last = sm['merge']['kind'] == 'no' and not sm['rollback'].get('later')
+    return link_places(link_refs(body, doc), T[doc['lang']], own_last), doc
 
 
 def main(argv):

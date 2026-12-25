@@ -288,6 +288,13 @@ def main(argv):
     # The slots are filled in one pass, so a "%%MAIN%%" inside a payload stays what it is
     fill = {'%%LANG%%': lang, '%%TITLE%%': html.escape(full_title, quote=False), '%%MAIN%%': body}
     doc = re.sub('|'.join(map(re.escape, fill)), lambda mm: fill[mm.group(0)], shell)
+    # A link sent to a chat shows the merge line, not only the title
+    said = re.search(r'<div class="merge[^>]*><b[^>]*>(.*?)</b><span>(.*?)</span>(?=\s*(?:<span class="checked"|</div>))', body, re.S)
+    if said:
+        plain = [' '.join(html.unescape(re.sub(r'<[^>]+>', '', x)).split()) for x in said.groups()]
+        about = html.escape(f'{plain[0]}. {plain[1]}'[:200], quote=True)
+        doc = doc.replace('</title>', f'</title>\n<meta property="og:title" content="{html.escape(full_title, quote=True)}">\n'
+                          f'<meta property="og:description" content="{about}">\n<meta name="description" content="{about}">', 1)
     try:
         with open(out_path, 'w', encoding='utf-8') as f:
             f.write(doc)

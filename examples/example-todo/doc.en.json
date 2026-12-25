@@ -1263,7 +1263,7 @@
         "until": null,
         "counts_as": null,
         "old": "The server takes requests from this computer only. `src/main.rs:28`. The README names no other consumer",
-        "when": "Never. A script on this computer that adds with the title only is the same as the first row",
+        "when": "Never. A script on this computer that adds with the title only gets the same 422 as the open screen",
         "safe": "Not applicable"
       }
     ],

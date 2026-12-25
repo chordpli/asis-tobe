@@ -1,5 +1,59 @@
 # Changelog
 
+## 1.2.1 (2026-12-26)
+
+Found by looking at five finished pages of 1.2.0 (three merged pull requests of public projects, the example in two languages) from six angles: other products, a first reader, information design, developer tools, accessibility, and published studies. Every reader was a model and every measurement was made in Chrome. Nobody has read a page on a real phone or with a screen reader yet, and whether people decide faster or better was not measured. There is no new field: the three pull requests were built again from the same files. In the example, one cell that pointed at the first row now says what it means, the Korean `rollback.last` says 「순서 3」, and two lines of evidence have AS-IS right before the path.
+
+A `doc.json` written for 1.2.0 needs one thing: with 「배포만 되돌리면 안 됨」 and a rollout order, `rollback.last` names a step of that order (「순서 2 의 마이그레이션 전」), unless the merge answer is no. For links to the code, `repos` says `owner/name`. An `id` that the page gives itself (`order`, `scope`, `s1-p4`) is refused on an `h3`. The build names what does not fit, and in a note each path that is no link because the text leaves its side open. An older page given to `build.py` as HTML gets the new look only; the order of the rows, the links, and the new names need its `doc.json`.
+
+The price: on a phone the merge block ends 108 to 132 pixels lower, and the five pages became between 15% shorter and 6% longer there. On a desktop they are about 2% longer at most.
+
+### First screen
+
+- **The merge line is the one filled thing.** The badge was as heavy as the answer, and on one page heavier. It is an outline now, and the changed-layer pills are quieter.
+- **What was not checked stands under the merge line**: the test result or that there is none, places that use what changed and were not read to the end, a changed screen without a capture. Then links to the rollout order, the open decisions, and the scope line. The build writes it from fields that were already there.
+- **A page that says no says which code each table is about.** The last column of 「사용자에게 달라지는 것」 is 「이대로 나가면」 (If shipped as is) instead of 「바뀐 뒤」, and the rollout order says 「(고친 뒤 기준)」 (after the edits). On both pages with that answer, about half of the rows under 「바뀐 뒤」 described the breakage that the first line asks to fix.
+- **Every decision is visible.** The fourth and later items of 「정해야 할 것」 were folded, and with them questions such as whether outside users need a notice. Only the evidence is folded.
+- **The last moment to go back opens the rollback block.** Unless the answer is no, it stands again in the rollout order, on a line of its own above the step it names.
+
+### Compatibility table
+
+- **On a phone, who breaks and until when are read together.** In none of the 49 rows of the five pages were both on the screen: the last column was past the edge, and scrolling to it moved the first one out. Each row is a block now, with the caller and the verdict on its first line.
+- **What breaks comes first**, then what nobody checked, then the rest. On one page the reader passed 12 rows to see every one that breaks or was not checked. Now it is 8. When a cell of the table, or a sentence that names it, points at a row by its place (「윗줄」, 「호환성 표의 첫 줄」, "the row above") the build leaves the rows as they were written and says so. It knew all 19 such cells in 193 kept documents and took no other for one.
+- 「확인하지 못함」 has a question mark and a dashed outline. It looked the same as 「아니오」.
+- The columns are the caller, whether it can break, when, what makes it safe, and last the evidence. A line number whose file stands only in the evidence (「실패 `:129`」) would now come before it, so the build asks for the path.
+
+### From a sentence to the code
+
+- **A `path:line` opens that line at the commit of its side**, and a sha opens its commit, when the page is about one repo and links one of its PRs. Two of the pages have 80 links to a file and 4 to a commit. Each was opened on GitHub, where the file is there at that commit and has that line. With several repos, two head commits of one repo, or no PR link there are none: a link to the wrong file is worse than none. For the same reason a path with no mark right beside it has no link where its paragraph or cell, or the first cell of its row, names the other side or a commit (「`a.py:3`(HEAD)」), and a hex code has one only when the base table or the rollout order lists it.
+- A path wraps after a slash, and a long file name after a hyphen; elsewhere only where it is wider than the line, as on a narrow phone. One of up to 36 characters moves to the next line whole.
+- 「순서 2」 and the quoted name of a card lead there, and so do the pills of the changed layers.
+- A command has a copy button. Another one copies the answer, the warnings, the way back, the rollout order, what to decide, and what to check as Markdown, for a PR, an issue, or a chat. A link sent to a chat shows the merge line.
+
+### Phone, keyboard, paper, and no scripts
+
+- On a phone 11 to 40% of the letters were smaller than 12px. Now it is 0.3% at most, not counting the ones inside drawings. Outside the summary a table of four or more columns becomes blocks, and code lines wrap.
+- Where scripts do not run (a tab of a pull request, a mail preview) the page had no table of contents and ran 60 to 125 pixels past the edge of a phone. The build writes the contents into the page now, and it fits from 320 pixels up.
+- The bar at the top keeps the rollout order and the rollback in reach. A jump no longer ends behind it, and in a low window (400% zoom) it is not pinned.
+- Captures open from the keyboard, and Enter on a step moves the focus to what opened. An arrow key with Alt, Ctrl, Cmd, or Shift is left to the browser. Find in page reaches closed steps, and the address names the open one.
+- For a screen reader the rows of the summary tables and of the compatibility table have a header cell, the parts of the summary have headings, and the chips say AS-IS and TO-BE. In a high-contrast mode the open step and the changed ones keep their mark.
+- In print a scenario breaks between its steps instead of leaving the rest of a page empty.
+
+### Names
+
+- 「먼저 볼 곳」 is 「코드에서 먼저 볼 파일」 (Where to read first → Files to open first), 「사용자 영향」 is 「사용자에게 달라지는 것」 (User impact → What changes for users), and 「전환 계획」 in a scenario is 「배포할 때」 (Cutover → During rollout).
+- In the compatibility table 「구 스펙 사용」 is 「옛 방식 사용」 and 「breaking 조건」 is 「깨지는 조건」.
+- The scope line says 「코드와 다시 대조한 문장」 (statements checked again against the code) instead of 「다시 돌린 주장」 (claims re-run), and what 「실물 없음」 means.
+
+### Checks
+
+- `evidence_check.py` reads two more forms of the mark: 「(AS-IS)」 behind a path, and 「AS-IS `a`, `b`, `c`」, which marks the whole list. 1.2.0 looked such a path up at the other commit (of a list, all but the first), and in 27 of 37 places in the kept eval runs the line there is a different one. A route folder (`app/[id]/page.tsx`) is a path now, a bare `:8080` is a port, and neither "kept as-is: `a.py:3`" nor 「AS-IS, `a.py:3`」 is a mark.
+- `render_check.mjs` counts every table with a cell past the edge of its box (`cutTables`). It looked at the third column of two kinds only, and missed all 13 such tables on the five pages.
+
+### Evals
+
+- 58 graders and `grade.py --wrong` read the markup of 1.2.0 and the new one. 80 kept documents were built with both versions, and 519 wrong versions made from them: every grader gave the same answer on both. No rule about a verdict changed, so two cases were run again: `queued-drain`, because the build now refuses three of the four documents kept from its earlier runs over `rollback.last`, and `queued-job`, where the answer is no. Both got full marks on two drafts and on the release text (7/7 and 6/6), and no writer was stopped by the new demand.
+
 ## 1.2.0 (2026-12-24)
 
 Found by running the skill on five merged pull requests of public projects and having a model decide on each merge from the page, in five different roles. The page said what breaks and for whom, but not whether to merge, and a plain answer without the skill served that one question better in all ten readings. After these changes it still did in seven of ten.

@@ -31,7 +31,7 @@ What it finds:
   says whether it would change the merge line, both do, or the .warn.premise is not directly under the conclusion. Rules: references/document.md, "Unverified premise"
 - ship-or-table: the summary has both or neither of the one-line p.ship and the rollout order table. Keep exactly one
 - uc-rows: the 「사용자에게 달라지는 것」 table has more than six rows. Keep the six that matter most
-- asks: the question cards are not ask-decide, ask-read, ask-check in that order, or a card shows more than three <li> outside <details>. Fold the rest
+- asks: the question cards are not ask-decide, ask-read, ask-check in that order, or a card shows more <li> outside <details> than it may (ask-decide 6, the others 3). Fold the rest
 - scope: p.scope is missing, not right after section.sum, a data-k number is missing or not a number, or a count differs from the one counted in the document (one per tr, li, p, or div carrying the mark; section leads and legends are not counted). Copy the counted number
 - rail: a scenario does not have six a.step (data-step 1..6, href #s<N>-p<k>), six .panel (s<N>-p1..p6), or the s<N>-p7 head. Restore the skeleton
 - tally: .tally is not "n/6 바뀜" (n = changed steps) or 신설 / New. Recount
@@ -94,7 +94,7 @@ LANG = {
         'est': r'추정:',
         'unv': r'확인하지 못함',
         'na': r'실물 없음',
-        'not_rerun': r'^다시 돌리지 않음$',
+        'not_rerun': r'^(?:문장을 코드와 다시 대조하지 않음|다시 돌리지 않음)$',
         'branch': r'^갈래 \d+',
         'unchanged': '변경 없는 레이어',
         'nochange': r'^(현재 데이터로는 )?변경 없음',
@@ -133,7 +133,7 @@ LANG = {
         'est': r'\b(Assumed|Estimated?):',
         'unv': r'Not verified|[Rr]ollback not verified',
         'na': r'Not available|No real artifact',
-        'not_rerun': r'(?i)^not re-?run$',
+        'not_rerun': r'(?i)^(?:statements not checked again against the code|not re-?run)$',
         'branch': r'^Branch \d+',
         'unchanged': 'Unchanged layers',
         'nochange': r'(?i)^no change(?!d)',
@@ -549,8 +549,9 @@ def lint(src):
             hit('asks', asks, f'cards are {ids}, need ask-decide, ask-read, ask-check')
         for c in acards:
             shown = [li for li in q(c, 'li') if not any(a.tag == 'details' for a in ancestors(li))]
-            if len(shown) > 3:
-                hit('asks', c, f'{len(shown)} <li> outside <details>, at most 3')
+            most = 6 if c.attrs.get('id') == 'ask-decide' else 3
+            if len(shown) > most:
+                hit('asks', c, f'{len(shown)} <li> outside <details>, at most {most}')
 
     # scope
     scope = q1(main, 'p', 'scope')

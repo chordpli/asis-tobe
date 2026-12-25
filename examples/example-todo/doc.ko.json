@@ -19,7 +19,7 @@
     "rollback": {
       "kind": "no",
       "text": "배포 뒤에 이전 버전으로 돌아가면 서버가 시작하지 못한다. 돌아가려면 배포 전에 떠 둔 DB 파일 백업으로 바꿔야 하고, 그 뒤에 쓴 내용은 잃는다. `Error: Migrate(VersionMissing(3))`",
-      "last": "3 의 재시작 전. 그때 마이그레이션이 돈다"
+      "last": "순서 3 의 재시작 전. 그때 마이그레이션이 돈다"
     },
     "ship": null,
     "order": {
@@ -920,7 +920,7 @@
         },
         {
           "type": "src",
-          "text": "근거: `src/web/dto.rs:34`, `:83`, `:292`, `:365`, `src/web/mod.rs:38`. AS-IS 는 `src/web/dto.rs:41`"
+          "text": "근거: `src/web/dto.rs:34`, `:83`, `:292`, `:365`, `src/web/mod.rs:38`. AS-IS `src/web/dto.rs:41`"
         },
         {
           "type": "details",
@@ -956,7 +956,7 @@
         },
         {
           "type": "src",
-          "text": "근거: `migrations/0003_lists_tags_due.sql`, AS-IS 는 `migrations/0002_ordering_and_reminders.sql`"
+          "text": "근거: `migrations/0003_lists_tags_due.sql`, AS-IS `migrations/0002_ordering_and_reminders.sql`"
         },
         {
           "type": "details",
@@ -1262,7 +1262,7 @@
         "until": null,
         "counts_as": null,
         "old": "서버가 이 컴퓨터에서 오는 요청만 받는다. `src/main.rs:28`. README 가 적은 다른 호출처도 없다",
-        "when": "없음. 이 컴퓨터에서 만든 스크립트가 제목만 보내 추가하면 첫 행과 같다",
+        "when": "없음. 이 컴퓨터에서 만든 스크립트가 제목만 보내면 열려 있던 화면처럼 422 로 거절된다",
         "safe": "해당 없음"
       }
     ],

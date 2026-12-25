@@ -78,7 +78,7 @@ KO_TRANSL = [
 SKIP_TAGS = {'script', 'style', 'pre', 'code', 'kbd', 'title'}
 VOID_TAGS = {'br', 'img', 'input', 'meta', 'link', 'hr', 'col', 'source', 'wbr', 'area', 'base', 'embed', 'track'}
 NOLONG_CLASSES = {'rail', 'prs'}   # chips and quoted PR titles are not sentences
-MUTE_CLASSES = {'where', 'erd-wrap', 'dv-head', 'dv-body'}   # a location tag glued to the end of an impact path claim; the entity diagram's SVG labels; the name and path over a line diff, and its lines
+MUTE_CLASSES = {'where', 'edge', 'erd-wrap', 'dv-head', 'dv-body'}   # a location tag glued to the end of an impact path claim; the last moment to go back, which the script repeats above its step; the entity diagram's SVG labels; the name and path over a line diff, and its lines
 BLOCK_TAGS = {'p', 'li', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'summary', 'div', 'section'}
 
 
@@ -129,7 +129,7 @@ class Blocks(HTMLParser):
                 self.decide_at = self.divs
         if tag in BLOCK_TAGS:
             self.flush()
-            self.cur = {'tag': tag, 'text': '', 'strong': 0, 'br': 0, 'verdict': 'verdict' in (dict(attrs).get('class') or ''),
+            self.cur = {'tag': 'td' if tag == 'th' and dict(attrs).get('scope') == 'row' else tag, 'text': '', 'strong': 0, 'br': 0, 'verdict': 'verdict' in (dict(attrs).get('class') or ''),
                         'scope': (dict(attrs).get('class') or '') == 'scope', 'merge': 'merge' in (dict(attrs).get('class') or '').split(),
                         'card': self.card_at is not None, 'decide': self.decide_at is not None, 'nolong': self.nolong > 0,
                         'labelled': bool({'warn', 'merge', 'ship'} & set((dict(attrs).get('class') or '').split()))}
@@ -138,6 +138,11 @@ class Blocks(HTMLParser):
             at = self.cur
             self.flush()
             self.cur = {**at, 'text': '', 'strong': 0, 'br': 0, 'more': True}
+        elif tag == 'span' and self.cur is not None and (dict(attrs).get('class') or '') == 'checked':
+            # The line under the merge line is written by the script, not by the author
+            at = self.cur
+            self.flush()
+            self.cur = {**at, 'text': '', 'strong': 0, 'br': 0, 'merge': False, 'scope': True}
         elif tag == 'span' and self.cur is not None and self.cur['scope'] and (dict(attrs).get('class') or '') == 'rests':
             # The reason at the end of the scope line is the author's own text, unlike the counts before it
             at = self.cur

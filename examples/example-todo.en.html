@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vqxCFj6qUYV9pMYG6jOlEeiDoe/HMLLg2n6gNnJKNp8=' 'sha256-thjbIZ4PkV03272BoUX8X54Dzy39aHj1VOMiITSfYBc=' 'sha256-lJTLm+91PCVIb8I/SqdTTkmhkoFKZqcuCuQ3RMZvHJo='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vqxCFj6qUYV9pMYG6jOlEeiDoe/HMLLg2n6gNnJKNp8=' 'sha256-thjbIZ4PkV03272BoUX8X54Dzy39aHj1VOMiITSfYBc=' 'sha256-ne1mOXuBCmIimq/noifjx6npyLHCsy7PZG2hi/Es5JI='; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="asis-tobe (scripts/build.py, references/shell.html)">
 <title>AS-IS and TO-BE: Split todos into multiple lists and add tags and due dates</title>
+<meta property="og:title" content="AS-IS and TO-BE: Split todos into multiple lists and add tags and due dates">
+<meta property="og:description" content="OK to ship as is. The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip step 2.">
+<meta name="description" content="OK to ship as is. The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip step 2.">
 <style>
   /* Design: step rail and stage. Two treatments only: AS-IS (dashed with hatching) and TO-BE (solid with fill).
      Never distinguish by color alone. Line style and symbols (+, −, ~) always go with it.
@@ -39,12 +42,31 @@
     font: 15px/1.62 var(--sans); }
   p, li, td, dd { text-wrap: pretty; }
   h1, h2, h3, .verdict { text-wrap: balance; }
-  code { font: .86em var(--mono); background: var(--code); padding: 1px 5px; border-radius: 4px; word-break: normal; overflow-wrap: anywhere; }
+  code { font: max(.86em, 12px) var(--mono); background: var(--code); padding: 1px 5px; border-radius: 4px; word-break: normal; overflow-wrap: anywhere; }
+  /* A path: the folders are quiet, and one piece stays together and moves to the next line whole: the file name with its line number, or all of a short path.
+     The bracket before that piece and the comma after it stay on its line: an inline-block would leave them behind */
+  code .dir { color: var(--muted); }
+  code:has(> .file) { padding-right: 0; white-space: nowrap; }
+  code:has(> .file:first-child) { padding-left: 0; }
+  code:has(> .file:first-child)::before { content: "\2060"; } /* a word joiner */
+  code > .dir, code > .file { white-space: normal; }
+  code .file { display: inline-block; box-sizing: border-box; max-width: calc(100% - 18px); padding-right: 5px; line-height: 1.35; background: inherit; border-radius: 4px; }
+  code > .file:first-child { padding-left: 5px; }
+  a[href^="#order-"] { white-space: nowrap; }
+  :is(.chain .claim, .p-head, .logrow .ch) .file { max-width: 100%; } /* a flex item is as wide as its text: 18px less would always break it */
+  .p-head .st.d code .dir { color: inherit; }
+  code .file.long { display: inline; }
+  code .ln { white-space: nowrap; }
   a { color: inherit; }
+  /* A cited path opens that line of that commit. On a phone the folders above the last one are left out: the link has them */
+  a.ref { text-decoration-color: var(--line-2); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a.ref .file { text-decoration: underline; text-decoration-color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; } /* an inline-block does not take the line of its link */
+  a.ref:hover, a.ref:hover .file { text-decoration-color: currentColor; }
+  @media screen and (max-width: 760px) { a.ref .up { display: none; } code .dir + .file { display: inline; } } /* the name of a long path takes the rest of the line there */
   img { max-width: 100%; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-  [hidden] { display: none !important; }
+  [hidden]:not([hidden="until-found"]) { display: none !important; }
 
   main { max-width: 1240px; margin: 0 auto; padding: 30px 24px 96px; }
   h1 { font-size: 27px; line-height: 1.3; margin: 0 0 8px; letter-spacing: -.02em; }
@@ -60,23 +82,29 @@
   :lang(en) .lead, :lang(en) main > p { max-width: 680px; }
   .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .tag { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); white-space: nowrap; }
-  .meta .head { color: inherit; text-decoration: none; white-space: nowrap; margin-left: -4px; }
+  .meta .head { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line-2); white-space: nowrap; }
+  .meta .head { margin-left: -4px; }
   .arr { display: inline-block; width: 18px; height: 8px; margin: 0 4px; vertical-align: middle; background: currentColor; opacity: .7;
     clip-path: polygon(0 37%, 68% 37%, 68% 0, 100% 50%, 68% 100%, 68% 63%, 0 63%); }
   .src { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
   .note { margin: 10px 0 0; padding: 8px 11px; border-radius: 8px; border: 1px dashed var(--line-2); background: var(--surface); font-size: 13.5px; color: var(--muted); max-width: 880px; }
 
   /* Layer pills: changed layers are on (the script links them to the section with the same name); unchanged layers are off */
-  .layers { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .layers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
   .layers li { font-size: 12px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); }
   .layers li.on { border-color: var(--fg); font-weight: 600; }
-  .layers li.off { color: var(--muted); text-decoration: line-through; background: none; border-style: dashed; }
-  .layers a { text-decoration: none; }
+  .layers li.off { color: var(--muted); background: none; border-style: dashed; } .layers li.off:not([data-same]) { text-decoration: line-through; }
+  .layers[data-cap]::before { content: attr(data-cap); font-size: 12px; font-weight: 600; padding: 1px 2px 1px 0; }
+  .layers li.off[data-same]::after { content: " " attr(data-same); }
+  /* A pill that leads somewhere is underlined, and all of it is the target */
+  .layers li:has(> a) { padding: 0; } .layers a { display: block; position: relative; padding: 1px 10px; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 
   /* TOC: the script makes a link for each h2, pins it at the top of the screen, and highlights the section being read */
   nav.toc { position: sticky; top: 0; z-index: 6; display: flex; gap: 4px; overflow-x: auto; padding: 8px 2px; margin: 20px -2px 0;
     background: var(--bg); border-bottom: 1px solid var(--line); scrollbar-width: none; }
   nav.toc a { flex: none; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; color: var(--muted); text-decoration: none; }
+  nav.toc .pins { flex: none; position: sticky; left: 0; z-index: 1; display: flex; gap: 4px; padding-right: 8px; margin-right: 4px; background: var(--bg); border-right: 1px solid var(--line-2); }
+  nav.toc .pins a { color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; padding: 3px 7px; }
   nav.toc a.on { color: var(--fg); background: var(--surface); box-shadow: 0 0 0 1px var(--line-2); font-weight: 600; }
   /* One short link per scenario after the section's own link: the scenarios are most of the page */
   nav.toc a.sub { padding: 3px 0; min-width: 26px; text-align: center; justify-content: center; font-variant-numeric: tabular-nums; }
@@ -122,7 +150,26 @@
   /* The first line of the page: can this change be merged as it is. The heavier the answer, the heavier its label */
   .merge { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: baseline; padding: 13px 18px; border: 1.5px solid var(--fg); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-size: 15.5px; line-height: 1.55; }
   .merge b { font: 700 16.5px/1.65 var(--sans); padding: 0 11px; border-radius: 6px; white-space: nowrap; box-shadow: inset 0 0 0 1.5px var(--fg); }
+  /* Where a link from below lands: the card or the row it names shows for a moment which one it was */
+  .card.order, .card.order tr, .warn, .asks .card { scroll-margin-top: 14px; }
+  .order tr:target > *, .warn:target, .asks .card:target { background: var(--b-mark); }
+  /* Where redeploying the previous version stops being enough: the words of the rollback block on a line of their own, and a heavy rule under it */
+  .card.order .ft tr.edge > td { font-weight: 600; white-space: normal; }
+  .order tr.edge + tr > * { border-top: 2.5px solid var(--fg); }
   .merge.no b { background: var(--fg); color: var(--surface); }
+  /* The answer to 「can I merge this」 is the one filled thing on the first screen, and the largest text under the title */
+  .merge { font-size: 17px; font-weight: 600; } .merge b { font-size: 18px; }
+  .merge span, .warn span { text-wrap: pretty; }
+  .merge > span:not(.checked) { max-width: 48em; text-wrap: balance; } /* a line of 80 Korean letters is hard to come back from */
+  .merge.after b { background: var(--muted); color: var(--surface); box-shadow: none; }
+  .merge ~ .card .brk:not(.no) { color: var(--fg); background: none; }
+  .merge ~ .card .brk.yes { box-shadow: none; border-width: 2px; }
+  .merge ~ .card .verdict { font-size: 17px; }
+  .merge .checked { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding-top: 7px; border-top: 1px dashed var(--line-2); font-size: 13.5px; }
+  .merge .checked a { padding: 1px 0; }
+  .card .which { margin: 0 0 6px; font-size: 13.5px; }
+  @media (max-width: 760px) { .merge .checked a { padding: 4px 0; } }
+  .scope { scroll-margin-top: 14px; }
   .merge.go { border-color: var(--line-2); } .merge.go b { color: var(--b-ink); background: var(--b-bg); box-shadow: inset 0 0 0 1px var(--b-edge); }
   /* The decision card on the left; the rollout order, when there is one, and the user changes on the right */
   .merge + .card { grid-row: 2 / span 2; }
@@ -132,6 +179,8 @@
   .scope, .reach { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
   .scope b, .reach > b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg); margin-right: 8px; white-space: nowrap; }
   .scope span[data-k] { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+  /* These two head a table each: they carry the weight of the question cards below, not of the header row under them */
+  .sum .card h4 { font-size: 14.5px; color: var(--fg); letter-spacing: 0; margin-bottom: 8px; }
   /* Restore the top margin so .card p does not remove it from .note. A memo right after a table (.tw) does not stick to the table border */
   .card .note, .card .tw + p { margin-top: 10px; }
   .card .ship { margin-top: 14px; }
@@ -162,7 +211,7 @@
   .chain .claim { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
   .chain .where { font-size: 12.5px; color: var(--muted); }
   .chain .ev { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
-  .chain .ev code { background: none; padding: 0; }
+  .chain .ev code, .chain .ev .file { background: none; padding: 0; }
 
   /* Scenario picker: a 6-cell mini rail per card. The split cells are the changed cells */
   .picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
@@ -228,11 +277,21 @@
   .btn:hover { border-color: var(--fg); }
   .btn[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--surface); }
   html:not(.js) .nojs-hide { display: none; }
+  /* Copy buttons are made by the script: without it there is nothing to press, and paper has none */
+  .cp { font: 600 11.5px/1 inherit; font-family: inherit; color: var(--muted); background: none; border: 1px solid var(--line-2); border-radius: 6px; min-height: 24px; padding: 4px 7px; margin: 0 3px 0 5px; cursor: pointer; white-space: nowrap; }
+  .cp:hover, .cp:focus-visible { color: var(--fg); border-color: var(--fg); background: var(--surface); }
+  /* The line of the colour switch: a button there takes no height from the conclusion, on a phone either */
+  .topline { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 12px 16px 0; }
+  .topline .theme-tg { margin: 0; }
 
   /* Cell detail: with JavaScript, only one expands at a time. Without JavaScript, or when printed, all six show */
   .panels { margin-top: 12px; display: grid; gap: 10px; }
   .panel { background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; min-width: 0; scroll-margin-top: 56px; }
-  .js .scn:not(.all) .panel:not(.on) { display: none; }
+  /* A closed step stays searchable: the browser finds its text and a text link into it, and the script opens the step (hidden="until-found").
+     Such a box still has its border and padding, so they go; a browser without it hides the step as before */
+  .js .scn:not(.all) .panel:not(.on):not([hidden]) { display: none; }
+  @media screen { .js .scn:not(.all) .panels { gap: 0; } .js .scn:not(.all) .panel[hidden] { border: 0; padding: 0; } }
+  .js .scn.all .panel { content-visibility: visible; } /* also when a script only adds the class, as render_check.mjs does */
   .js .scn:not(.all) .panel.on { border: 2px solid var(--fg); padding: 13px 15px 15px; animation: rise .2s ease-out; }
   @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
   .p-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: 0 0 11px; font-size: 14.5px; }
@@ -401,14 +460,15 @@
   table.ft { border-collapse: collapse; width: 100%; font-size: 13.5px; }
   .ft th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .03em; padding: 7px 12px; background: var(--raised); border-bottom: 1px solid var(--line); white-space: nowrap; }
   .ft td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
-  .ft tr:first-child td { border-top: 0; }
+  .ft tbody th { font-size: inherit; font-weight: inherit; color: inherit; letter-spacing: 0; padding: 8px 12px; background: none; border: 0; border-top: 1px solid var(--line); white-space: normal; vertical-align: top; }
+  .ft tbody tr:first-child > * { border-top: 0; }
   .ft tr.add td { background: var(--b-bg); }
   .ft tr.add td:first-child { box-shadow: inset 3px 0 0 var(--b-edge); }
   .ft tr.del td { background: var(--a-bg); }
   .ft tr.del td:first-child { box-shadow: inset 3px 0 0 var(--a-edge); }
   .ft .chg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; }
   .ft .eq { color: var(--muted); }
-  .ft td:first-child { min-width: 9em; }
+  .ft tbody > tr > :first-child { min-width: 9em; }
   /* Layer tables whose columns 2 and 3 are AS-IS and TO-BE. A merged 「같다」 ("same") cell spanning both has its color removed */
   table.ft.cmp td:nth-child(2) { background-color: var(--a-bg); min-width: 10em; }
   table.ft.cmp td:nth-child(3) { background-color: var(--b-bg); min-width: 12em; }
@@ -419,13 +479,13 @@
   .ft tr.del code, table.ft.cmp td:nth-child(2):not([colspan]) code, .side.a code, .logrow .la code { background: var(--a-mark); }
   table.ft.cmp td[colspan] code, table.ft.cmp td[colspan] ~ td code { background: var(--code); }
   .side pre code { background: none; }
-  .old { color: var(--a-ink); text-decoration: line-through; } .new { color: var(--b-ink); font-weight: 700; }
+  code.old { color: var(--a-ink); text-decoration: line-through; } .new { color: var(--b-ink); font-weight: 700; }
   .yn { font-weight: 700; white-space: nowrap; } .yn.yes { color: var(--a-ink); } .yn.no { color: var(--muted); }
   .card .tw { margin: 4px 0 0; }
   .card .ft { font-size: 13px; }
   .card .ft td, .card .ft th { padding: 6px 9px; }
   /* The first cell (order number) of tables inside cards is narrow. Release the layer table's 9em minimum so other cells do not wrap */
-  .card .ft td:first-child { min-width: 0; white-space: nowrap; }
+  .card .ft tbody > tr > :first-child { min-width: 0; white-space: nowrap; }
 
   /* Log: one event per row. Left: branch (server log, app error, analytics event) and name; middle: AS-IS; right: TO-BE */
   .logs { display: grid; gap: 8px; }
@@ -433,7 +493,7 @@
   .logrow > div { padding: 9px 12px; min-width: 0; }
   .logrow .ev { background: var(--codeblock); border-right: 1px solid var(--line); }
   .logrow .ch { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
-  .logrow .ev code { background: none; padding: 0; font-size: 12.5px; font-weight: 600; }
+  .logrow .ev code { background: none; padding: 0; font-size: 12.5px; font-weight: 600; } .logrow .ev .file { padding: 0; }
   .logrow .la { background-color: var(--a-bg); border-right: 1px dashed var(--a-edge); }
   .logrow .lb { background: var(--b-bg); }
   .emit { display: flex; align-items: center; gap: 7px; font-weight: 700; margin: 4px 0 2px; }
@@ -561,11 +621,17 @@
   .card .places { margin: 9px 0 13px; font-size: 13.5px; }
   /* Rollback has the weight of a warning when redeploying is not enough or was not verified (.warn.back); 되돌리기 가능 is a plain line (.ok) */
   .warn.back { margin-top: 8px; border-style: dashed; }
+  .warn.back > .by { font-weight: 600; } .warn.back > .by + .more { padding-top: 0; border-top: 0; }
   .warn.back.ok { border: 1px solid var(--line-2); background: var(--surface); }
   .warn.back.ok b { background: none; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--line-2); }
   /* What the conclusion rests on and nobody checked: right under the conclusion, dashed because it is not a finding */
   .warn.premise { border-style: dashed; background: var(--surface); }
   .warn.premise b { background: none; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); }
+  /* In the decision card the label runs into its text: every box starts at the same left edge and the text gets the whole width */
+  .sum .warn { display: block; padding: 10px 14px; }
+  .sum .warn b { font: 700 14px/1.6 var(--sans); padding: 0; background: none; color: var(--fg); box-shadow: none; margin-right: 8px; white-space: normal; }
+  .sum .warn.back.ok b { box-shadow: none; }
+  .sum .warn .more { display: block; margin-top: 7px; }
   .ship { font-size: 13.5px; }
   .ship b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); margin-right: 8px; white-space: nowrap; }
   /* Question cards under the summary: what to decide, where to read first, how to check. Named by the question, not by a role */
@@ -580,19 +646,29 @@
   @media (max-width: 900px) { .asks { grid-template-columns: minmax(0, 1fr); } }
   /* Right summary card: what changes for the user, one row per action */
   /* Its first cell is a sentence, not the order number the .card rule above keeps on one line. Kept on one line it pushes 「바뀐 뒤」 off a phone */
-  .ft.uc td:first-child { font-weight: 600; min-width: 0; white-space: normal; }
+  .card .ft.uc tbody > tr > :first-child { font-weight: 600; min-width: 0; white-space: normal; }
   .ft.uc td:nth-child(2) { color: var(--muted); }
   /* No text under 12px. The skeleton names (.sk) are kept in the markup for other domains but not shown */
   .lt, .lanes, .scn-meta .ml > b, .pill, .dl td.ln, .p-head .st, .kd { font-size: 12px; }
   .sk { display: none !important; }
   /* The breaking rows of the compatibility table stand out as rows, not only as bold text */
-  .ft tr:has(.yn.yes) td { background: var(--raised); }
-  .ft tr:has(.yn.yes) td:first-child { box-shadow: inset 3px 0 0 var(--fg); }
+  .ft tr:has(.yn.yes) > * { background: var(--raised); }
+  .ft tr:has(.yn.yes) > :first-child { box-shadow: inset 3px 0 0 var(--fg); }
+  /* Not verified is not a no: the page's own mark for 「확인하지 못한 전제」 (a dashed outline) and a dashed bar where a breaking row has a solid one */
+  .yn.unv { display: inline-block; color: var(--fg); padding: 0 6px; margin-left: -7px; border: 1.5px dashed var(--fg); border-radius: 4px; }
+  .yn.unv::before { content: "? "; }
+  .ft tr:has(.yn.unv) > :first-child { font-weight: 600; background: repeating-linear-gradient(var(--fg) 0 5px, transparent 5px 9px) 0 0 / 3px 100% no-repeat; }
+  /* Compatibility: who, can it break, when, until when; the evidence comes last and quieter */
+  .ft.compat thead th { background: var(--sunken); }
+  .ft.compat tr:has(.yn.yes) > :first-child { font-weight: 600; }
+  .ft.compat td.evd { font-size: 12.5px; color: var(--muted); }
   /* Captures open at full size in a dialog */
   .shot img { cursor: zoom-in; }
   dialog.zoom { border: 0; padding: 0; max-width: 96vw; max-height: 94vh; background: var(--surface); border-radius: 10px; }
   dialog.zoom::backdrop { background: rgba(20, 28, 38, .7); }
   dialog.zoom img { display: block; max-width: none; }
+  dialog.zoom .zx { position: fixed; top: 12px; right: 12px; z-index: 1; min-height: 44px; }
+  .shot img:focus-visible { outline-offset: -4px; outline-width: 3px; }
   dialog.zoom .zb { overflow: auto; max-width: 96vw; max-height: 94vh; }
   /* Phone: the rail keeps its words. Three steps per row, every chip showing its text; tap targets at least 44px high */
   @media (max-width: 760px) {
@@ -601,8 +677,33 @@
     summary { padding: 11px 0; }
     /* AS-IS and TO-BE both fit on a phone; only the evidence column may need a sideways scroll (render_check.mjs counts the ones that do not: cutTables) */
     .ft td, .ft th { padding-left: 8px; padding-right: 8px; }
-    .ft td:first-child, table.ft.cmp td:nth-child(2) { min-width: 5.5em; }
+    .ft tbody > tr > :first-child, table.ft.cmp td:nth-child(2) { min-width: 5.5em; }
     table.ft.cmp td:nth-child(3) { min-width: 7em; }
+  }
+  @media screen and (max-width: 760px) {
+    /* The evidence goes under its row: beside it a path stands twenty lines tall next to three empty cells */
+    .ft.ev, .ft.ev :is(thead, tbody) { display: block; }
+    .ft.ev tr { display: grid; grid-template-columns: 27% minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
+    .ft.ev :is(td, th) { display: block; min-width: 0; border-top: 0; white-space: normal; }
+    .ft.ev td[colspan] { grid-column: span 2; }
+    .ft.ev tbody tr > :last-child { grid-column: 1 / -1; padding-top: 2px; font-size: 12.5px; color: var(--muted); }
+    .ft.ev th:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  /* Without the script nothing wraps a table: on the narrowest screens it scrolls inside itself, not the page */
+  @media screen and (max-width: 400px) { :root:not(.js) main table.ft { display: block; overflow-x: auto; } }
+  @media print { .ft tr { break-inside: avoid; } }
+  @media screen and (max-width: 760px) {
+    /* Five columns do not fit a phone: a row becomes a block. Who and the verdict on one line, then when, until when and the evidence, each with its header */
+    .ft.compat, .ft.compat tbody { display: block; }
+    .ft.compat thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .ft.compat tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 12px 11px 13px; border-top: 1px solid var(--line); }
+    .ft.compat tr:first-child { border-top: 0; }
+    .ft.compat tr:has(.yn.unv) { background: repeating-linear-gradient(var(--fg) 0 5px, transparent 5px 9px) 0 0 / 3px 100% no-repeat; }
+    .ft.compat .yn.unv { margin-left: 0; }
+    .ft.compat tr:has(.yn.yes) { background: var(--raised); box-shadow: inset 3px 0 0 var(--fg); }
+    .ft.compat tbody tr > *, .ft.compat tr:has(.yn) > :first-child { display: block; width: auto; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+    .ft.compat tbody tr > :nth-child(n+3) { grid-column: 1 / -1; position: relative; padding-left: 112px; }
+    .ft.compat tbody tr > :nth-child(n+3)::before { content: attr(data-h); position: absolute; left: 0; top: 1px; font-size: 12px; font-weight: 600; color: var(--muted); }
   }
   @media print { dialog.zoom { display: none; } }
 
@@ -658,9 +759,11 @@
     .chain li { grid-template-columns: 64px minmax(0, 1fr); }
   }
   @media print {
-    .nojs-hide, nav.toc, .p-nav { display: none !important; }
-    .panel { display: block !important; }
+    .nojs-hide, nav.toc, .p-nav, .cp, .topline { display: none !important; }
+    .panel { display: block !important; content-visibility: visible !important; }
     .scn, .card, .stage { box-shadow: none; break-inside: avoid; }
+    /* A scenario is taller than a page: kept whole, it left the rest of the page before it empty. It breaks between its steps instead */
+    .scn { break-inside: auto; } .panel, .railwrap, .scn-meta, .scn-head { break-inside: avoid; } .scn-head, main > h2, main > .lead { break-after: avoid; } .scn > .railwrap, .scn > .scn-meta, .scn > .panels { break-before: avoid; }
     /* The open step fades in on load; a script that prints at once would catch it empty */
     .js .scn:not(.all) .panel.on { animation: none; }
     /* Paper does not scroll sideways: code wraps, and the one-column drawings of an entity diagram stand side by side instead of the wide grid */
@@ -679,12 +782,65 @@
   .theme-tg { display: flex; width: max-content; max-width: calc(100% - 32px); flex-wrap: wrap; margin: 12px 16px 0 auto; gap: 2px; padding: 2px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); }
   .theme-tg button { font: 600 12px/1 inherit; font-family: inherit; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
   .theme-tg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 0 0 1px var(--line-2); }
+  /* On a phone a table of four or five columns does not fit: the column that says until when was off the screen, and scrolling to it took the
+     name of who breaks off the other side. One block per row instead: who on top, the answers under it, the evidence last */
+  @media (max-width: 560px) {
+    .ft th { white-space: normal; }
+    .stk, .stk tbody { display: block; }
+    .stk thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .stk tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 10px; padding: 10px 12px 11px; border-top: 1px solid var(--line); }
+    .stk tbody tr:first-child { border-top: 0; }
+    .stk tbody tr > * { display: block; position: relative; padding: 0 !important; border: 0; min-width: 0 !important; background: none; box-shadow: none !important; }
+    .stk tbody tr > :first-child, .stk tbody tr > :last-child, .stk tbody tr > [colspan] { grid-column: 1 / -1; }
+    .stk tbody tr > :first-child { font-weight: 600; font-size: 14px; }
+    .stk [data-h]::before { content: attr(data-h); content: attr(data-h) / ""; font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 7px; }
+    /* Compatibility: the name of each answer stands on the left, so when and until when line up down the page */
+    .stk.c5 tbody tr > [data-h] { grid-column: 1 / -1; padding-left: 7.3em !important; }
+    .stk.c5 tbody tr > [data-h]::before { position: absolute; left: 0; top: 1px; }
+    .stk tbody tr:has(.yn.yes) { background: var(--raised); box-shadow: inset 3px 0 0 var(--fg); }
+    .stk tbody tr.add { background: var(--b-bg); box-shadow: inset 3px 0 0 var(--b-edge); }
+    .stk tbody tr.del { background: var(--a-bg); box-shadow: inset 3px 0 0 var(--a-edge); }
+    /* AS-IS and TO-BE stay side by side, each on its own ground */
+    .stk.cmp tbody tr > :nth-child(2):not([colspan]), .stk.cmp tbody tr > :nth-child(3):not(:last-child) { padding: 3px 9px 6px !important; border-radius: 6px; margin: 3px 0; }
+    .stk.cmp tbody tr > :nth-child(2):not([colspan])::before, .stk.cmp tbody tr > :nth-child(3):not(:last-child)::before { display: block; }
+    .stk.cmp tbody tr > :nth-child(2):not([colspan]) { background: var(--a-bg); }
+    .stk.cmp tbody tr > :nth-child(3):not(:last-child) { background: var(--b-bg); }
+    .yn { white-space: normal; }
+  }
+  /* On a phone what is read, not only labelled, is 14px, and code 13px: under that the small letters fall below the size at which reading slows down */
+  @media screen and (max-width: 760px) { /* screen: a sheet of A4 is 718px wide and keeps its own sizes */
+    code { font-size: max(.9em, 13px); }
+    .meta { column-gap: 8px; } .meta code { font-size: 12px; } /* the line above the verdict stays one line */
+    .card, .asks .card { padding: 16px 14px; } /* as .scn has already: the room goes to the text */
+    table.ft, .card .ft, .card ul, .card ol, .asks ul, .note, ul.note, ol.note, .card ul.note, .card ol.note, .warn .more, .card .places, .ship, .logrow, .scn-meta { font-size: 14px; }
+    .src, .scope, .reach, .chain .ev, .chain .where, .legend, .rail-foot { font-size: 13px; }
+  }
+  @media screen and (max-width: 400px) { .card .ft td, .card .ft th, .card .ft tbody th { padding-left: 6px; padding-right: 6px; } }
+  /* Two rows of chips: from the first row the line would run into the chip below, not into the panel */
+  @media (max-width: 760px) { .js .scn:not(.all) .step.on::after { display: none; } }
+  @media (hover: none) and (pointer: coarse) { .rail-foot .kb { display: none; } }
+  @media screen and (max-width: 760px) { .layers { row-gap: 12px; } .layers a::after { content: ""; position: absolute; inset: -6px -3px; } .card { scroll-margin-top: 72px; } }
+  .dl td.cd { padding-left: var(--in, 0); }
+  /* The pinned bar is 61px high here, not 43: a jump stops below it */
+  @media (max-width: 760px) {
+    h2, main > h3, .scn, .scn-meta, .panel, .stage { scroll-margin-top: 74px; }
+    .dl td.cd { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .legend span { white-space: normal; }
+  }
+  /* A low window (400% zoom, a phone on its side): the bar would take a quarter of it */
+  @media (max-height: 480px) { nav.toc { position: static; } h2, main > h3, .scn, .scn-meta, .panel, .stage, .card { scroll-margin-top: 10px; } }
+  @media (forced-colors: active) {
+    .js .step.on { outline: 3px solid Highlight; outline-offset: 4px; }
+    .btn[aria-pressed="true"], .seg button[aria-pressed="true"], .theme-tg button[aria-pressed="true"], nav.toc a.on { outline: 2px solid Highlight; outline-offset: -2px; }
+    .mini i.d { forced-color-adjust: none; border: 1px solid CanvasText; background: linear-gradient(to bottom, Canvas 50%, CanvasText 50%); }
+    .merge b, .brk, .warn b, .downtime { border: 1px solid CanvasText; }
+  }
   @media print { .theme-tg { display: none; } }
 </style>
 <script>try { if (localStorage.getItem("asis-tobe-theme") === "bloom") document.documentElement.dataset.theme = "bloom"; } catch (e) {}</script>
 </head>
 <body>
-<div class="theme-tg" role="group" aria-label="Color theme"><button type="button" data-t="dusk">Dusk</button><button type="button" data-t="bloom">Bloom</button></div>
+<div class="theme-tg nojs-hide" role="group" aria-label="Color theme"><button type="button" data-t="dusk">Dusk</button><button type="button" data-t="bloom">Bloom</button></div>
 <script>(function () { var r = document.documentElement; var g = document.querySelector(".theme-tg"); function sync() { var t = r.dataset.theme || "dusk"; g.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.t === t)); }); } g.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.t === "bloom") r.dataset.theme = "bloom"; else delete r.dataset.theme; try { localStorage.setItem("asis-tobe-theme", b.dataset.t); } catch (x) {} sync(); }); sync(); })();</script>
 <main>
   <h1>Split todos into multiple lists and add tags and due dates</h1>
@@ -694,85 +850,84 @@
     <span>0 PRs</span>
     <span>2026-11-13</span>
   </div>
-  <ul class="layers">
-    <li class="on">Data</li><li class="on">API contract</li><li class="on">Behavior</li><li class="on">Screen</li><li class="on">User impact</li>
+  <ul class="layers" data-cap="Changed">
+    <li class="on"><a href="#data">Data</a></li><li class="on"><a href="#api">API contract</a></li><li class="on"><a href="#behavior">Behavior</a></li><li class="on"><a href="#s1-stage">Screen</a></li><li class="on"><a href="#uc">What changes for users</a></li>
   </ul>
 
   <section class="sum" aria-label="Summary">
-    <div class="merge go"><b role="heading" aria-level="2">OK to ship as is</b><span>The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip step 2.</span></div>
+    <div class="merge go"><b role="heading" aria-level="2">OK to ship as is</b><span>The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip <a href="#order-2">step 2</a>.</span><span class="checked"><span>Tests: 80 passed.</span><a href="#order">Merge and rollout order (4 steps)</a><a href="#scope">What was checked</a></span></div>
     <div class="card">
       <span class="brk upd" role="heading" aria-level="2">Broken until reloaded</span>
       <span class="phase swap">Old way ends at once: adds the new, removes the old</span>
       <p class="verdict">Users can split todos into lists and use tags, due dates, and due-based reminders. All existing todos go into the default list.</p>
-      <div class="warn"><b>Until reloaded</b><span>Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.</span></div>
+      <div class="warn"><b role="heading" aria-level="3">Until reloaded</b><span>Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.</span></div>
       <p class="places"><a href="#compat">In the compatibility table: 2 that break, each fixed by a reload</a></p>
-      <div class="warn back"><b>Redeploying is not enough</b><span>Going back to the old version after the deploy leaves the server unable to start. The way back is a backup of the DB file taken before the deploy, and everything written after it is lost. <code>Error: Migrate(VersionMissing(3))</code></span>
-        <span class="more">Last moment to go back: before the restart in step 3, when the migration runs</span></div>
+      <div class="warn back" id="back"><b role="heading" aria-level="3">Redeploying is not enough</b><span class="by">Last moment to go back: before the restart in <a href="#order-3">step 3</a>, when the migration runs</span>
+        <span class="more">Going back to the old version after the deploy leaves the server unable to start. The way back is a backup of the DB file taken before the deploy, and everything written after it is lost. <code>Error: Migrate(VersionMissing(3))</code></span></div>
     </div>
-    <div class="card order">
-      <h4>Merge and rollout order</h4>
+    <div class="card order" id="order">
+      <h4 aria-level="3">Merge and rollout order</h4>
       <table class="ft">
         <thead><tr><th>Order</th><th>PR</th><th>Head commit</th><th>Finish first</th></tr></thead>
         <tbody>
-          <tr><td>1</td><td>Commit the working tree</td><td>Uncommitted</td><td>None</td></tr>
-          <tr><td>2</td><td>Back up the DB file</td><td>None</td><td>Commit of 1</td></tr>
-          <tr><td>3</td><td>Restart the server</td><td>None</td><td>Backup of 2</td></tr>
-          <tr><td>4</td><td>Reload open screens</td><td>None</td><td>Restart of 3</td></tr>
+          <tr id="order-1"><th scope="row">1</th><td>Commit the working tree</td><td>Uncommitted</td><td>None</td></tr>
+          <tr id="order-2"><th scope="row">2</th><td>Back up the DB file</td><td>None</td><td>Commit of 1</td></tr>
+          <tr class="edge"><td colspan="4">Last moment to go back: before the restart in step 3, when the migration runs</td></tr>
+          <tr id="order-3"><th scope="row">3</th><td>Restart the server</td><td>None</td><td>Backup of 2</td></tr>
+          <tr id="order-4"><th scope="row">4</th><td>Reload open screens</td><td>None</td><td>Restart of 3</td></tr>
         </tbody>
       </table>
       <p class="note">The migration runs in step 3. No version is deployed. The repo has no remote, no tag, and no deploy workflow.</p>
     </div>
-    <div class="card">
-      <h4>What changes for users</h4>
+    <div class="card" id="uc">
+      <h4 aria-level="3">What changes for users</h4>
       <table class="ft uc">
         <thead><tr><th>User action</th><th>Now</th><th>After</th></tr></thead>
         <tbody>
-          <tr><td>Add a todo</td><td>Title only</td><td>Added to the list in view, optional due date</td></tr>
-          <tr><td>Create a list and move todos</td><td>Not possible</td><td>Create lists and move todos into them</td></tr>
-          <tr><td>Tag todos and filter by tag</td><td>Not possible</td><td>Up to 10 tags, a view per tag</td></tr>
-          <tr><td>Set a due date</td><td>Not possible</td><td>Due date shown, plus the “Overdue” view</td></tr>
-          <tr><td>Set a reminder</td><td>At a set time only</td><td>Also some minutes before the due date</td></tr>
-          <tr><td>Review sent reminders</td><td>Not possible</td><td>30 days in “Recent reminders”</td></tr>
+          <tr><th scope="row">Add a todo</th><td>Title only</td><td>Added to the list in view, optional due date</td></tr>
+          <tr><th scope="row">Create a list and move todos</th><td>Not possible</td><td>Create lists and move todos into them</td></tr>
+          <tr><th scope="row">Tag todos and filter by tag</th><td>Not possible</td><td>Up to 10 tags, a view per tag</td></tr>
+          <tr><th scope="row">Set a due date</th><td>Not possible</td><td>Due date shown, plus the “Overdue” view</td></tr>
+          <tr><th scope="row">Set a reminder</th><td>At a set time only</td><td>Also some minutes before the due date</td></tr>
+          <tr><th scope="row">Review sent reminders</th><td>Not possible</td><td>30 days in “Recent reminders”</td></tr>
         </tbody>
       </table>
-      <p class="src">All existing todos go into the “Inbox” list, and their reminders stay as they are. Step-by-step evidence is in the <a href="#s1">scenarios</a> below.</p>
+      <p class="src">All existing todos go into the “Inbox” list, and their reminders stay as they are. 4 more are in <a href="#user">the table below</a>. Step-by-step evidence is in the <a href="#s1">scenarios</a> below.</p>
     </div>
   </section>
 
-  <p class="scope"><b>Checked</b>Test run: 80 passed. <span data-k="rerun">31</span> claims re-run, <span data-k="fixed">3</span> corrected. <span data-k="est">1</span> assumed, <span data-k="unv">0</span> not verified, <span data-k="na">2</span> not available. <span class="rests">Apart from what the top line names, nothing marked here would change its answer. Two are screens that did not exist before, so there is nothing to compare. If an already open screen stopped receiving reminders, a reload would fix it, so the badge, the rollout order, and the conclusion stay the same.</span></p>
+  <p class="scope" id="scope"><b>Checked</b>Tests: 80 passed. <span data-k="rerun">31</span> statements checked again against the code, <span data-k="fixed">3</span> corrected. <span data-k="est">1</span> assumed, <span data-k="unv">0</span> not verified, <span data-k="na">2</span> with no capture or real response. <span class="rests">Apart from what the top line names, nothing marked here would change its answer. Two are screens that did not exist before, so there is nothing to compare. If an already open screen stopped receiving reminders, a reload would fix it, so the badge, the rollout order, and the conclusion stay the same.</span></p>
 
   <section class="asks" aria-label="What readers ask">
     <div class="card" id="ask-decide">
-      <h4>To decide</h4>
+      <h4 aria-level="3">To decide</h4>
       <ul>
         <li>An add request without a list id is rejected. Putting it in the default list instead would keep open screens working. Should it?</li>
         <li>The default list has an English name, “Inbox”. Should it get a Korean name?</li>
         <li>Deleting a list also deletes its todos and their reminders. Is one more press, on “Yes, delete”, enough confirmation?</li>
+        <li>An error with no friendly message defined shows the server's English text as is. Should it be in Korean?</li>
+        <li>The same reminder can arrive twice. The code prefers a duplicate to a missed reminder. Is that acceptable?</li>
+        <li>When the same todo is edited in two places, the later edit is discarded. Is merging needed?</li>
       </ul>
-      <details><summary>3 more, with evidence</summary><ul>
-        <li>An error with no friendly message defined shows the server's English text as is. Should it be in Korean? <code>static/index.html:120</code>, <code>:142</code></li>
-        <li>The same reminder can arrive twice. The code prefers a duplicate to a missed reminder. Is that acceptable? <code>src/web/dto.rs:363</code></li>
-        <li>When the same todo is edited in two places, the later edit is discarded. Is merging needed? <code>static/index.html:601</code></li>
-        <li>Evidence for the three items above: <code>src/web/dto.rs:35</code>, <code>migrations/0003_lists_tags_due.sql:38</code>, <code>static/index.html:401</code></li>
-      </ul></details>
+      <details><summary>Evidence</summary><ul><li>Evidence for the six items above: <span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:35</span></span></code></span>; <span class="ev"><code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:38</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:401</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:120</span></span></code>, <code>:142</code></span>; <span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:363</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:601</span></span></code></span></li></ul></details>
     </div>
     <div class="card" id="ask-read">
-      <h4>Where to read first</h4>
+      <h4 aria-level="3">Files to open first</h4>
       <p class="size">32 files, <b>+4051 −928</b>, 13 new files</p>
       <ul>
-        <li><code>migrations/0003_lists_tags_due.sql</code>: recreates two tables and moves the existing rows</li>
-        <li><code>static/index.html</code>: the whole screen, +566 lines</li>
-        <li><code>src/web/dto.rs</code>: request and response shapes, +239 lines</li>
+        <li><code><span class="file"><span class="dir">migrations/<wbr></span>0003_lists_tags_due.sql</span></code>: recreates two tables and moves the existing rows</li>
+        <li><code><span class="file"><span class="dir">static/<wbr></span>index.html</span></code>: the whole screen, +566 lines</li>
+        <li><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs</span></code>: request and response shapes, +239 lines</li>
       </ul>
       <details><summary>Premises and tests</summary><ul>
-        <li>A comment states that the ordering lock assumes a single process. <code>src/application/context.rs:17</code></li>
-        <li>The header states that the migration turns foreign keys off outside a transaction and wraps its statements itself. <code>migrations/0003_lists_tags_due.sql:1</code>, <code>:4</code></li>
+        <li>A comment states that the ordering lock assumes a single process. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>context.rs<span class="ln">:17</span></span></code></li>
+        <li>The header states that the migration turns foreign keys off outside a transaction and wraps its statements itself. <code><span class="file"><span class="dir">migrations/<wbr></span>0003_lists_tags_due.sql<span class="ln">:1</span></span></code>, <code>:4</code></li>
         <li>The 1,271 lines of the 13 new files are not included in the line counts above.</li>
-        <li>Test functions: <code>src</code> unit 23→28, <code>tests/api.rs</code> 7→10, <code>tests/migrations.rs</code> 1→3, <code>tests/services.rs</code> 19→39. Run result: 80 passed</li>
+        <li>Test functions: <code>src</code> unit 23→28, <code><span class="file"><span class="dir">tests/<wbr></span>api.rs</span></code> 7→10, <code><span class="file"><span class="dir">tests/<wbr></span>migrations.rs</span></code> 1→3, <code><span class="file"><span class="dir">tests/<wbr></span>services.rs</span></code> 19→39. Run result: 80 passed</li>
       </ul></details>
     </div>
     <div class="card" id="ask-check">
-      <h4>How to check</h4>
+      <h4 aria-level="3">How to check</h4>
       <ul>
         <li>Keep the old version's screen open, switch only the server to the new version, and add a todo. A red English message must appear, and after a reload the todo must be added.</li>
         <li>Start the old version on a DB file that the new version has already started on once. The server must fail to start.</li>
@@ -789,28 +944,29 @@
       </ul></details>
     </div>
   </section>
+  <nav class="toc plain" aria-label="Sections"><span class="pins"><a href="#order">Order</a><a href="#back">Rollback</a></span><a href="#compat">Compatibility</a><a href="#h2">Scenarios, before and after</a><a href="#h3">Impact chain</a><a href="#api">API contract</a><a href="#data">Data</a><a href="#behavior">Behavior</a><a href="#user">What changes for users, in detail</a></nav>
 
   <h2 id="compat">Compatibility</h2>
   <p class="lead">2 consumers break, 5 are unaffected, and 3 are not applicable.</p>
-  <table class="ft">
-    <thead><tr><th>Consumer</th><th>Can it break?</th><th>Uses old contract</th><th>Breaks when</th><th>Safe after</th></tr></thead>
+  <table class="ft compat">
+    <thead><tr><th>Consumer</th><th>Can it break?</th><th>Breaks when</th><th>Safe after</th><th>Uses old contract</th></tr></thead>
     <tbody>
-      <tr><td>Open AS-IS screen: add a todo</td><td><span class="yn yes">Until reloaded</span></td><td>Sends the title only. AS-IS <code>static/index.html:76</code></td><td>An add after the server becomes the new version gets 422 <code>invalid_body</code>, “missing field `list_id`”</td><td>Fixed by a reload</td></tr>
-      <tr><td>Open AS-IS screen: reorder to between todos of another list</td><td><span class="yn yes">Until reloaded</span></td><td>Sends the neighbor id only. AS-IS <code>static/index.html:79</code></td><td>With two or more lists and a neighbor in another list, it gets 422 <code>invalid_move</code>, “move target not found”</td><td>Fixed by a reload</td></tr>
-      <tr><td>Open AS-IS screen: complete a todo, edit its title</td><td><span class="yn no">No</span></td><td>Sends only the fields it changes. AS-IS <code>static/index.html:77</code></td><td>Never. 200. Fields it does not send keep their values. <code>src/application/todo_service.rs:23</code></td><td>From the start</td></tr>
-      <tr><td>Open AS-IS screen: reorder within one list</td><td><span class="yn no">No</span></td><td>AS-IS <code>static/index.html:79</code></td><td>Never. 200</td><td>From the start</td></tr>
-      <tr><td>Open AS-IS screen: add or delete a reminder, delete a todo</td><td><span class="yn no">No</span></td><td>AS-IS <code>static/index.html:78</code>, <code>:82</code>, <code>:83</code></td><td>Never. 201, 204</td><td>From the start</td></tr>
-      <tr><td>Open AS-IS screen: read the todos, receive reminders</td><td><span class="yn no">No</span></td><td>Reads the title and the reminder id only. AS-IS <code>static/index.html:363</code></td><td>Never. It does not read the added fields. Assumed: receiving reminders was checked in code only</td><td>From the start</td></tr>
-      <tr><td>New screen</td><td><span class="yn no">No</span></td><td>Does not use it</td><td>Never. It is embedded in the server binary and ships with it. <code>src/web/handlers/mod.rs:10</code></td><td>From the start</td></tr>
-      <tr><td>Old server during the deploy</td><td><span class="yn no">Not applicable</span></td><td>The code assumes a single process. <code>src/application/context.rs:17</code></td><td>Never. Run side by side, the old version cannot start on the migrated DB</td><td>Not applicable</td></tr>
-      <tr><td>Deployed versions: none</td><td><span class="yn no">Not applicable</span></td><td>0 remotes, 0 tags, no <code>.github</code></td><td>Never</td><td>Not applicable</td></tr>
-      <tr><td>Consumers outside the repo</td><td><span class="yn no">Not applicable</span></td><td>The server takes requests from this computer only. <code>src/main.rs:28</code>. The README names no other consumer</td><td>Never. A script on this computer that adds with the title only is the same as the first row</td><td>Not applicable</td></tr>
+      <tr><th scope="row">Open AS-IS screen: add a todo</th><td><span class="yn yes">Until reloaded</span></td><td data-h="Breaks when">An add after the server becomes the new version gets 422 <code>invalid_body</code>, “missing field `list_id`”</td><td data-h="Safe after">Fixed by a reload</td><td class="evd" data-h="Uses old contract">Sends the title only. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:76</span></span></code></td></tr>
+      <tr><th scope="row">Open AS-IS screen: reorder to between todos of another list</th><td><span class="yn yes">Until reloaded</span></td><td data-h="Breaks when">With two or more lists and a neighbor in another list, it gets 422 <code>invalid_move</code>, “move target not found”</td><td data-h="Safe after">Fixed by a reload</td><td class="evd" data-h="Uses old contract">Sends the neighbor id only. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:79</span></span></code></td></tr>
+      <tr><th scope="row">Open AS-IS screen: complete a todo, edit its title</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. 200. Fields it does not send keep their values. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:23</span></span></code></td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">Sends only the fields it changes. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:77</span></span></code></td></tr>
+      <tr><th scope="row">Open AS-IS screen: reorder within one list</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. 200</td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:79</span></span></code></td></tr>
+      <tr><th scope="row">Open AS-IS screen: add or delete a reminder, delete a todo</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. 201, 204</td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:78</span></span></code>, <code>:82</code>, <code>:83</code></td></tr>
+      <tr><th scope="row">Open AS-IS screen: read the todos, receive reminders</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. It does not read the added fields. Assumed: receiving reminders was checked in code only</td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">Reads the title and the reminder id only. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:363</span></span></code></td></tr>
+      <tr><th scope="row">New screen</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. It is embedded in the server binary and ships with it. <code><span class="file"><span class="dir"><span class="up">src/<wbr>web/<wbr></span>handlers/<wbr></span>mod.rs<span class="ln">:10</span></span></code></td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">Does not use it</td></tr>
+      <tr><th scope="row">Old server during the deploy</th><td><span class="yn no">Not applicable</span></td><td data-h="Breaks when">Never. Run side by side, the old version cannot start on the migrated DB</td><td data-h="Safe after">Not applicable</td><td class="evd" data-h="Uses old contract">The code assumes a single process. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>context.rs<span class="ln">:17</span></span></code></td></tr>
+      <tr><th scope="row">Deployed versions: none</th><td><span class="yn no">Not applicable</span></td><td data-h="Breaks when">Never</td><td data-h="Safe after">Not applicable</td><td class="evd" data-h="Uses old contract">0 remotes, 0 tags, no <code>.github</code></td></tr>
+      <tr><th scope="row">Consumers outside the repo</th><td><span class="yn no">Not applicable</span></td><td data-h="Breaks when">Never. A script on this computer that adds with the title only gets the same 422 as the open screen</td><td data-h="Safe after">Not applicable</td><td class="evd" data-h="Uses old contract">The server takes requests from this computer only. <code><span class="file"><span class="dir">src/<wbr></span>main.rs<span class="ln">:28</span></span></code>. The README names no other consumer</td></tr>
     </tbody>
   </table>
-  <p class="reach"><b>Searched</b>calls to the server from the open AS-IS screen (AS-IS <code>static/index.html:75-83</code>, <code>:360</code>): all 9 places read to the end.</p>
+  <p class="reach"><b>Searched</b>calls to the server from the open AS-IS screen (AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:75-83</span></span></code>, <code>:360</code>): all 9 places read to the end.</p>
   <p class="note">Partial rollout state: the screen is embedded in the server binary, so there is no state where only one side has shipped. What remains is screens that were already open.</p>
 
-  <h2>Scenarios, before and after</h2>
+  <h2 id="h2">Scenarios, before and after</h2>
   <p class="lead">In scenario 1, five of the six steps change. Scenarios 2 and 3 are actions that were not possible in AS-IS.</p>
   <nav class="picks" aria-label="Choose a scenario">
     <a class="pick" href="#s1"><small><span>Scenario 1</span><span>5/6 changed</span></small><strong>The user adds a todo</strong>
@@ -836,16 +992,16 @@
     <div class="railwrap">
       <div class="lanes" aria-hidden="true"><span class="a">AS-IS</span><span class="b">TO-BE</span></div>
       <div class="rail" style="--rail: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--stub) minmax(0, 1fr)">
-        <a class="step diff" href="#s1-p1" data-step="1"><span class="sh"><b>1</b><span class="nm">Setup<span class="sk">Precondition</span></span><i class="kd mod" aria-hidden="true">~</i></span><span class="pill a hatch"><em>No lists</em></span><span class="pill b"><em>Inbox in view</em></span></a>
-        <a class="step diff" href="#s1-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">Request<span class="sk">Trigger</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><em>Title only</em></span><span class="pill b"><em>+ list_id</em></span></a>
-        <a class="step diff" href="#s1-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">Response<span class="sk">Process</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><em>6 fields</em></span><span class="pill b"><em>10 fields</em></span></a>
-        <a class="step diff" href="#s1-p4" data-step="4"><span class="sh"><b>4</b><span class="nm">Screen<span class="sk">Touchpoint</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><em>One column</em></span><span class="pill b"><em>Lists on left</em></span></a>
+        <a class="step diff" href="#s1-p1" data-step="1"><span class="sh"><b>1</b><span class="nm">Setup<span class="sk">Precondition</span></span><i class="kd mod" aria-hidden="true">~</i></span><span class="pill a hatch"><span class="vh">AS-IS </span><em>No lists</em></span><span class="pill b"><span class="vh">TO-BE </span><em>Inbox in view</em></span></a>
+        <a class="step diff" href="#s1-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">Request<span class="sk">Trigger</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><span class="vh">AS-IS </span><em>Title only</em></span><span class="pill b"><span class="vh">TO-BE </span><em>+ list_id</em></span></a>
+        <a class="step diff" href="#s1-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">Response<span class="sk">Process</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><span class="vh">AS-IS </span><em>6 fields</em></span><span class="pill b"><span class="vh">TO-BE </span><em>10 fields</em></span></a>
+        <a class="step diff" href="#s1-p4" data-step="4"><span class="sh"><b>4</b><span class="nm">Screen<span class="sk">Touchpoint</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><span class="vh">AS-IS </span><em>One column</em></span><span class="pill b"><span class="vh">TO-BE </span><em>Lists on left</em></span></a>
         <a class="step" href="#s1-p5" data-step="5"><span class="sh"><b>5</b><span class="nm">Logs<span class="sk">Audit trail</span></span></span><span class="pill m"><em>Same</em></span></a>
-        <a class="step diff" href="#s1-p6" data-step="6"><span class="sh"><b>6</b><span class="nm">Outcome<span class="sk">Postcondition</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><em>6 columns</em></span><span class="pill b"><em>+ list, version</em></span></a>
+        <a class="step diff" href="#s1-p6" data-step="6"><span class="sh"><b>6</b><span class="nm">Outcome<span class="sk">Postcondition</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill a hatch"><span class="vh">AS-IS </span><em>6 columns</em></span><span class="pill b"><span class="vh">TO-BE </span><em>+ list, version</em></span></a>
       </div>
     </div>
     <div class="rail-foot nojs-hide">
-      <span>Select a chip to expand that step below. The left and right arrow keys also move between steps.</span>
+      <span>Select a step to expand it below.<span class="kb"> The left and right arrow keys also move between steps.</span></span>
       <button class="btn" type="button" data-all aria-pressed="false">Expand all six steps</button>
     </div>
 
@@ -856,7 +1012,7 @@
           <div class="side a hatch"><i class="lt a">AS-IS</i><p>There are three todos and one reminder. Lists do not exist as a concept.</p></div>
           <div class="side b"><i class="lt b">TO-BE</i><p>The same three todos and one reminder are in the “Inbox” list, and the user is viewing that list.</p></div>
         </div>
-        <p class="src">Evidence: the same todos were inserted into both servers through the API. <code>migrations/0003_lists_tags_due.sql:35</code></p>
+        <p class="src">Evidence: the same todos were inserted into both servers through the API. <code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:35</span></span></code></p>
       </article>
 
       <article class="panel" id="s1-p2" data-step="2">
@@ -884,7 +1040,7 @@
   </div>
   <ul class="dv-notes"><li>Line 2: <b>Until reloaded</b> An AS-IS screen that was already open sends the request without this field. The server rejects it with 422 invalid_body.</li></ul>
 </div>
-        <p class="src">Evidence: an example taken from the test's expected values. <code>crud_flow</code>, <code>tests/api.rs:120</code>. The full payload the screen sent is under <a href="#api">API contract</a>.</p>
+        <p class="src">Evidence: an example taken from the test's expected values. <code>crud_flow</code>, <code><span class="file"><span class="dir">tests/<wbr></span>api.rs<span class="ln">:120</span></span></code>. The full payload the screen sent is under <a href="#api">API contract</a>.</p>
       </article>
 
       <article class="panel" id="s1-p3" data-step="3">
@@ -899,7 +1055,7 @@
             <tr><td><code>id</code>, <code>title</code>, <code>completed</code>, and 3 more</td><td><span class="chg eq">Same</span></td><td>Todo</td></tr>
           </tbody>
         </table>
-        <p class="src">Evidence: <code>src/web/dto.rs:120</code>, <code>crud_flow</code></p>
+        <p class="src">Evidence: <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:120</span></span></code>, <code>crud_flow</code></p>
       </article>
 
       <article class="panel" id="s1-p4" data-step="4">
@@ -908,12 +1064,12 @@
           <div class="side a hatch"><i class="lt a">AS-IS</i><p>One title input and the todos are shown in a single column.</p></div>
           <div class="side b"><i class="lt b">TO-BE</i><p>Views, lists, and tags appear on the left, and a due-date input sits next to the title.</p></div>
         </div>
-        <p class="src">The captures are under <a href="#s1-stage">Screens, before and after</a> below. Evidence: <code>static/index.html:73</code></p>
+        <p class="src">The captures are under <a href="#s1-stage">Screens, before and after</a> below. Evidence: <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:73</span></span></code></p>
       </article>
 
       <article class="panel" id="s1-p5" data-step="5">
         <h4 class="p-head"><b>5</b>Logs <span class="sk">Audit trail</span><span class="st">Same</span></h4>
-        <div class="side same"><b>Same.</b> Both sides write the request log in one middleware. App error reporting and analytics events: not applicable. A grep for such calls finds 0 hits. <code>src/web/mod.rs:71</code>, AS-IS <code>src/web/mod.rs:52</code>. <code>grep -rniE "captureException|sentry|gtag|analytics|posthog" src static Cargo.toml</code> exit code 1</div>
+        <div class="side same"><b>Same.</b> Both sides write the request log in one middleware. App error reporting and analytics events: not applicable. A grep for such calls finds 0 hits. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>mod.rs<span class="ln">:71</span></span></code>, AS-IS <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>mod.rs<span class="ln">:52</span></span></code>. <code>grep -rniE "captureException|sentry|gtag|analytics|posthog" src static Cargo.toml</code> exit code 1</div>
       </article>
 
       <article class="panel" id="s1-p6" data-step="6">
@@ -922,7 +1078,7 @@
           <div class="side a hatch"><i class="lt a">AS-IS</i><p>One row is created. Its columns are id, title, completion time, position, creation time, and update time.</p></div>
           <div class="side b"><i class="lt b">TO-BE</i><p>The same row also stores the list id, version 1, and an empty due date. The position is assigned within that list.</p></div>
         </div>
-        <p class="src">Evidence: <code>migrations/0003_lists_tags_due.sql:48</code>, <code>:67</code></p>
+        <p class="src">Evidence: <code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:48</span></span></code>, <code>:67</code></p>
       </article>
     </div>
 
@@ -954,14 +1110,14 @@
           <h5>What changed</h5>
           <ol class="callouts">
             <li><span class="n b" aria-hidden="true">1</span><div class="sides one">
-              <span><i class="lt b">TO-BE</i>Three groups appear on the left: views, lists, and tags. The number next to “Inbox” is the count of remaining todos.</span>
+              <span class="b"><i class="lt b">TO-BE</i>Three groups appear on the left: views, lists, and tags. The number next to “Inbox” is the count of remaining todos.</span>
             </div></li>
             <li><span class="n b" aria-hidden="true">2</span><div class="sides one">
-              <span><i class="lt b">TO-BE</i>An input for choosing a due date sits next to the title. It can be left empty.</span>
+              <span class="b"><i class="lt b">TO-BE</i>An input for choosing a due date sits next to the title. It can be left empty.</span>
             </div></li>
             <li><span class="n b" aria-hidden="true">3</span><div class="sides">
-              <span><i class="lt a">AS-IS</i>“Drag ⠿, or press Alt+↑/↓ on an item, to reorder.”</span>
-              <span><i class="lt b">TO-BE</i>“Drag ⠿ to reorder, or drop an item on a list on the left to move it. Alt+↑/↓ on an item works too.”</span>
+              <span class="a"><i class="lt a">AS-IS</i>“Drag ⠿, or press Alt+↑/↓ on an item, to reorder.”</span>
+              <span class="b"><i class="lt b">TO-BE</i>“Drag ⠿ to reorder, or drop an item on a list on the left to move it. Alt+↑/↓ on an item works too.”</span>
             </div></li>
           </ol>
           <p class="note">The heading changed from “Todos” to “Inbox”, the name of the list in view. That change follows from box 1, so it has no box of its own.</p>
@@ -995,8 +1151,8 @@
           <h5>What changed</h5>
           <ol class="callouts">
             <li><span class="n b" aria-hidden="true">1</span><div class="sides">
-              <span><i class="lt a">AS-IS</i>While the server is the old version, “Buy milk” is added at the end.</span>
-              <span><i class="lt b">TO-BE</i>Once only the server is the new version, the screen shows “Failed to deserialize the JSON body into the target type: missing field `list_id` at line 1 column 35”. The entered “Stop by the dry cleaner” is not saved.</span>
+              <span class="a"><i class="lt a">AS-IS</i>While the server is the old version, “Buy milk” is added at the end.</span>
+              <span class="b"><i class="lt b">TO-BE</i>Once only the server is the new version, the screen shows “Failed to deserialize the JSON body into the target type: missing field `list_id` at line 1 column 35”. The entered “Stop by the dry cleaner” is not saved.</span>
             </div></li>
           </ol>
           <p class="note">Both sides are the old version's screen. One tab stayed open while only the server on the same port was switched to the new version.</p>
@@ -1019,15 +1175,15 @@
       <div class="lanes" aria-hidden="true"><span class="a">AS-IS</span><span class="b">TO-BE</span></div>
       <div class="rail" style="--rail: var(--stub) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--stub) minmax(0, 1fr)">
         <a class="step" href="#s2-p1" data-step="1"><span class="sh"><b>1</b><span class="nm">Setup<span class="sk">Precondition</span></span></span><span class="pill m"><em>Same</em></span></a>
-        <a class="step diff" href="#s2-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">Request<span class="sk">Trigger</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>2 POSTs</em></span></a>
-        <a class="step diff" href="#s2-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">Response<span class="sk">Process</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>201, 200</em></span></a>
-        <a class="step diff" href="#s2-p4" data-step="4"><span class="sh"><b>4</b><span class="nm">Screen<span class="sk">Touchpoint</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>Work 1</em></span></a>
+        <a class="step diff" href="#s2-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">Request<span class="sk">Trigger</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><span class="vh">TO-BE </span><em>2 POSTs</em></span></a>
+        <a class="step diff" href="#s2-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">Response<span class="sk">Process</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><span class="vh">TO-BE </span><em>201, 200</em></span></a>
+        <a class="step diff" href="#s2-p4" data-step="4"><span class="sh"><b>4</b><span class="nm">Screen<span class="sk">Touchpoint</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><span class="vh">TO-BE </span><em>Work 1</em></span></a>
         <a class="step" href="#s2-p5" data-step="5"><span class="sh"><b>5</b><span class="nm">Logs<span class="sk">Audit trail</span></span></span><span class="pill m"><em>Same</em></span></a>
-        <a class="step diff" href="#s2-p6" data-step="6"><span class="sh"><b>6</b><span class="nm">Outcome<span class="sk">Postcondition</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>Version 1→2</em></span></a>
+        <a class="step diff" href="#s2-p6" data-step="6"><span class="sh"><b>6</b><span class="nm">Outcome<span class="sk">Postcondition</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><span class="vh">TO-BE </span><em>Version 1→2</em></span></a>
       </div>
     </div>
     <div class="rail-foot nojs-hide">
-      <span>Select a chip to expand that step below. The left and right arrow keys also move between steps.</span>
+      <span>Select a step to expand it below.<span class="kb"> The left and right arrow keys also move between steps.</span></span>
       <button class="btn" type="button" data-all aria-pressed="false">Expand all six steps</button>
     </div>
 
@@ -1056,7 +1212,7 @@
     </table>
   </div>
 </div>
-        <p class="src">Evidence: recorded from the requests the screen sent. Ids are shortened to <code>&lt;id&gt;</code>. <code>static/index.html:147</code>, <code>:598</code></p>
+        <p class="src">Evidence: recorded from the requests the screen sent. Ids are shortened to <code>&lt;id&gt;</code>. <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:147</span></span></code>, <code>:598</code></p>
       </article>
 
       <article class="panel" id="s2-p3" data-step="3">
@@ -1064,7 +1220,7 @@
         <div class="split solo">
           <div class="side b"><i class="lt b">TO-BE</i><p>Creating a list returns the new list. The move returns the todos of the destination list in order, and the version of the moved todo becomes 2.</p></div>
         </div>
-        <p class="src">Evidence: <code>move_reorders_and_crosses_lists</code>, <code>src/web/handlers/todos.rs:54</code></p>
+        <p class="src">Evidence: <code>move_reorders_and_crosses_lists</code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr>web/<wbr></span>handlers/<wbr></span>todos.rs<span class="ln">:54</span></span></code></p>
       </article>
 
       <article class="panel" id="s2-p4" data-step="4">
@@ -1072,7 +1228,7 @@
         <div class="split solo">
           <div class="side b"><i class="lt b">TO-BE</i><p>“Work” appears in the lists on the left, and the counts become Inbox 3 and Work 1.</p></div>
         </div>
-        <p class="src">The captures are under <a href="#s2-stage">Screens, before and after</a> below. Evidence: <code>static/index.html:357</code></p>
+        <p class="src">The captures are under <a href="#s2-stage">Screens, before and after</a> below. Evidence: <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:357</span></span></code></p>
       </article>
 
       <article class="panel" id="s2-p5" data-step="5">
@@ -1085,7 +1241,7 @@
         <div class="split solo">
           <div class="side b"><i class="lt b">TO-BE</i><p>One row is created in lists. The moved todo gets the new list id and the last position in the new list.</p></div>
         </div>
-        <p class="src">Evidence: <code>src/application/todo_service.rs:153</code>, <code>migrations/0003_lists_tags_due.sql:25</code></p>
+        <p class="src">Evidence: <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:153</span></span></code>, <code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:25</span></span></code></p>
       </article>
     </div>
 
@@ -1108,10 +1264,10 @@
           <h5>What changed</h5>
           <ol class="callouts">
             <li><span class="n b" aria-hidden="true">1</span><div class="sides one">
-              <span><i class="lt b">TO-BE</i>“Work” appears in the lists. The counts are “Inbox” 3 and “Work” 1.</span>
+              <span class="b"><i class="lt b">TO-BE</i>“Work” appears in the lists. The counts are “Inbox” 3 and “Work” 1.</span>
             </div></li>
             <li><span class="n b" aria-hidden="true">2</span><div class="sides one">
-              <span><i class="lt b">TO-BE</i>“Draft quarterly report” is shown in the “Work” list.</span>
+              <span class="b"><i class="lt b">TO-BE</i>“Draft quarterly report” is shown in the “Work” list.</span>
             </div></li>
           </ol>
         </div>
@@ -1133,15 +1289,15 @@
       <div class="lanes" aria-hidden="true"><span class="a">AS-IS</span><span class="b">TO-BE</span></div>
       <div class="rail" style="--rail: var(--stub) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--stub) minmax(0, 1fr)">
         <a class="step" href="#s3-p1" data-step="1"><span class="sh"><b>1</b><span class="nm">Setup<span class="sk">Precondition</span></span></span><span class="pill m"><em>Same</em></span></a>
-        <a class="step diff" href="#s3-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">Request<span class="sk">Trigger</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>PATCH, POST</em></span></a>
-        <a class="step diff" href="#s3-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">Response<span class="sk">Process</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>anchor due</em></span></a>
-        <a class="step diff" href="#s3-p4" data-step="4"><span class="sh"><b>4</b><span class="nm">Screen<span class="sk">Touchpoint</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>30 min before due</em></span></a>
+        <a class="step diff" href="#s3-p2" data-step="2"><span class="sh"><b>2</b><span class="nm">Request<span class="sk">Trigger</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><span class="vh">TO-BE </span><em>PATCH, POST</em></span></a>
+        <a class="step diff" href="#s3-p3" data-step="3"><span class="sh"><b>3</b><span class="nm">Response<span class="sk">Process</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><span class="vh">TO-BE </span><em>anchor due</em></span></a>
+        <a class="step diff" href="#s3-p4" data-step="4"><span class="sh"><b>4</b><span class="nm">Screen<span class="sk">Touchpoint</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><span class="vh">TO-BE </span><em>30 min before due</em></span></a>
         <a class="step" href="#s3-p5" data-step="5"><span class="sh"><b>5</b><span class="nm">Logs<span class="sk">Audit trail</span></span></span><span class="pill m"><em>Same</em></span></a>
-        <a class="step diff" href="#s3-p6" data-step="6"><span class="sh"><b>6</b><span class="nm">Outcome<span class="sk">Postcondition</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><em>13:30 reminder</em></span></a>
+        <a class="step diff" href="#s3-p6" data-step="6"><span class="sh"><b>6</b><span class="nm">Outcome<span class="sk">Postcondition</span></span><i class="kd add" aria-hidden="true">+</i></span><span class="pill b"><span class="vh">TO-BE </span><em>13:30 reminder</em></span></a>
       </div>
     </div>
     <div class="rail-foot nojs-hide">
-      <span>Select a chip to expand that step below. The left and right arrow keys also move between steps.</span>
+      <span>Select a step to expand it below.<span class="kb"> The left and right arrow keys also move between steps.</span></span>
       <button class="btn" type="button" data-all aria-pressed="false">Expand all six steps</button>
     </div>
 
@@ -1170,7 +1326,7 @@
     </table>
   </div>
 </div>
-        <p class="src">Evidence: recorded from the requests the screen sent. Ids are shortened to <code>&lt;id&gt;</code>. <code>static/index.html:585</code>, <code>:650</code></p>
+        <p class="src">Evidence: recorded from the requests the screen sent. Ids are shortened to <code>&lt;id&gt;</code>. <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:585</span></span></code>, <code>:650</code></p>
       </article>
 
       <article class="panel" id="s3-p3" data-step="3">
@@ -1183,7 +1339,7 @@
             <tr><td><code>remind_at</code></td><td><span class="chg"><i class="kd mod" aria-hidden="true">~</i>Changed</span></td><td>The server fills it with the due date minus 30 minutes</td></tr>
           </tbody>
         </table>
-        <p class="src">Evidence: <code>src/web/dto.rs:299</code>, <code>src/domain/reminder.rs:169</code>, <code>reminder_endpoints</code></p>
+        <p class="src">Evidence: <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:299</span></span></code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>reminder.rs<span class="ln">:169</span></span></code>, <code>reminder_endpoints</code></p>
       </article>
 
       <article class="panel" id="s3-p4" data-step="4">
@@ -1191,7 +1347,7 @@
         <div class="split solo">
           <div class="side b"><i class="lt b">TO-BE</i><p>“Due Fri, 11/20, 02:00 PM” appears under the todo. “30 minutes before due (Fri, 11/20, 01:30 PM)” appears in the reminder list.</p></div>
         </div>
-        <p class="src">The captures are under <a href="#s3-stage">Screens, before and after</a> below. Evidence: <code>static/index.html:320</code>, <code>:500</code></p>
+        <p class="src">The captures are under <a href="#s3-stage">Screens, before and after</a> below. Evidence: <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:320</span></span></code>, <code>:500</code></p>
       </article>
 
       <article class="panel" id="s3-p5" data-step="5">
@@ -1204,7 +1360,7 @@
         <div class="split solo">
           <div class="side b"><i class="lt b">TO-BE</i><p>The due date is saved on the todo and its version becomes 2. The reminder row is due-based, 30 minutes before. If the due date changes later, the time of this reminder is recalculated too.</p></div>
         </div>
-        <p class="src">Evidence: <code>src/application/todo_service.rs:142</code>, <code>src/domain/reminder.rs:215</code>, <code>reanchor_follows_due_changes</code></p>
+        <p class="src">Evidence: <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:142</span></span></code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>reminder.rs<span class="ln">:215</span></span></code>, <code>reanchor_follows_due_changes</code></p>
       </article>
     </div>
 
@@ -1228,13 +1384,13 @@
           <h5>What changed</h5>
           <ol class="callouts">
             <li><span class="n b" aria-hidden="true">1</span><div class="sides one">
-              <span><i class="lt b">TO-BE</i>“Due Fri, 11/20, 02:00 PM” is shown under the title.</span>
+              <span class="b"><i class="lt b">TO-BE</i>“Due Fri, 11/20, 02:00 PM” is shown under the title.</span>
             </div></li>
             <li><span class="n b" aria-hidden="true">2</span><div class="sides one">
-              <span><i class="lt b">TO-BE</i>“30 minutes before due (Fri, 11/20, 01:30 PM)” appears in the reminder list.</span>
+              <span class="b"><i class="lt b">TO-BE</i>“30 minutes before due (Fri, 11/20, 01:30 PM)” appears in the reminder list.</span>
             </div></li>
             <li><span class="n b" aria-hidden="true">3</span><div class="sides one">
-              <span><i class="lt b">TO-BE</i>The user chooses the reminder type: “At a set time”, or one of five from 10 minutes to 1 day before due.</span>
+              <span class="b"><i class="lt b">TO-BE</i>The user chooses the reminder type: “At a set time”, or one of five from 10 minutes to 1 day before due.</span>
             </div></li>
           </ol>
           <p class="note">The reminder time input defaults to one hour after the capture time, so it differs in every capture.</p>
@@ -1265,19 +1421,19 @@
   </table>
   <p class="note">The English captures were taken on 2026-11-16 from copies of both versions whose interface text was translated to English. The Korean title in the test example of scenario 1 is written in English the same way. Behavior and code are otherwise the same. The binaries of the copies have the sha256 prefixes <code>04176e00</code> for AS-IS and <code>9faf45c8</code> for TO-BE.</p>
 
-  <h2>Impact chain</h2>
+  <h2 id="h3">Impact chain</h2>
   <p class="lead">The list id becomes required, which blocks adding from a screen left open. The due-date field leads to due-based reminders.</p>
   <p class="src">Branch 1: the list id becomes required</p>
   <ol class="chain">
-    <li><b>Data</b><span><span class="claim"><i class="kd add" aria-hidden="true">+</i>A lists table is added, and every todo requires a list id.<span class="where">example-todo, migrations</span></span><span class="ev"><code>migrations/0003_lists_tags_due.sql:25</code></span><span class="ev"><code>migrations/0003_lists_tags_due.sql:50</code></span></span></li>
-    <li class="focal cross"><b>API contract</b><span><span class="claim"><i class="kd mod" aria-hidden="true">~</i><code>list_id</code> is required in the add-todo request.<span class="where">example-todo, web</span></span><span class="ev"><code>src/web/dto.rs:35</code></span></span></li>
-    <li><b>Screen</b><span><span class="claim"><i class="kd mod" aria-hidden="true">~</i>The new screen also sends the id of the list in view. An AS-IS screen that was already open sends the title only.<span class="where">example-todo, static</span></span><span class="ev"><code>static/index.html:787</code></span><span class="ev">AS-IS <code>static/index.html:76</code></span></span></li>
+    <li><b>Data</b><span><span class="claim"><i class="kd add" aria-hidden="true">+</i>A lists table is added, and every todo requires a list id.<span class="where">example-todo, migrations</span></span><span class="ev"><code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:25</span></span></code></span><span class="ev"><code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:50</span></span></code></span></span></li>
+    <li class="focal cross"><b>API contract</b><span><span class="claim"><i class="kd mod" aria-hidden="true">~</i><code>list_id</code> is required in the add-todo request.<span class="where">example-todo, web</span></span><span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:35</span></span></code></span></span></li>
+    <li><b>Screen</b><span><span class="claim"><i class="kd mod" aria-hidden="true">~</i>The new screen also sends the id of the list in view. An AS-IS screen that was already open sends the title only.<span class="where">example-todo, static</span></span><span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:787</span></span></code></span><span class="ev">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:76</span></span></code></span></span></li>
     <li class="focal"><b>User</b><span><span class="claim">Users view todos by list. A screen left open can add todos again only after a reload.</span></span></li>
   </ol>
   <p class="src">Branch 2: due dates and due-based reminders</p>
   <ol class="chain">
-    <li><b>Data</b><span><span class="claim"><i class="kd add" aria-hidden="true">+</i>Todos get a due date. Reminders get an anchor and an offset in minutes.<span class="where">example-todo, migrations</span></span><span class="ev"><code>migrations/0003_lists_tags_due.sql:52</code></span><span class="ev"><code>migrations/0003_lists_tags_due.sql:74</code></span></span></li>
-    <li><b>Behavior</b><span><span class="claim"><i class="kd add" aria-hidden="true">+</i>Changing the due date recalculates the time of due-based reminders in the same transaction.<span class="where">example-todo, application</span></span><span class="ev"><code>src/application/todo_service.rs:142</code></span><span class="ev"><code>src/domain/reminder.rs:215</code></span></span></li>
+    <li><b>Data</b><span><span class="claim"><i class="kd add" aria-hidden="true">+</i>Todos get a due date. Reminders get an anchor and an offset in minutes.<span class="where">example-todo, migrations</span></span><span class="ev"><code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:52</span></span></code></span><span class="ev"><code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:74</span></span></code></span></span></li>
+    <li><b>Behavior</b><span><span class="claim"><i class="kd add" aria-hidden="true">+</i>Changing the due date recalculates the time of due-based reminders in the same transaction.<span class="where">example-todo, application</span></span><span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:142</span></span></code></span><span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>reminder.rs<span class="ln">:215</span></span></code></span></span></li>
     <li><b>User</b><span><span class="claim">Users get a reminder some minutes before the due date. When they postpone the due date, the reminder moves with it.</span></span></li>
   </ol>
 
@@ -1302,7 +1458,7 @@
   </table>
   </details>
   <p class="note">There are 10 new endpoints: 5 for lists, 4 for tags, and 1 for the delivery log. This repo has no generated client (codegen).</p>
-  <p class="src">Evidence: <code>src/web/dto.rs:34</code>, <code>:83</code>, <code>:292</code>, <code>:365</code>, <code>src/web/mod.rs:38</code>. AS-IS: <code>src/web/dto.rs:41</code></p>
+  <p class="src">Evidence: <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:34</span></span></code>, <code>:83</code>, <code>:292</code>, <code>:365</code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>mod.rs<span class="ln">:38</span></span></code>. AS-IS: <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:41</span></span></code></p>
   <details><summary>Full payload</summary>
     <div class="dv" data-view="split" data-narrow="unified">
   <div class="dv-head">
@@ -1816,7 +1972,7 @@
 </svg></div></div>
 </div>
 <p class="erd-key"><b>+</b> added, <b>−</b> removed, <b>~</b> changed. A line joins one field to another, and the forked end is the many side.</p>
-  <p class="src">Evidence: <code>migrations/0003_lists_tags_due.sql</code>. AS-IS: <code>migrations/0002_ordering_and_reminders.sql</code></p>
+  <p class="src">Evidence: <code><span class="file"><span class="dir">migrations/<wbr></span>0003_lists_tags_due.sql</span></code>. AS-IS: <code><span class="dir">migrations/<wbr></span><span class="file">0002_ordering_and_reminders.sql</span></code></p>
   <details><summary>Model code, before and after</summary>
     <div class="dv" data-view="split" data-narrow="unified">
   <div class="dv-head">
@@ -1975,10 +2131,10 @@
     </table>
   </div>
 </div>
-    <p class="src">Source: AS-IS <code>src/domain/todo.rs:50</code>, <code>src/domain/reminder.rs:73</code>. TO-BE <code>src/domain/todo.rs:119</code>, <code>src/domain/reminder.rs:99</code>, <code>src/domain/list.rs:48</code>, <code>src/domain/tag.rs:72</code>, <code>src/domain/delivery.rs:16</code></p>
+    <p class="src">Source: AS-IS <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>todo.rs<span class="ln">:50</span></span></code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>reminder.rs<span class="ln">:73</span></span></code>. TO-BE <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>todo.rs<span class="ln">:119</span></span></code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>reminder.rs<span class="ln">:99</span></span></code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>list.rs<span class="ln">:48</span></span></code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>tag.rs<span class="ln">:72</span></span></code>, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>domain/<wbr></span>delivery.rs<span class="ln">:16</span></span></code></p>
   </details>
   <details><summary>All fields</summary>
-    <table class="ft cmp">
+    <table class="ft cmp ev">
       <thead><tr><th>Table and field</th><th>AS-IS</th><th>TO-BE</th><th>Evidence</th></tr></thead>
       <tbody>
         <tr><td><code>lists</code></td><td>None</td><td>Name is unique, ignoring case. The row “Inbox” is inserted with a fixed id</td><td><code>0003:25</code>, <code>:35</code></td></tr>
@@ -1992,34 +2148,34 @@
         <tr><td><code>reminder_deliveries</code></td><td>None</td><td>Deleting the todo or the reminder only sets its id to NULL</td><td><code>0003:117</code></td></tr>
       </tbody>
     </table>
-    <p class="src"><code>0003</code> is <code>migrations/0003_lists_tags_due.sql</code>.</p>
+    <p class="src"><code>0003</code> is <code><span class="file"><span class="dir">migrations/<wbr></span>0003_lists_tags_due.sql</span></code>.</p>
   </details>
   <ul>
-    <li>Deleting a list also deletes its todos, their reminders, and their tag links. <code>migrations/0003_lists_tags_due.sql:50</code>, <code>:73</code>, <code>:108</code></li>
-    <li>Deleting a todo or a reminder keeps the delivery log. The title in it is a copy made at send time. <code>migrations/0003_lists_tags_due.sql:116</code></li>
-    <li>A due-date change is carried over to the time of due-based reminders. <code>src/application/todo_service.rs:142</code></li>
-    <li>A delivery log entry is deleted 30 days after it was sent. <code>src/infrastructure/sqlite/delivery_repo.rs:111</code></li>
-    <li>There is no copy, restore, or export flow. The 14 routes only create, read, update, move, and delete. <code>src/web/mod.rs:36</code></li>
+    <li>Deleting a list also deletes its todos, their reminders, and their tag links. <code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:50</span></span></code>, <code>:73</code>, <code>:108</code></li>
+    <li>Deleting a todo or a reminder keeps the delivery log. The title in it is a copy made at send time. <code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:116</span></span></code></li>
+    <li>A due-date change is carried over to the time of due-based reminders. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:142</span></span></code></li>
+    <li>A delivery log entry is deleted 30 days after it was sent. <code><span class="dir"><span class="up">src/<wbr>infrastructure/<wbr></span>sqlite/<wbr></span><span class="file">delivery_repo.rs<span class="ln">:111</span></span></code></li>
+    <li>There is no copy, restore, or export flow. The 14 routes only create, read, update, move, and delete. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>mod.rs<span class="ln">:36</span></span></code></li>
   </ul>
 
   <h2 id="behavior">Behavior</h2>
   <p class="lead">The same input gives a different result in seven cases.</p>
   <details><summary>Before and after by input (7 rows)</summary>
-  <table class="ft cmp">
+  <table class="ft cmp ev">
     <thead><tr><th>Input or state</th><th>AS-IS</th><th>TO-BE</th><th>Evidence</th></tr></thead>
     <tbody>
-      <tr><td>An old request is sent: an add with the title only</td><td>Created</td><td>Rejected. <code>list_id</code> is required</td><td>Recorded request, <code>src/web/dto.rs:35</code></td></tr>
+      <tr><td>An old request is sent: an add with the title only</td><td>Created</td><td>Rejected. <code>list_id</code> is required</td><td>Recorded request, <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:35</span></span></code></td></tr>
       <tr><td>Existing rows</td><td>No lists</td><td>All in Inbox, reminders kept</td><td><code>phase2_rows_are_migrated_to_phase3_without_losing_reminders</code></td></tr>
       <tr><td>Updating a todo that was changed elsewhere after it was read</td><td>The later write overwrites</td><td>Rejected as a conflict</td><td><code>version_conflict_is_409</code></td></tr>
       <tr><td>Moving after a todo in another list</td><td>Cannot happen with a single list</td><td>Rejected</td><td><code>move_reorders_and_crosses_lists</code></td></tr>
       <tr><td>Deleting the last list</td><td>Not possible</td><td>Rejected</td><td><code>list_endpoints</code></td></tr>
       <tr><td>A reminder fires</td><td>Sends the event only</td><td>Writes the delivery log and sends the event</td><td><code>sse_stream_delivers_fired_reminder_and_log_records_it</code></td></tr>
-      <tr><td>Server log after reminders are sent</td><td>“reminders dispatched”</td><td>“reminders delivered”</td><td><code>src/application/dispatcher.rs:31</code>, AS-IS <code>:22</code></td></tr>
+      <tr><td>Server log after reminders are sent</td><td>“reminders dispatched”</td><td>“reminders delivered”</td><td><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>dispatcher.rs<span class="ln">:31</span></span></code>, AS-IS <code>:22</code></td></tr>
     </tbody>
   </table>
   </details>
 
-  <h2 id="user">User impact</h2>
+  <h2 id="user">What changes for users, in detail</h2>
   <p class="lead">Four actions that are not in the summary table are also in this working tree commit.</p>
   <table class="ft cmp">
     <thead><tr><th>User action</th><th>AS-IS</th><th>TO-BE</th><th>Working tree commit</th></tr></thead>
@@ -2030,7 +2186,7 @@
       <tr><td>Drag a todo onto a list on the left</td><td>Not possible</td><td>It moves to the end of that list</td><td>Included</td></tr>
     </tbody>
   </table>
-  <p class="src">Evidence: <code>static/index.html:121</code>, <code>:397</code>, <code>:415</code>, <code>:731</code></p>
+  <p class="src">Evidence: <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:121</span></span></code>, <code>:397</code>, <code>:415</code>, <code>:731</code></p>
 </main>
 
 <script>
@@ -2044,20 +2200,51 @@
   var root = document.documentElement;
   root.classList.add('js');
   var en = root.lang === 'en';
-  var T = en ? { prev: 'Previous', next: 'Next', toc: 'Sections' } : { prev: '이전 단계', next: '다음 단계', toc: '절' };
+  if (!en) document.querySelector('.theme-tg').setAttribute('aria-label', '색 테마');
+  var T = en ? { prev: 'Previous', next: 'Next', toc: 'Sections', order: 'Order', back: 'Rollback', copy: 'Copy', copied: 'Copied', copyMd: 'Copy as Markdown', rest: 'Only on the page: ', failed: 'Not copied', zoom: 'Capture at full size', close: 'Close' }
+    : { prev: '이전 단계', next: '다음 단계', toc: '절', order: '순서', back: '되돌리기', copy: '복사', copied: '복사함', copyMd: 'Markdown 복사', rest: '페이지에만 있다: ', failed: '복사 안 됨', zoom: '원래 크기 캡처', close: '닫기' };
   function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  function held(e) { return e.altKey || e.ctrlKey || e.metaKey || e.shiftKey; }   // an arrow with one of these belongs to the browser
 
   // 1. Reading aids
   $$('main table').forEach(function (t) {
     if (t.closest('.tw, .dv-body, .tl')) return;
     var w = document.createElement('div'); w.className = 'tw'; t.parentNode.insertBefore(w, t); w.appendChild(t);
   });
-  var heads = $$('main > h2');
+  // A table of four or more columns outside the summary: on a phone the CSS turns each row into a block, and each cell then names its own column.
+  // The roles say again what the elements are: some browsers drop the table when its display changes
+  $$('main > .tw > table.ft, main > details table.ft').forEach(function (t) {
+    var cols = $$('thead th', t).map(function (x) { return x.textContent; });
+    if (cols.length < 4) return;
+    // The compatibility table and the ones that end in a column of evidence have a layout of their own; they need the roles only
+    if (!/\b(compat|ev)\b/.test(t.className)) { t.classList.add('stk'); if (cols.length > 4) t.classList.add('c5'); }
+    t.setAttribute('role', 'table');
+    $$('thead, tbody', t).forEach(function (g) { g.setAttribute('role', 'rowgroup'); });
+    $$('tr', t).forEach(function (r) {
+      var n = 0; r.setAttribute('role', 'row');
+      $$('th, td', r).forEach(function (c) {
+        c.setAttribute('role', c.parentNode.parentNode.tagName === 'THEAD' ? 'columnheader' : n ? 'cell' : 'rowheader');
+        if (n && !c.hasAttribute('data-h')) c.setAttribute('data-h', cols[n]);
+        n += c.colSpan || 1;
+      });
+    });
+  });
+  var heads = $$('main > h2'), plain = document.querySelector('nav.toc.plain');
+  if (plain) plain.remove();   // the links made at build time are for viewers that run no scripts
   heads.forEach(function (h, i) { if (!h.id) h.id = 'h' + (i + 1); });
   if (heads.length >= 3) {
     var nav = document.createElement('nav'); nav.className = 'toc'; nav.setAttribute('aria-label', T.toc);
     // One link per section, and after a section's link one short link per scenario inside it
     var spots = [], links = [];
+    // First, and always in view: the two places people come back to while they work through the order
+    var pins = document.createElement('span'); pins.className = 'pins';
+    [['order', T.order, '.card.order'], ['back', T.back, '.warn.back']].forEach(function (x) {
+      var el = document.getElementById(x[0]) || document.querySelector(x[2]);
+      if (!el) return;
+      el.id = x[0];   // a page made before has no id there
+      var a = document.createElement('a'); a.href = '#' + x[0]; a.textContent = x[1]; pins.appendChild(a);
+    });
+    if (pins.firstChild) nav.appendChild(pins);
     var link = function (el, text, sub, label) {
       var a = document.createElement('a'); a.href = '#' + el.id; a.textContent = text;
       if (sub) a.className = 'sub';
@@ -2082,15 +2269,20 @@
       var cur = -1; spots.forEach(function (h, i) { if (h.getBoundingClientRect().top <= 80) cur = i; });
       links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
       if (cur >= 0) { var r = links[cur].getBoundingClientRect(), nr = nav.getBoundingClientRect();
-        if (r.left < nr.left || r.right > nr.right) nav.scrollLeft += r.left - nr.left - 16; }
+        var pw = pins.offsetWidth; if (r.left < nr.left + pw || r.right > nr.right) nav.scrollLeft += r.left - nr.left - pw - 16; }
     };
     addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(mark); } }, { passive: true });
     mark();
   }
   $$('.layers li.on').forEach(function (li) {
-    var h = heads.filter(function (x) { return x.textContent.trim() === li.textContent.trim(); })[0];
-    if (!h) return;
-    var a = document.createElement('a'); a.href = '#' + h.id; a.textContent = li.textContent; li.textContent = ''; li.appendChild(a);
+    if (li.querySelector('a')) return;   // the renderer made the link; a page made before has none
+    var name = li.textContent.trim();
+    var to = heads.filter(function (x) { return x.textContent.trim() === name; })[0];
+    // No section of its own: the screen is step 4 of the scenarios, and what changes for the user is the table in the summary
+    if (!to && name === (en ? 'Screen' : '화면')) { var st = document.querySelector('.step.diff[data-step="4"]'); to = st && document.getElementById(st.getAttribute('href').slice(1)); }
+    if (!to && name === (en ? 'User impact' : '사용자 영향')) { to = document.querySelector('table.uc'); to = to && to.closest('.card'); if (to) to.id = to.id || 'uc'; }
+    if (!to) return;
+    var a = document.createElement('a'); a.href = '#' + to.id; a.textContent = li.textContent; li.textContent = ''; li.appendChild(a);
   });
 
   // 2. Step rail
@@ -2103,37 +2295,57 @@
     });
     $$('.panel', scn).forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-step') === String(n)); });
     scn.setAttribute('data-on', n);
+    shut(scn);
+  }
+  // Closed steps are hidden="until-found" where the browser knows it: find-in-page and a text link reach them
+  function shut(scn) {
+    if (!('onbeforematch' in root)) return;
+    $$('.panel', scn).forEach(function (p) {
+      if (scn.classList.contains('all') || p.classList.contains('on')) p.removeAttribute('hidden'); else p.setAttribute('hidden', 'until-found');
+    });
+  }
+  // The address names the step that is open, so it can be sent, and a reload comes back to it
+  function mind(scn) { try { history.replaceState(null, '', '#' + scn.id + '-p' + scn.getAttribute('data-on')); } catch (e) {} }
+  // The step that was open is hidden now, or was never where the reader is. Move the focus to the panel that opened, and bring its title back when it ended up above the screen
+  function enter(scn) {
+    var now = scn.querySelector('.panel.on'), head = now.querySelector('.p-head'), bar = document.querySelector('nav.toc');
+    if (head) { head.id = head.id || now.id + '-h'; now.setAttribute('aria-labelledby', head.id); }
+    now.tabIndex = -1;
+    now.focus({ preventScroll: true });
+    if (now.getBoundingClientRect().top < (bar ? bar.getBoundingClientRect().bottom : 0)) now.scrollIntoView();
   }
   $$('.scn').forEach(function (scn) {
     var count = $$('.step', scn).length;
     $$('.step', scn).forEach(function (s) {
       s.addEventListener('click', function (e) {
         e.preventDefault();
-        pick(scn, s.getAttribute('data-step'));
+        pick(scn, s.getAttribute('data-step')); mind(scn);
         if (scn.classList.contains('all')) document.getElementById(s.getAttribute('href').slice(1)).scrollIntoView({ block: 'nearest' });
+        else if (e.detail === 0) enter(scn);   // Enter, or a screen reader: nothing said that a panel had opened. A mouse keeps its place on the rail
       });
       s.addEventListener('keydown', function (e) {
-        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        var d = held(e) ? 0 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!d) return;
         e.preventDefault();
-        pick(scn, Math.min(count, Math.max(1, Number(scn.getAttribute('data-on')) + d)), true);
+        pick(scn, Math.min(count, Math.max(1, Number(scn.getAttribute('data-on')) + d)), true); mind(scn);
       });
     });
     $$('.panel', scn).forEach(function (p) {
       var n = Number(p.getAttribute('data-step'));
+      p.addEventListener('beforematch', function () { pick(scn, n); mind(scn); });
+      p.addEventListener('keydown', function (e) {
+        var to = e.target !== p || held(e) ? 0 : e.key === 'ArrowRight' ? n + 1 : e.key === 'ArrowLeft' ? n - 1 : 0;
+        if (to < 1 || to > count || scn.classList.contains('all')) return;
+        e.preventDefault();
+        pick(scn, to); mind(scn); enter(scn);
+      });
       var nav = document.createElement('div'); nav.className = 'p-nav';
       [[n - 1, T.prev], [n + 1, T.next]].forEach(function (t) {
         if (t[0] < 1 || t[0] > count) return;
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t[1];
         b.addEventListener('click', function () {
-          pick(scn, t[0]);
-          // The pressed button is hidden with its panel. Move the focus to the panel that opened, and bring its title back when it ended up above the screen
-          var now = scn.querySelector('.panel.on'), head = now.querySelector('.p-head');
-          if (head) { head.id = head.id || now.id + '-h'; now.setAttribute('aria-labelledby', head.id); }
-          var bar = document.querySelector('nav.toc');
-          now.tabIndex = -1;
-          now.focus({ preventScroll: true });
-          if (now.getBoundingClientRect().top < (bar ? bar.getBoundingClientRect().bottom : 0)) now.scrollIntoView();
+          pick(scn, t[0]); mind(scn);
+          enter(scn);
         });
         nav.appendChild(b);
       });
@@ -2144,6 +2356,7 @@
       var on = !scn.classList.contains('all');
       scn.classList.toggle('all', on);
       all.setAttribute('aria-pressed', on ? 'true' : 'false');
+      shut(scn);
     });
     pick(scn, scn.getAttribute('data-default') || 1);
   });
@@ -2171,6 +2384,17 @@
       dv.setAttribute('data-view', narrow);
       $$('.seg button', dv).forEach(function (o) { o.setAttribute('aria-pressed', o.getAttribute('data-view') === narrow ? 'true' : 'false'); });
     }
+    // On a phone lines wrap. The indentation becomes a margin, so a wrapped line starts under its own code; what every line of the hunk shares is left out
+    if (window.matchMedia('(max-width: 560px)').matches) $$('.dl', dv).forEach(function (t) {
+      var lead = function (c) { return /^ */.exec(c.textContent)[0].length; };
+      var cells = $$('td.cd', t).filter(function (c) { return c.textContent.trim(); });
+      var least = Math.min.apply(null, cells.map(lead).concat(99));
+      cells.forEach(function (c) {
+        var left = lead(c), w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), x, k;
+        c.style.setProperty('--in', Math.min(left - least, 8) + 'ch');
+        while (left && (x = w.nextNode())) { k = Math.min(left, x.data.length); x.data = x.data.slice(k); left -= k; }
+      });
+    });
     $$('.seg button', dv).forEach(function (b) {
       b.addEventListener('click', function () {
         dv.setAttribute('data-view', b.getAttribute('data-view'));
@@ -2178,6 +2402,90 @@
       });
     });
   });
+
+  // 7. Leaving the page: a command is copied by itself, and the decision with its rollout order as Markdown for the PR, the issue or the chat
+  function copier(text, label, cls) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label;
+    var say = function (ok) {
+      b.textContent = ok ? T.copied : T.failed;
+      setTimeout(function () { b.textContent = label; }, 1600);
+    };
+    var old = function (s) {   // where the clipboard API is missing or refused
+      var t = document.createElement('textarea'), ok = false; t.value = s; t.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(t); b.focus({ preventScroll: true }); return ok;
+    };
+    b.setAttribute('aria-live', 'polite');
+    b.addEventListener('click', function () {
+      var s = text();
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(function () { say(true); }, function () { say(old(s)); });
+      else say(old(s));
+    });
+    return b;
+  }
+  // A code that starts like a command or a query is one, when nothing in it was left out. A message to search a log for, or the name of a menu, is not
+  var CMD = new RegExp('^(?:cd \\S+ && )?(?:(?:[A-Z_][A-Z0-9_]*=\\S+ )+|\\./\\S+ |bin/\\S+ |(?:git|gh|curl|grep|rg|find|sed|awk|cat|ls|jq|psql|mysql|sqlite3|redis-cli|docker|kubectl|helm|terraform|aws|gcloud|'
+    + 'npm|npx|yarn|pnpm|node|python3?|pip|uv|poetry|pytest|bundle|rails|rake|cargo|go|make|mvn|gradle|dotnet|php|composer|swift|xcodebuild|'
+    + 'SELECT|EXPLAIN|WITH|INSERT (?:OR \\w+ |IGNORE )?INTO|DELETE FROM|TRUNCATE TABLE|UPDATE \\S+(?: (?:AS )?\\w+)? SET|(?:ALTER|DROP|CREATE(?: OR REPLACE| UNIQUE| TEMP(?:ORARY)?)?) (?:MATERIALIZED )?'
+    + '(?:TABLE|INDEX|VIEW|TYPE|FUNCTION|TRIGGER|DATABASE|SCHEMA|SEQUENCE|EXTENSION|ROLE|USER)) )');
+  $$('main code').forEach(function (c) {
+    var s = c.textContent.trim();
+    if (c.closest('a, summary, .dv') || !CMD.test(s) || s.indexOf('…') >= 0) return;
+    c.parentNode.insertBefore(copier(function () { return s; }, T.copy, 'cp'), c.nextSibling);
+  });
+  // The text of an element as Markdown: code, bold and web links stay, links inside this page and the copy buttons go
+  function md(el) {
+    var s = '';
+    if (el) Array.prototype.forEach.call(el.childNodes, function (n) {
+      if (n.nodeType === 3) { s += n.data.replace(/\s+/g, ' ').replace(/[\\`*<\[\]]/g, '\\$&'); return; }
+      if (n.nodeType !== 1 || n.tagName === 'BUTTON' || /\bmore\b/.test(n.className)) return;
+      if (n.tagName === 'CODE') { var c = n.textContent, f = c.indexOf('`') < 0 ? '`' : '``'; s += f === '`' ? f + c + f : f + ' ' + c + ' ' + f; }
+      else if (n.tagName === 'B' || n.tagName === 'STRONG') s += '**' + md(n).trim() + '**';
+      else if (n.tagName === 'A' && /^https?:/.test(n.getAttribute('href') || '')) s += '[' + md(n) + '](' + n.getAttribute('href') + ')';
+      else s += md(n);
+    });
+    return s;
+  }
+  function decision() {
+    var sum = document.querySelector('.sum'), out = [], one = function (sel, el) { return md((el || sum).querySelector(sel)).trim(); };
+    out.push('## ' + md(document.querySelector('h1')).trim());
+    var m = sum.querySelector('.merge');
+    if (m) out.push('**' + one('b', m) + '** ' + one('span', m), md(m.querySelector('.checked > span')).trim());
+    out.push($$('.brk, .downtime, .phase', sum).map(function (x) { return '`' + x.textContent.trim() + '`'; }).join(' ') + ' ' + one('.verdict'));
+    out.push($$('.warn', sum).map(function (w) {
+      var more = w.querySelector('.more');
+      return '- **' + one('b', w) + '**: ' + one('span', w) + (more ? '\n  - ' + md(more).trim() : '');
+    }).join('\n'));
+    var o = sum.querySelector('.order'), none = /^(없음|none)$/i;
+    if (o) {
+      var last = o.querySelectorAll('th')[3].textContent;
+      out.push('### ' + one('h4', o));
+      out.push($$('tbody tr', o).map(function (r) {
+        var c = $$('th, td', r).map(function (x) { return md(x).trim(); });
+        if (r.className === 'edge') return '- **' + c[0] + '**';
+        return '- [ ] ' + c[0] + '\\. ' + c[1] + (none.test(c[2]) ? '' : ' (' + c[2] + ')') + (none.test(c[3]) ? '' : ' (' + last + ': ' + c[3] + ')');
+      }).join('\n'));
+      if (o.querySelector('.note')) out.push(one('.note', o));
+    } else if (sum.querySelector('.ship')) out.push(one('.ship'));
+    // The order says to decide and to check first: both go with it
+    ['#ask-decide', '#ask-check'].forEach(function (id) {
+      var card = document.querySelector(id), items = card ? $$('li', card).filter(function (x) { return !x.closest('details'); }) : [];
+      var fold = card && card.querySelector('details > summary'), rest = fold && /\d/.test(fold.textContent) ? '\n- ' + T.rest + fold.textContent.trim() : '';
+      if (items.length) out.push('### ' + one('h4', card), items.map(function (x) { return '- ' + md(x).trim(); }).join('\n') + rest);
+    });
+    var base = document.querySelector('#base ~ .tw');
+    if (base) out.push(['AS-IS', 'TO-BE'].map(function (side) {
+      var of = $$('tbody tr', base).filter(function (r) { return r.cells[0].textContent.trim() === side; });
+      return of.length ? side + ' ' + of.map(function (r) { return (of.length > 1 ? md(r.cells[1]).trim() + ' ' : '') + md(r.cells[2]).trim(); }).join(', ') : '';
+    }).filter(Boolean).join(' → '));
+    return out.filter(Boolean).join('\n\n') + '\n';
+  }
+  var tg = document.querySelector('.theme-tg');
+  if (tg && document.querySelector('.sum')) {
+    var line = document.createElement('div'); line.className = 'topline';
+    tg.parentNode.insertBefore(line, tg); line.appendChild(copier(decision, T.copyMd, 'btn cp-md')); line.appendChild(tg);
+  }
 
   // Folded blocks open for printing, so a PDF holds the evidence too
   window.addEventListener('beforeprint', function () {
@@ -2270,10 +2578,13 @@
   if (window.HTMLDialogElement) {
     var zoom = document.createElement('dialog');
     zoom.className = 'zoom';
-    zoom.innerHTML = '<div class="zb"><img alt=""></div>';
+    zoom.setAttribute('aria-label', T.zoom);
+    zoom.innerHTML = '<button type="button" class="btn zx">' + T.close + '</button><div class="zb" tabindex="0"><img alt=""></div>';
     document.body.appendChild(zoom);
     zoom.addEventListener('click', function () { zoom.close(); });
     Array.prototype.forEach.call(document.querySelectorAll('.shot img'), function (img) {
+      img.tabIndex = 0; img.setAttribute('role', 'button'); img.setAttribute('aria-haspopup', 'dialog');
+      img.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.click(); } });
       img.addEventListener('click', function () {
         var shots = img.closest('.shots');
         if (shots && shots.getAttribute('data-mode') === 'swipe') return;   // dragging the swipe bar is not a click to zoom

@@ -86,7 +86,7 @@ Tables and fields are drawn before and after, with new tables and fields marked.
 
 ### The layers are linked by cause and effect
 
-A change in the data leads to a change in the API, which reaches a screen and then the user. Each link carries its evidence as `file:line`. On a page about one GitHub repository and its PR, each of these opens that line on GitHub, at the commit of its side.
+A change in the data leads to a change in the API, which reaches a screen and then the user. Each link carries its evidence as `file:line`. On a page about one GitHub repository and its PR, a click on one opens that line on GitHub, at the commit of its side.
 
 ![Impact chain: two branches running through data, API contract, screen, and user](docs/images/en/impact.png)
 

@@ -200,5 +200,5 @@ One row per case per run. `claude plugin eval` cannot run on the maintainer's ma
 | 2026-12-25 | 1.2.1-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the last script fixes |
 | 2026-12-25 | 1.2.1-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the last link rule |
 | 2026-12-25 | 1.2.1-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the last link rule |
-| 2026-12-25 | 1.2.1-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Release text. One particle was added to the step links afterwards: built again, the page has one more link and the same grades |
-| 2026-12-25 | 1.2.1-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Release text |
+| 2026-12-25 | 1.2.1-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the last edits (three sentences about links, two word lists). Built again with the release scripts, the page has one more link and the same grades |
+| 2026-12-25 | 1.2.1-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the last edits. Built again with the release scripts, the page is the same |

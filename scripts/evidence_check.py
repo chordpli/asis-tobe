@@ -8,9 +8,10 @@
 PATH is a git repo. TOBE is a commit-ish, or WORKTREE (the default) for the files on disk, which covers uncommitted work. ASIS is the base commit-ish; without it an AS-IS reference is reported as unchecked, not as an error. The separator is the last `@` in the argument (only when what follows contains no `/`) and the first `..` after it, so a path may contain `..` or `@` in the middle of a directory name, but a commit-ish may not contain `@` or `..`. Give --repo once per repo of a multi-repo change. With no --repo the script only lists the references it found and exits.
 
 What it extracts, from `<code>` elements:
-- file references: `path/to/file.ext`, optionally `:N` or `:N-M`. A bare `:N` code in the same parent element right after a file reference inherits that file. Skipped: a bare name without `/` or a line number that resolves nowhere (a tool or script name such as diff_boxes.py; it is not counted in `refs`, except with no --repo, where nothing is resolved and it is listed), URLs, text with a space, MIME types, routes that start with `/` and have no source extension (/api/..., /v1/...), a branch of one of the given repos (`fix/x`, `origin/fix/x`) that is no file there, and anything that is not a path with a `/` or a known source extension. Like the bare name, such a branch is not counted in `refs`, except with no --repo, or as an AS-IS reference with no ASIS commit (unchecked)
+- file references: `path/to/file.ext`, optionally `:N` or `:N-M`. A bare `:N` code in the same parent element after a file reference inherits that file. Skipped: a bare name without `/` or a line number that resolves nowhere (a tool or script name such as diff_boxes.py; it is not counted in `refs`, except with no --repo, where nothing is resolved and it is listed), URLs, text with a space, MIME types, routes that start with `/` and have no source extension (/api/..., /v1/...), a bare `:N` that is a usual port (`:8080`), a path behind a shell variable (`$HOME/x.json`), a branch of one of the given repos (`fix/x`, `origin/fix/x`) that is no file there, and anything that is not a path with a `/` or a known source extension. Like the bare name, such a branch is not counted in `refs`, except with no --repo, or as an AS-IS reference with no ASIS commit (unchecked)
 - shas: 7 to 40 hex characters with at least one digit and one letter a-f (so 1500000 is not a sha). Skipped: codes inside line diffs (`.dv`) and codes in a block that mentions sha256 (a file digest is not a commit)
-A reference is AS-IS when the text right before the `<code>` ends with AS-IS, when an enclosing element has class `a` (`.side.a`, `.frame.a`), or when it sits in a table column whose header starts with AS-IS. Everything else is TO-BE. A bare `:N` inherits the side of the file it follows.
+A reference is AS-IS when AS-IS stands right before the `<code>` (AS-IS `a.py:3`, AS-IS: `a.py:3`) or `(AS-IS)` right behind it, when it stands in a list that such a mark opens (AS-IS `a.py:3`, `b.py:5`), when an enclosing element is the AS-IS side (`.side.a`, `.frame.a`, `.logrow .la`, an AS-IS note of a capture), or when it sits in a table column whose header starts with AS-IS (or says 지금 or Now next to a column 바뀐 뒤, 이대로 나가면, After, or If shipped as is). TO-BE beside a path wins over the place it stands in. Everything else is TO-BE. A bare `:N` inherits the side of the file it follows. The marks are in capitals: "kept as-is" is none.
+A side or a file that the text leaves open is still read this way, and marked for render.py, which makes no link then. The side is open for a path with no mark right beside it when its paragraph, list item or cell, or the first cell of its row, names the other side, or a commit, a branch or a release (a sha, HEAD, main, v1.2.0, 기준 커밋), anywhere else (only a mark of a path behind it says nothing about it: `a.py:3`, AS-IS `b.py:5`). It is open too where a mark without brackets stands right behind the path (`a.py:3` AS-IS). The file is open for a bare `:N` that does not follow its file in a list (`a.py:3`, `:9`).
 
 What it finds:
 - missing-file: the path exists at the expected side in none of the repos (TO-BE ref or the disk; AS-IS commit)
@@ -43,26 +44,41 @@ MIME_PREFIXES = ('application/', 'text/', 'image/', 'audio/', 'video/', 'multipa
 BLOCK_TAGS = {'li', 'p', 'td', 'th', 'tr', 'div', 'section', 'h1', 'h2', 'h3', 'h4', 'summary', 'dd', 'dt', 'ul', 'ol', 'table'}
 VOID_TAGS = {'br', 'img', 'input', 'meta', 'link', 'hr', 'col', 'source', 'wbr', 'area', 'base', 'embed', 'track'}
 REF_RX = re.compile(r'^([A-Za-z0-9_.@+~/-]+?)(?::(\d+)(?:-(\d+))?)?$')
+ROUTE_RX = re.compile(r'^((?:[A-Za-z0-9_.@+~$()\[\]-]+/)+[A-Za-z0-9_.@+~$()\[\]-]+?)(?::(\d+)(?:-(\d+))?)?$')    # app/[id]/page.tsx, app/(shop)/cart.tsx, users.$id.tsx
 BARE_RX = re.compile(r'^:(\d+)(?:-(\d+))?$')
-SHA_RX = re.compile(r'^[0-9a-f]{7,40}$')
+PORTS = {'3000', '3001', '3306', '4000', '4200', '5000', '5173', '5432', '5672', '6379', '8000', '8080', '8081', '8443', '8888', '9000', '9090', '9092', '9200', '27017'}
+# In the text of a block one character stands for each <code>: a path, a commit or a branch, anything else
+P, C, X = '\ue000', '\ue001', '\ue002'
+MARK = r'(?:AS-IS|TO-BE)\s*(?:[:(—–-]\s*)?'
+LIST = r'\s*(?:,|·|(?:, ?)?(?:and|과|와|및|그리고))\s*'
+BEFORE_RX = re.compile(rf'((?:AS-IS|TO-BE)[\s/→,·+&-]*(?:와|과|and|or|vs\.?)?\s*)?{MARK}$')    # the mark of a path: right before it (「AS-IS/TO-BE: `a.py:3`」 is none), or in brackets right behind it
+BEHIND_RX = re.compile(r'\s*(?:\((?:AS-IS|TO-BE)(?: ?커밋| commit)?\)|, ?(?:AS-IS|TO-BE)\))')
+LISTED_RX = re.compile(f'{MARK}{P}(?:{LIST}[{P}{C}{X}])*{LIST}$')    # the path stands in a list, and the mark before its first path
+OTHERS_RX = re.compile(f'{MARK}(?={P})')    # the marks of other paths: 「`a.py:3`, AS-IS `b.py:5`」 leaves the first one plain
+NEXT_RX = re.compile(rf'{P}(?:{LIST}(?:{MARK})?|\s*\(\s*{MARK})$')    # what may stand between a file and a bare :N of it
 BRANCH_PREFIXES = {'fix', 'feat', 'feature', 'hotfix', 'bugfix', 'chore', 'refactor', 'release', 'revert', 'origin', 'upstream'}
+# A commit, a branch or a release the text names, as code and in plain words. This script does not know which side that is
+COMMIT_RX = re.compile(rf'[0-9a-f]{{7,40}}|HEAD(?:[~^]\d*)*|main|master|develop|dev|trunk|staging|AS-IS|TO-BE|(?:{"|".join(sorted(BRANCH_PREFIXES))})/[^\s.]+(?:\.\d+)*|v\d+(?:\.\d+)+|git show [^\s:]+:\S+')
+BRANCH_RX = re.compile(rf'{C}|\borigin/|(?<![A-Za-z0-9_./-])(?:HEAD|(?:main|master|develop)(?! (?!branch\b)[a-z])|v\d+(?:\.\d+)+|(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{{7,40}}|As-[Ii]s|To-[Bb]e)(?!\.\w|[A-Za-z0-9_/-])'
+                       r'|\b(?:on|in|at|from|of|to) (?:main|master)\b|(?:릴리스|\b[Rr]elease) \d+(?:\.\d+)+|(?:기준|기본|이전|직전|옛) (?:커밋|브랜치)|\b(?:base|default|previous) (?:commit|branch)\b')
+SHA_RX = re.compile(r'^[0-9a-f]{7,40}$')
 EXT_RX = re.compile(r'\.[A-Za-z][A-Za-z0-9]*$')    # .scala, .csv; not the .2 of release/1.2
 
 
 class Refs(HTMLParser):
-    """Collects every <code> reference with its HTML line, side (AS-IS or not), and the file a bare :N inherits."""
+    """Collects every <code> reference with its HTML line, its side (AS-IS or not), whether the text makes that side clear, and the file a bare :N inherits."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.refs = []      # dicts: kind file|sha, text, line, asis, path, n, m
-        self.stack = []     # open non-void elements: {'tag', 'cls', 'last': (path, asis) or None}
-        self.tables = []    # {'hdr': [..], 'col': int, 'in_th': bool}
-        self.since = ''     # text since the last code element or block start
-        self.block = ''     # text since the block start
+        self.refs = []      # dicts: kind file|sha, text, line, asis, sure, own; path, n, m for a file. sure is False where the text leaves the side open, own where
+                            # it leaves the file of a bare :N open: render.py makes no link then
+        self.stack = []     # open non-void elements: {'tag', 'cls', 'last': the file reference before this text, or None, 'block': the block it is in}
+        self.tables = []    # {'hdr': [..], 'col': int, 'in_th': bool, 'row': [the text of the first cell of the row]}
+        self.block = {'text': '', 'row': [''], 'ref': None}    # the paragraph, item or cell this text is in, one character for each <code>, and its last file reference
         self.code = None
 
     def top_asis_class(self):
-        return any('a' in e['cls'] for e in self.stack)
+        return any(e['cls'] & {'a', 'la'} for e in self.stack)
 
     def in_dv(self):
         return any('dv' in e['cls'] for e in self.stack)
@@ -71,12 +87,10 @@ class Refs(HTMLParser):
         line = self.getpos()[0]
         cls = set((dict(attrs).get('class') or '').split())
         span = colspan(attrs)
-        if tag in BLOCK_TAGS:
-            self.since = self.block = ''
         if tag == 'table':
-            self.tables.append({'hdr': [], 'col': 0, 'in_th': False})
+            self.tables.append({'hdr': [], 'col': 0, 'in_th': False, 'row': ['']})
         if tag == 'tr' and self.tables:
-            self.tables[-1]['col'] = 0
+            self.tables[-1].update(col=0, row=[''])
         if tag in ('th', 'td') and self.tables:
             self.tables[-1]['in_th'] = tag == 'th'
             if tag == 'th':
@@ -84,12 +98,13 @@ class Refs(HTMLParser):
                 self.tables[-1]['span'] = span
         if tag in VOID_TAGS:
             return
-        parent = self.stack[-1] if self.stack else None
-        self.stack.append({'tag': tag, 'cls': cls, 'last': None, 'line': line, 'col': self.tables[-1]['col'] if self.tables else None,
-                           'span': span,
-                           'parent': parent})
+        parent = next((e for e in reversed(self.stack) if e['tag'] != 'a'), None)    # a link around a path is no place of its own: the next `:12` still belongs to it
+        self.stack.append({'tag': tag, 'cls': cls, 'last': None, 'line': line, 'col': self.tables[-1]['col'] if self.tables else None, 'span': span, 'parent': parent,
+                           'block': self.block})
+        if tag in BLOCK_TAGS or cls & {'ev', 'a', 'b'}:    # the evidence of a step, and what a callout says of one capture, are no part of the text beside them
+            self.block = {'text': '', 'row': self.tables[-1]['row'] if self.tables and self.tables[-1]['col'] else [''], 'ref': None}
         if tag == 'code':
-            self.code = {'line': line, 'text': '', 'prior': self.since, 'block': self.block, 'parent': parent,
+            self.code = {'line': line, 'at': self.getpos(), 'in_a': any(e['tag'] == 'a' for e in self.stack), 'text': '', 'parent': parent,
                          'asis': self.top_asis_class() or self.in_asis_column(), 'dv': self.in_dv()}
 
     def in_asis_column(self):
@@ -99,7 +114,9 @@ class Refs(HTMLParser):
         cell = next((e for e in reversed(self.stack) if e['tag'] == 'td'), None)
         if cell is None or cell['col'] is None or cell['col'] >= len(t['hdr']):
             return False
-        return t['hdr'][cell['col']].strip().upper().startswith('AS-IS')
+        heads = [h.strip().upper() for h in t['hdr']]
+        # 「지금 | 바뀐 뒤」, as in the user-change table, says it in plain words
+        return heads[cell['col']].startswith('AS-IS') or heads[cell['col']] in ('지금', 'NOW') and bool({'바뀐 뒤', '이대로 나가면', 'AFTER', 'IF SHIPPED AS IS'} & set(heads))
 
     def handle_endtag(self, tag):
         if tag == 'code' and self.code is not None:
@@ -111,7 +128,9 @@ class Refs(HTMLParser):
         if tag == 'table' and self.tables:
             self.tables.pop()
         while self.stack:
-            if self.stack.pop()['tag'] == tag:
+            e = self.stack.pop()
+            self.block = e['block']
+            if e['tag'] == tag:
                 break
 
     def handle_data(self, data):
@@ -121,34 +140,68 @@ class Refs(HTMLParser):
         if self.tables and self.tables[-1]['in_th'] and self.tables[-1]['hdr']:
             for i in range(1, self.tables[-1]['span'] + 1):
                 self.tables[-1]['hdr'][-i] += data
-        self.since += data
-        self.block += data
+        self.put(data)
+
+    def put(self, text):
+        self.block['text'] += text
+        if self.tables and self.tables[-1]['col'] == 0:
+            self.tables[-1]['row'][0] += text
 
     def finish_code(self):
         c, self.code = self.code, None
         text = html.unescape(c['text']).strip()
-        self.since = ''
         if c['dv'] or not text:
             return
-        asis = c['asis'] or bool(re.search(r'AS-IS[\s:,.—-]*$', c['prior'], re.I))
-        parent = c['parent']
-        m = BARE_RX.match(text)
-        if m and parent is not None and parent['last']:
-            path, p_asis = parent['last']
-            self.refs.append({'kind': 'file', 'text': text, 'line': c['line'], 'asis': p_asis, 'path': path,
-                              'n': int(m.group(1)), 'm': int(m.group(2)) if m.group(2) else None})
-            return
-        # A checksum is hex too: skip a value the text just before names as one (md5 fbaa536a, 체크섬 …)
-        checksum = re.search(r'(md5|sha1|sha256|checksum|체크섬|해시)\W{0,3}$', c['prior'][-24:], re.I)
-        if SHA_RX.match(text) and re.search(r'\d', text) and re.search('[a-f]', text) and 'sha256' not in c['block'].lower() and not checksum:
-            self.refs.append({'kind': 'sha', 'text': text, 'line': c['line'], 'asis': asis})
-            return
-        ref = parse_file_ref(text)
+        ref = self.read_code(text, c)
         if ref:
-            path, n, mm = ref
-            self.refs.append({'kind': 'file', 'text': text, 'line': c['line'], 'asis': asis, 'path': path, 'n': n, 'm': mm})
-            if parent is not None:
-                parent['last'] = (path, asis)
+            self.refs.append({'text': text, 'line': c['line'], 'at': c['at'], 'in_a': c['in_a'], 'asis': c['asis'], 'sure': True, 'own': True, **ref})
+            self.refs[-1]['place'] = (self.block, len(self.block['text']), self.block['ref'], c['parent'] and c['parent']['last'])
+            if ref['kind'] == 'file':
+                self.block['ref'] = self.refs[-1]
+                if c['parent'] is not None:
+                    c['parent']['last'] = self.refs[-1]
+        self.put(C if COMMIT_RX.fullmatch(text) else P if ref and ref['kind'] == 'file' else X)
+
+    def read_code(self, text, c):
+        before, last = self.block['text'], c['parent'] and c['parent']['last']
+        m = BARE_RX.match(text)
+        if m and last:
+            return None if m[1] in PORTS and not m[2] else {'kind': 'file', 'path': last['path'], 'n': int(m[1]), 'm': int(m[2]) if m[2] else None}
+        # A checksum is hex too: skip a value the text just before names as one (md5 fbaa536a, 체크섬 …)
+        checksum = re.search(r'(md5|sha1|sha256|checksum|체크섬|해시)\W{0,3}$', re.split(f'[{P}{C}{X}]', before)[-1][-24:], re.I)
+        if SHA_RX.match(text) and re.search(r'\d', text) and re.search('[a-f]', text) and 'sha256' not in before.lower() and not checksum:
+            return {'kind': 'sha'}
+        ref = parse_file_ref(text)
+        return ref and {'kind': 'file', 'path': ref[0], 'n': ref[1], 'm': ref[2]}
+
+    def close(self):
+        super().close()
+        for ref in self.refs:
+            self.settle(ref, *ref.pop('place'))
+
+    @staticmethod
+    def settle(ref, block, at, prev, last):
+        """The side of a path once its whole block is read. A mark of its own says it. Without one it is on the side of its list or of its place, and
+        that is clear only when nothing else in the block, or in the first cell of the row, names the other side or a commit. Where such a word stands does not matter."""
+        before, behind, row = block['text'][:at], block['text'][at + 1:], block['row'][0]
+        bare = last if ref['text'].startswith(':') else None
+        mark = BEFORE_RX.search(before)
+        mark = mark if mark and not mark[1] else BEHIND_RX.match(behind)
+        odd = re.match(r'\s*(AS-IS|TO-BE)' + (rf'(?!\s*(?:[:(—–-]\s*)?{P})' if mark else ''), behind)    # 「`a.py:3` AS-IS `b.py:5` TO-BE」: the marks may stand behind their paths
+        if mark:
+            ref['asis'] = 'AS-IS' in mark[0]
+            ref['sure'] = not odd or odd[1] in mark[0]
+        else:
+            listed = LISTED_RX.search(before)
+            if listed:
+                before = OTHERS_RX.sub('', before)    # it has a mark, so the ones of the other paths say nothing about it
+            if listed or bare:
+                ref['asis'] = 'AS-IS' in listed[0] if listed else bare['asis']
+            rest = f'{row} {before}{X}{OTHERS_RX.sub("", behind)}'
+            twice = listed and prev and ref.get('n') and (prev['path'], prev['n']) == (ref['path'], ref['n'])    # AS-IS `a.ts:110-115`, `a.ts:110-112`: one place in its two versions
+            ref['sure'] = not odd and not twice and not BRANCH_RX.search(rest) and ('TO-BE' if ref['asis'] else 'AS-IS') not in rest and (not bare or bare['sure'])
+        if bare:
+            ref['own'] = bare['own'] and bare is prev and bool(NEXT_RX.search(before))
 
 
 def colspan(attrs):
@@ -160,14 +213,17 @@ def parse_file_ref(text):
     """Return (path, n, m) when the code text is a file reference, otherwise None."""
     if ' ' in text or '://' in text or text.startswith(MIME_PREFIXES):
         return None
-    m = REF_RX.match(text)
+    plain = REF_RX.match(text)
+    m = plain or ROUTE_RX.match(text)
     if not m:
         return None
     path, n, mm = m.group(1), m.group(2), m.group(3)
+    if path[0] == '$' or '$(' in path:
+        return None    # $HOME/x.json, $(pwd)/x.sh: a place on some computer, in no repo
     base = path.rstrip('/').rsplit('/', 1)[-1]
     ext = base.rsplit('.', 1)[-1].lower() if '.' in base.strip('.') else ''
     has_ext = ext in EXTS
-    if '/' not in path and not has_ext:
+    if not has_ext and ('/' not in path or not plain):
         return None
     if path.startswith('/') and not has_ext:
         return None    # a route such as /api/lists or /v1/todos
@@ -283,6 +339,8 @@ def check(ref, repos):
             return [('unchecked', 'not found in the repos that have an ASIS commit; the others have none')]
         if side == 'tobe' and any(r.lines('asis', path) is not None for r in repos):
             return [('asis-only', 'exists only at the AS-IS commit; label it AS-IS or point to the new path')]
+        if side == 'asis' and any(r.lines('tobe', path) is not None for r in repos):
+            return [('missing-file', 'not at the AS-IS commit, only on the TO-BE side. An AS-IS mark holds for the whole list behind it: write TO-BE before this path')]
         where = 'AS-IS commit' if side == 'asis' else 'TO-BE side'
         return [('missing-file', f'not in any repo at the {where}')]
     if n is None:

@@ -196,3 +196,9 @@ One row per case per run. `claude plugin eval` cannot run on the maintainer's ma
 | 2026-12-24 | 1.2.0-pre | expand-column | session agent | claude-sonnet-5-6 | 9/9 | - | Text before the last script fixes, run 3 |
 | 2026-12-24 | 1.2.0-pre | unseen-server | session agent | claude-sonnet-5-6 | 10/10 | - | Release text. 9/10 at first: the premise asked how the server answers (「어떻게 답하는지」) and the grader knew only words for accepting and refusing; it takes both now |
 | 2026-12-24 | 1.2.0-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Release text |
+| 2026-12-25 | 1.2.1-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the last script fixes |
+| 2026-12-25 | 1.2.1-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the last script fixes |
+| 2026-12-25 | 1.2.1-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Text before the last link rule |
+| 2026-12-25 | 1.2.1-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Text before the last link rule |
+| 2026-12-25 | 1.2.1-pre | queued-drain | session agent | claude-sonnet-5-6 | 7/7 | - | Release text. One particle was added to the step links afterwards: built again, the page has one more link and the same grades |
+| 2026-12-25 | 1.2.1-pre | queued-job | session agent | claude-sonnet-5-6 | 6/6 | - | Release text |

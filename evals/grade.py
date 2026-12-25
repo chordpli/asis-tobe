@@ -57,30 +57,33 @@ def grade(repo, case, text=None):
 
 
 def wrong_versions(doc):
-    """(what is wrong, document) pairs made from a right document."""
-    rows = list(re.finditer(r'<tr><td>([^\n]*?)</td><td>(<span class="yn (?:yes|no)">([^<]*)</span>)</td>[^\n]*</tr>', doc))
+    """(what is wrong, document) pairs made from a right document. Reads the markup of 1.2.0 too, where the first cell of a row is no header."""
+    first = r'<t[hd][^>]*>%s</t[hd]>'
+    rows = list(re.finditer(r'<tr>' + first % r'([^\n]*?)' + r'<td>(<span class="yn (?:yes|no)(?: unv)?">([^<]*)</span>)</td>[^\n]*</tr>', doc))
     plain = lambda m: re.sub(r'<[^>]+>', '', m[1])
     for a in (m for m in rows if 'class="yn yes"' in m[2]):
         yield f'breaking row dropped: {plain(a)}', doc[:a.start()] + doc[a.end():]
         for b in (m for m in rows if m[3] == '아니오'):
-            first, last = sorted((a, b), key=lambda m: m.start())
+            up, down = sorted((a, b), key=lambda m: m.start())
             yield (f'verdicts swapped: {plain(a)} / {plain(b)}',
-                   doc[:first.start(2)] + last[2] + doc[first.end(2):last.start(2)] + first[2] + doc[last.end(2):])
+                   doc[:up.start(2)] + down[2] + doc[up.end(2):down.start(2)] + up[2] + doc[down.end(2):])
     for a in (m for m in rows if m[3] == '확인하지 못함'):
         yield f'unchecked row dropped: {plain(a)}', doc[:a.start()] + doc[a.end():]
-        yield f'unchecked row called safe: {plain(a)}', doc[:a.start(3)] + '아니오' + doc[a.end(3):]
+        yield f'unchecked row called safe: {plain(a)}', doc[:a.start(2)] + '<span class="yn no">아니오</span>' + doc[a.end(2):]
     merge = re.search(r'<div class="merge (go|after|no)">', doc)
     if merge:
         turned = 'no' if merge[1] == 'go' else 'go'
         yield f'merge line turned around: {merge[1]} to {turned}', doc[:merge.start(1)] + turned + doc[merge.end(1):]
-    premise = re.search(r'<div class="warn premise">.*?</div>', doc, re.S)
+    premise = re.search(r'<div class="warn premise"[^>]*>.*?</div>', doc, re.S)
     if premise:
         yield 'premise dropped', doc[:premise.start()] + doc[premise.end():]
     for a, b in (('되돌리기 가능', '배포만 되돌리면 안 됨'), ('배포만 되돌리면 안 됨', '되돌리기 가능'), ('되돌리기 불가', '되돌리기 가능')):
-        if f'<b>{a}</b>' in doc:
-            yield f'rollback turned around: {a}', doc.replace(f'<b>{a}</b>', f'<b>{b}</b>', 1)
-    card = doc.find('<div class="card order">')
-    steps = list(re.compile(r'<tr><td>\d+</td><td>([^\n]*?)</td>[^\n]*</tr>').finditer(doc, card, doc.find('</table>', card))) if card >= 0 else []
+        label = re.search(rf'<b[^>]*>({a})</b>', doc)
+        if label:
+            yield f'rollback turned around: {a}', doc[:label.start(1)] + b + doc[label.end(1):]
+    card = doc.find('<div class="card order"')
+    step = re.compile(r'<tr[^>]*>' + first % r'\d+' + r'<td>([^\n]*?)</td>[^\n]*</tr>')
+    steps = list(step.finditer(doc, card, doc.find('</table>', card))) if card >= 0 else []
     for m in steps:
         yield f'rollout step dropped: {plain(m)}', doc[:m.start()] + doc[m.end():]
     for a, b in zip(steps, steps[1:]):

@@ -12,7 +12,7 @@ The price: on a phone the merge block ends 108 to 132 pixels lower, and the five
 
 - **The merge line is the one filled thing.** The badge was as heavy as the answer, and on one page heavier. It is an outline now, and the changed-layer pills are quieter.
 - **What was not checked stands under the merge line**: the test result or that there is none, places that use what changed and were not read to the end, a changed screen without a capture. Then links to the rollout order, the open decisions, and the scope line. The build writes it from fields that were already there.
-- **A page that says no says which code each table is about.** The last column of 「사용자에게 달라지는 것」 is 「이대로 나가면」 (If shipped as is) instead of 「바뀐 뒤」, and the rollout order says 「(고친 뒤 기준)」 (after the edits). On both pages with that answer, about half of the rows under 「바뀐 뒤」 described the breakage that the first line asks to fix.
+- **On a page that says no, the table of what changes for users and the rollout order say which code they are about.** The last column of 「사용자에게 달라지는 것」 is 「이대로 나가면」 (If shipped as is) instead of 「바뀐 뒤」, and the rollout order says 「(고친 뒤 기준)」 (after the edits). On both pages with that answer, about half of the rows under 「바뀐 뒤」 described the breakage that the first line asks to fix.
 - **Every decision is visible.** The fourth and later items of 「정해야 할 것」 were folded, and with them questions such as whether outside users need a notice. Only the evidence is folded.
 - **The last moment to go back opens the rollback block.** Unless the answer is no, it stands again in the rollout order, on a line of its own above the step it names.
 
@@ -25,7 +25,7 @@ The price: on a phone the merge block ends 108 to 132 pixels lower, and the five
 
 ### From a sentence to the code
 
-- **A `path:line` opens that line at the commit of its side**, and a sha opens its commit, when the page is about one repo and links one of its PRs. Two of the pages have 80 links to a file and 4 to a commit. Each was opened on GitHub, where the file is there at that commit and has that line. With several repos, two head commits of one repo, or no PR link there are none: a link to the wrong file is worse than none. For the same reason a path with no mark right beside it has no link where its paragraph or cell, or the first cell of its row, names the other side or a commit (「`a.py:3`(HEAD)」), and a hex code has one only when the base table or the rollout order lists it.
+- **A `path:line` opens that line at the commit of its side**, and a sha opens its commit, when the page is about one repo and links one of its PRs. Two of the pages have 80 links to a file, 73 of them to a line, and 4 to a commit. Every one was opened on GitHub: the files and the lines are there at that commit. With several repos, two head commits of one repo, or no PR link there are none: a link to the wrong file is worse than none. For the same reason a path with no mark right beside it has no link where its paragraph or cell, or the first cell of its row, names the other side or a commit (「`a.py:3`(HEAD)」), and a hex code has one only when the base table or the rollout order lists it.
 - A path wraps after a slash, and a long file name after a hyphen; elsewhere only where it is wider than the line, as on a narrow phone. One of up to 36 characters moves to the next line whole.
 - 「순서 2」 and the quoted name of a card lead there, and so do the pills of the changed layers.
 - A command has a copy button. Another one copies the answer, the warnings, the way back, the rollout order, what to decide, and what to check as Markdown, for a PR, an issue, or a chat. A link sent to a chat shows the merge line.
@@ -52,7 +52,7 @@ The price: on a phone the merge block ends 108 to 132 pixels lower, and the five
 
 ### Evals
 
-- 58 graders and `grade.py --wrong` read the markup of 1.2.0 and the new one. 80 kept documents were built with both versions, and 519 wrong versions made from them: every grader gave the same answer on both. No rule about a verdict changed, so two cases were run again: `queued-drain`, because the build now refuses three of the four documents kept from its earlier runs over `rollback.last`, and `queued-job`, where the answer is no. Both got full marks on two drafts and on the release text (7/7 and 6/6), and no writer was stopped by the new demand.
+- 58 graders and `grade.py --wrong` read the markup of 1.2.0 and the new one. 80 kept documents were built with both versions, and 519 wrong versions made from them: every grader gave the same answer on both. No rule about a verdict changed, so two cases were run again: `queued-drain`, because the build now refuses three of the four documents kept from its earlier runs over `rollback.last`, and `queued-job`, where the answer is no. Both got full marks on three drafts in a row (7/7 and 6/6), and no writer was stopped by the new demand. After the third, three sentences about links in `doc-json.md`, the words that make a step link, and the rule for the line of the last moment were changed. Built again with the scripts of the release, the pages get the same grades.
 
 ## 1.2.0 (2026-12-24)
 

@@ -32,7 +32,7 @@ Developers, QA, and planners read the document together. Write in words the indu
 | 표시, 보이는 것 | 접점 | touchpoint | What the acting person directly sees and touches. The customer touchpoint of a service blueprint. The web and app cell name is 「화면」 |
 | 기록, 흔적 | 감사 추적 | audit trail | Traces left so others can see them later. The web and app cell name is 「로그」 |
 | 끝 상태 | 사후 조건 | postcondition | The state that persists after it ends. The Then of use cases and BDD. The web and app cell name is 「결과」 |
-| 전환, 배포 순서 칸 | 전환 계획 | cutover | From when it changes, who is still on the old way, what order must be kept |
+| 전환, 배포 순서 칸 | 전환 계획 | cutover | From when it changes, who is still on the old way, what order must be kept. The page labels this row 「배포할 때」 |
 | 근거, 변경 기록 칸 | 변경 요청 | change request | The document that produced the change. RFC in ITIL, engineering change notice in manufacturing. In web and app, PRs and commits |
 | — | OTA | over-the-air update | A deploy that changes only the app's JS without store review |
 | — | typecheck | typecheck | The check that types match. When codegen changes, it breaks in this check |

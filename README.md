@@ -54,15 +54,15 @@ You can also call it directly with `/asis-tobe`. The document is written in Kore
 
 ### The first screen is enough to decide
 
-- **Can it be merged as it is.** The first line of the page gives one of three answers, “OK to merge as is”, “Something to do before merging”, or “Do not merge as is” (“ship” instead of “merge” when there is no PR, as in the picture above), and then what has to change or happen first. The build refuses an answer the rest of the page contradicts, such as “OK” over a breaking change.
+- **Can it be merged as it is.** The first line of the page gives one of three answers, “OK to merge as is”, “Something to do before merging”, or “Do not merge as is” (“ship” instead of “merge” when there is no PR, as in the picture above), and then what has to change or happen first. The build refuses an answer the rest of the page contradicts, such as “OK” over a breaking change. The line under it says whether the tests were run and how many places nobody read, and links to the rollout order and, unless the answer is “OK”, to the open decisions.
 - **One badge.** The worst case among “Compatible”, “Broken until reloaded”, “Breaks if rollout order is wrong”, and “breaking change”. “Broken until reloaded” becomes “Old version loses data” when a reload does not bring the lost value back. A consumer outside the repo that could not be checked is judged by the contract: if the change removes, renames, or narrows something it might use, the badge is “breaking change” and a warning names who must confirm.
 - **The change phase.** When data or the API contract changes, a tag next to the badge says which step of an expand-and-contract change this is and what that step does, such as “Expand step: adds the new, keeps the old”. The others are “Migrate step”, “Contract step”, and “Old way ends at once” when one release does both. Each has a usual verdict, so a badge that disagrees with it gets a second look.
 - **A one-sentence verdict.** In the user's words, with no field names or status codes. When the answer on the first line would change with something that could not be checked, that premise is written right under the verdict, with every way it can come out and how to find out which one is true.
-- **Warnings and rollback.** Who runs into what, how many places in the compatibility table break, and whether redeploying the previous version right after shipping is enough to go back. The last moment at which that is still enough is named, and so is a later rollout step that changes the answer. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
+- **Warnings and rollback.** Who runs into what, how many places in the compatibility table break, and whether redeploying the previous version right after shipping is enough to go back. The last moment at which that is still enough is named, here and again in the rollout order right above the step that ends it, and so is a later rollout step that changes the answer. Rollback is not guessed when both versions can be run: the skill opens the migrated data with the previous binary and reports what happened. When it cannot run them, it reads the migration and says which of the two it did.
 - **Rollout order.** The safest order the pieces of the change allow, even when they arrived together. One line per step, including the steps a breakage depends on (a server restart, a page reload) and turning on each flag the change sits behind. A change behind a flag is judged with the flag on, and turning the flag off is named as the first way back.
 - **What changes for users.** One row per user action, now and after.
-- **What was checked.** One line under the summary: whether the tests were run, how many claims were re-run, and how many items the page marks as assumed, not verified, or not available.
-- **Three question cards.** “To decide”, “Where to read first”, and “How to check”. They are split by what the reader asks, not by the reader's job.
+- **What was checked.** One line under the summary: whether the tests were run, how many statements were checked again against the code, and how many places are assumed, not verified, or without a capture or a real response.
+- **Three question cards.** “To decide”, “Files to open first”, and “How to check”. They are split by what the reader asks, not by the reader's job.
 
 ### Each scenario is followed through six steps
 
@@ -86,15 +86,15 @@ Tables and fields are drawn before and after, with new tables and fields marked.
 
 ### The layers are linked by cause and effect
 
-A change in the data leads to a change in the API, which reaches a screen and then the user. Each link carries its evidence as `file:line`.
+A change in the data leads to a change in the API, which reaches a screen and then the user. Each link carries its evidence as `file:line`. On a page about one GitHub repository and its PR, each of these opens that line on GitHub, at the commit of its side.
 
 ![Impact chain: two branches running through data, API contract, screen, and user](docs/images/en/impact.png)
 
 ### Compatibility is written per consumer
 
-For each request an already-running old page or old app sends to the new server, one row says whether it breaks, why, and when it becomes safe. A request the new server accepts while clearing a field the old page has never heard of counts as a breakage. Old server code that still runs beside the new one during a rolling deploy gets a row too. What could not be checked stays “Not verified”. One line under the table says how far the search went: how many places use what changed, how many of them were read to the end, and what the others are. When something breaks, this table comes right after the question cards, before the scenarios.
+For each request an already-running old page or old app sends to the new server, one row says whether it breaks, when, and when it becomes safe. The rows that break come first, and on a phone each row becomes a card, so that who breaks and until when stay together. A request the new server accepts while clearing a field the old page has never heard of counts as a breakage. Old server code that still runs beside the new one during a rolling deploy gets a row too. What could not be checked stays “Not verified”. One line under the table says how far the search went: how many places use what changed, how many of them were read to the end, and what the others are. When something breaks, this table comes right after the question cards, before the scenarios.
 
-![Compatibility table: for each request from a page that was already open, whether it breaks, the evidence, and when it becomes safe, with a line on how far the search went](docs/images/en/compat.png)
+![Compatibility table: for each request from a page that was already open, whether it breaks, when, when it becomes safe, and the evidence, with a line on how far the search went](docs/images/en/compat.png)
 
 ## When it fits and when it does not
 
@@ -134,7 +134,7 @@ Four checks run before a document is finished. The report names the findings tha
 - `scripts/structure_lint.py`: the shape of the page. A scenario without its six steps, a changed-step count that does not match the rail, a badge that is not the worst row of the compatibility table, a box number without its description, placeholders left in.
 - `scripts/evidence_check.py`: every `file:line` and commit on the page exists in the repository. It does not judge whether the line supports the claim; the re-runs of the last step do.
 - `scripts/text_lint.py`: long sentences, filler modifiers, mixed terms for one concept, translationese, and identifiers in the verdict.
-- `scripts/render_check.mjs`: opens the document in headless Chrome and checks whether a box leaves its image, whether a narrow screen scrolls sideways or hides the TO-BE column of a table, and whether a script throws. It also saves captures in both color themes and at 420px width.
+- `scripts/render_check.mjs`: opens the document in headless Chrome and checks whether a box leaves its image, whether a narrow screen scrolls sideways or cuts off a table cell, and whether a script throws. It also saves captures in both color themes and at 420px width.
 
 ## Requirements
 
@@ -161,7 +161,8 @@ A note holds seven things: the command that captures screens, where the API spec
 - It is saved where the project's documentation rules or the adapter note say; otherwise `~/Downloads/asis-tobe-<slug>.html`.
 - One file, with no external CDN and no image folder. It still opens after being sent through a messenger.
 - On request, a markdown edition for the PR body.
-- Two color themes, Dusk and Bloom. Readable on a narrow screen and in print.
+- Two color themes, Dusk and Bloom. Readable on a phone, with the keyboard alone, without scripts, and in print.
+- A button at the top copies the answer, the warnings, the way back, the rollout order, what to decide, and what to check as Markdown for a PR, an issue, or a chat. Each command on the page has its own copy button.
 - A document made by an earlier version takes the current styles and scripts when it is built again from itself: `python3 -I scripts/build.py old.html --out new.html`. The content is not touched.
 
 ## Repository layout

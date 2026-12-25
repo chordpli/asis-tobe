@@ -13,7 +13,7 @@
   시나리오별 전후 Scenarios, before and after · 바뀜 changed · 영향 경로 Impact chain
   Cells: 준비 Setup · 요청 Request · 응답 Response · 화면 Screen · 로그 Logs · 결과 Outcome
   Skeleton: 전제 조건 Precondition · 트리거 Trigger · 처리 Process · 접점 Touchpoint · 감사 추적 Audit trail · 사후 조건 Postcondition
-  Head: 변경 요청 Change request · 전환 계획 Cutover · 전환 없음 No cutover · 신설 New · 이 행동을 할 수 없다 This action is not possible
+  Head: 변경 요청 Change request · 배포할 때 During rollout · 전환 없음 No cutover · 신설 New · 이 행동을 할 수 없다 This action is not possible
   같음 Same · 해당 없음 Not applicable · 실물 없음 Not available · 새로고침 전까지 깨짐 Broken until reloaded · 새로고침 전까지 Until reloaded (재시작 restart, 업데이트 update)
   되돌리기 가능 Rollback possible · 배포만 되돌리면 안 됨 Redeploying is not enough · 되돌리기 확인하지 못함 Rollback not verified · 배포 Ship · 확인하지 못함 Not verified · 순서 N 뒤: 배포만 되돌리면 안 됨 After step N: redeploying is not enough
   옛 버전에서 값이 사라짐 Old version loses data (badge upd, with the warning label 값이 사라짐 Data lost)
@@ -22,20 +22,21 @@
     (nothing left to merge: 이대로 내보내도 된다 OK to ship as is · 내보내기 전에 할 일이 있다 Something to do before shipping · 이대로 내보내면 안 된다 Do not ship as is)
   확인하는 법: How to find out: · 되돌릴 수 있는 마지막 때: Last moment to go back: · 순서 N 전 before step N
   확인하지 못한 전제 Unverified premise · 맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. Apart from what the top line names, nothing marked here would change its answer.
-  머지와 배포 순서 Merge and rollout order · 커밋 Commits
-  추정: Assumed: · 확인 범위 Checked · 다시 돌린 주장 N건 N claims re-run · 고친 것 N건 N corrected · 다시 돌리지 않음 not re-run · 추정 N건 N estimates · 확인하지 못함 N건 N not verified · 실물 없음 N건 N not available
+  머지와 배포 순서 Merge and rollout order · (고친 뒤 기준) (after the edits) · 커밋 Commits
+  추정: Assumed: · 확인 범위 Checked · 코드와 다시 대조한 문장 N개 N statements checked again against the code · 그중 고친 것 N개 N corrected · 문장을 코드와 다시 대조하지 않음 Statements not checked again against the code
+    추정 N곳 N assumed · 확인하지 못함 N곳 N not verified · 실물(캡처나 실제 응답) 없음 N곳 N with no capture or real response
   배포 중 구버전 서버 Old server during the deploy · 갈래 Branch
-  Question cards: 정해야 할 것 To decide · 먼저 볼 곳 Where to read first · 직접 확인하는 법 How to check · 전제와 테스트 Premises and tests · 나머지 N건과 근거 N more, with evidence · 기존 데이터 Existing data
-  사용자에게 달라지는 것 What changes for users · 사용자 행동 User action · 지금 Now · 바뀐 뒤 After
+  Question cards: 정해야 할 것 To decide · 코드에서 먼저 볼 파일 Files to open first · 직접 확인하는 법 How to check · 전제와 테스트 Premises and tests · 근거 Evidence · 기존 데이터 Existing data
+  사용자에게 달라지는 것 What changes for users · 사용자 행동 User action · 지금 Now · 바뀐 뒤 After (merge answer no: 이대로 나가면 If shipped as is)
   추가 Added · 빠짐 Removed · 바뀜 Changed
   여섯 단계 모두 펼치기 Expand all six steps · 이전 단계 Previous · 다음 단계 Next
   화면 전후 Screens, before and after · 나란히 2-up · 스와이프 Swipe · 겹쳐 보기 Onion skin · 바뀐 곳 표시 Show changes · 바뀐 곳 What changed
   합쳐서 Unified · 나란히 Split
-  Layers: 데이터 Data · API 스펙 API contract · 동작 Behavior · 화면 Screen · 사용자 영향 User impact
+  Layers: 데이터 Data · API 스펙 API contract · 동작 Behavior · 화면 Screen · 사용자에게 달라지는 것 What changes for users (its section: 사용자에게 달라지는 것, 자세히 What changes for users, in detail)
   구성 전후 Topology, before and after · payload 전문 Full payload · 호환성 Compatibility · 변경 없는 레이어 Unchanged layers · 의도 밖 변경 Unintended changes
   Topology: 연결별 근거 Evidence per link · 번호 No. · 무엇이 오가나 What goes over it · 인증 Authentication
   Table headers: 필드 Field · 변경 Change · 리소스 Resource · 시맨틱 변경 Semantic change · 입력과 상태 Input or state · 근거 Evidence
-           호출처 Consumer · 구 스펙 사용 Uses old contract · breaking 조건 Breaks when · 안전해지는 시점 Safe after
+           호출처 Consumer · 깨질 수 있나 Can it break? · 깨지는 조건 Breaks when · 안전해지는 시점 Safe after · 옛 방식 사용 Uses old contract
            이슈 AC와 사용자 행동 Acceptance criterion (no issue: 사용자 행동 User action) · 맡은 PR Covered by
   Badge: breaking change · 배포 순서를 어기면 깨짐 Breaks if rollout order is wrong · 새로고침 전까지 깨짐 Broken until reloaded · 호환 Compatible · 리포 밖 호출처 Outside the repo · 중단 필요 Needs downtime · 만료 전까지 Until expired · 배포가 끝날 때까지 Until the deploy ends
   Phase: 확장 단계: 새것을 더하고 옛것은 남김 Expand step: adds the new, keeps the old · 옮기기 단계: 호출처를 새것으로 옮김 Migrate step: moves use to the new
@@ -51,18 +52,21 @@
     <!-- PRs and shas are written only once: in the rollout order table, or in the 배포 line when shipping is one step.
          build.py adds each repo's TO-BE commit after its tag, copied from the base table -->
   </div>
-  <ul class="layers">
-    <!-- Changed layers are on, unchanged layers are off. A layer is changed when what it compares came out different, not when its files were edited:
+  <ul class="layers" data-cap="바뀐 곳">
+    <!-- Changed layers are on and come first, unchanged layers are off. An on layer links to its section; 화면 without one links to the first scenario whose screen changed,
+         and 사용자에게 달라지는 것 always to the table in the summary. A layer is changed when what it compares came out different, not when its files were edited:
          screen code that changed only on a branch no data reaches leaves 화면 off (SKILL.md step 3) -->
-    <li class="off">데이터</li><li class="on">API 스펙</li><li class="on">동작</li><li class="on">화면</li><li class="on">사용자 영향</li>
+    <li class="on"><a href="#api">API 스펙</a></li><li class="on"><a href="#behavior">동작</a></li><li class="on"><a href="#s1-stage">화면</a></li><li class="on"><a href="#uc">사용자에게 달라지는 것</a></li><li class="off" data-same="그대로">데이터</li>
   </ul>
 
   <!-- Summary. A reader must be able to decide from this alone. 3 or fewer per group.
        First the merge line, across both columns. Left card: the decision (badge, conclusion, warning, rollback).
        Right: the rollout order, when it has two or more steps, then what changes for the user -->
   <section class="sum" aria-label="요약">
-    <!-- Can this commit be merged as it is. One of go, after, no, with its fixed label. Rules: SKILL.md step 6. The text: what the reader has to do or accept, first -->
-    <div class="merge {{go|after|no}}"><b role="heading" aria-level="2">{{이대로 머지해도 된다 / 머지 전에 할 일이 있다 / 이대로 머지하면 안 된다}}</b><span>{{the edit it waits for, what comes first, or why it is fine and what merging accepts}}</span></div>
+    <!-- Can this commit be merged as it is. One of go, after, no, with its fixed label. Rules: SKILL.md step 6. The text: what the reader has to do or accept, first.
+         .checked is written by the build from the rest of the document: the test result, places found and not read, a changed screen without a capture; then links to the order,
+         to what waits for a decision (not with go), and to the scope line -->
+    <div class="merge {{go|after|no}}"><b role="heading" aria-level="2">{{이대로 머지해도 된다 / 머지 전에 할 일이 있다 / 이대로 머지하면 안 된다}}</b><span>{{the edit it waits for, what comes first, or why it is fine and what merging accepts}}</span><span class="checked"><span>테스트 {{통과 n개}}. 바뀐 것을 쓰는 {{n}}곳 중 {{n}}곳만 끝까지 읽었다. 화면 캡처가 없다.</span><a href="#order">머지와 배포 순서 {{n}}단계</a><a href="#ask-decide">정해야 할 것 {{n}}건</a><a href="#scope">확인 범위</a></span></div>
     <div class="card">
       <!-- One badge. Choose the worst case (yes > ord > upd > no). The four are mutually exclusive. Rules: references/compatibility.md
            yes  breaking change          an old call site stays broken until it is replaced
@@ -85,25 +89,26 @@
       <p class="verdict">{{one-sentence verdict: what changes, and what differs for whom}}</p>
       <!-- Only when something the page marks 추정: / 확인하지 못함 / 실물 없음 would change the merge line if you knew it came out the worse way; otherwise delete it
            and end the scope line with <span class="rests">맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. {{why}}</span>. Rules: references/document.md, "Unverified premise" -->
-      <div class="warn premise"><b>확인하지 못한 전제</b><span>{{what was not checked, every way it can come out, and what hangs on it}}</span>
+      <div class="warn premise" id="premise"><b role="heading" aria-level="3">확인하지 못한 전제</b><span>{{what was not checked, every way it can come out, and what hangs on it}}</span>
         <span class="more">확인하는 법: {{the command, query, or person that tells the outcomes apart, and what each result means}}</span></div>
       <!-- For every badge except no; delete the block if no. Label: 배포 순서 for badge ord, 배포하면 깨짐 for yes (켜면 깨짐 when it breaks only once a flag is turned on, 리포 밖 호출처 when yes comes from an
            outside consumer you could not look at: who was not checked, what would break them, who can confirm), 새로고침 전까지 (or 재시작, 업데이트) for badge upd.
            Body: who experiences what, and until when; two sentences at most. The rollout order table covers the preventing order -->
-      <div class="warn"><b>{{배포하면 깨짐 / 배포 순서 / 새로고침 전까지}}</b><span>{{who experiences what, and until when}}</span></div>
+      <div class="warn"><b role="heading" aria-level="3">{{배포하면 깨짐 / 배포 순서 / 새로고침 전까지}}</b><span>{{who experiences what, and until when}}</span></div>
       <!-- Written by the build when the compatibility rows that break or were not checked are more than one in all; the text says how each ends when they all end the same way -->
       <p class="places"><a href="#compat">호환성 표에는 깨지는 곳이 {{n}}곳, 확인하지 못한 곳이 {{n}}곳 있다</a></p>
       <!-- Only when shipping loses or hides data users already have (a restart empties what AS-IS kept in memory, rows are not carried over).
            With any badge, 호환 included; otherwise delete. What data, at which moment, whether it can be carried over; two sentences at most -->
-      <div class="warn"><b>기존 데이터</b><span>{{what data is lost or hidden when this ships, and whether it can be carried over}}</span></div>
+      <div class="warn"><b role="heading" aria-level="3">기존 데이터</b><span>{{what data is lost or hidden when this ships, and whether it can be carried over}}</span></div>
       <!-- Rollback, with the weight of a warning when it is not possible or not verified. Label is one of: 되돌리기 가능 / 배포만 되돌리면 안 됨 / 되돌리기 확인하지 못함.
            되돌리기 가능: class="warn back ok" (a plain line). The other two: class="warn back".
            Body in plain words: what happens if we go back, and what the way back is (a backup taken before the deploy). The error text may follow in <code>.
            A change behind a flag: with 되돌리기 가능 the body starts with turning the flag off; with 배포만 되돌리면 안 됨 it starts with why (references/compatibility.md, "Behind a flag") -->
-      <div class="warn back"><b>{{되돌리기 가능 / 배포만 되돌리면 안 됨 / 되돌리기 확인하지 못함}}</b><span>{{what going back means, everything that stops, and the way back}}</span>
-        <span class="more">되돌릴 수 있는 마지막 때: {{순서 2 의 마이그레이션 전. Always with 배포만 되돌리면 안 됨}}</span></div>
+      <!-- .by is always there with 배포만 되돌리면 안 됨, and the order table repeats it above the step it names. Without it the body stands in a plain <span> right after the title -->
+      <div class="warn back" id="back"><b role="heading" aria-level="3">{{되돌리기 가능 / 배포만 되돌리면 안 됨 / 되돌리기 확인하지 못함}}</b><span class="by">되돌릴 수 있는 마지막 때: {{순서 2 의 마이그레이션 전}}</span>
+        <span class="more">{{what going back means, everything that stops, and the way back}}</span></div>
       <!-- Only when a later row of the rollout order changes that answer; delete it otherwise. Class ok when the later label is 되돌리기 가능 -->
-      <div class="warn back later"><b>순서 {{n}} 뒤: {{배포만 되돌리면 안 됨}}</b><span>{{what that step takes away, and what to do before it}}</span></div>
+      <div class="warn back later"><b role="heading" aria-level="3">순서 {{n}} 뒤: {{배포만 되돌리면 안 됨}}</b><span>{{what that step takes away, and what to do before it}}</span></div>
       <!-- One shipping unit and no order to keep: this one line replaces the rollout order card below; delete that whole card.
            Say what is done to ship, what runs when it ships (a migration), and whether anything is in production at all.
            Two or more steps: delete this line and keep the card -->
@@ -111,28 +116,31 @@
     </div>
     <!-- Rollout order card: the safest order the pieces of this change allow. Two or more rows only (several PRs, or a step the breakage depends on).
          With one step, delete this card and use the 배포 line in the first card -->
-    <div class="card order">
-      <h4>머지와 배포 순서</h4>
+    <div class="card order" id="order">
+      <h4 aria-level="3">머지와 배포 순서</h4><!-- with the merge answer no: 머지와 배포 순서 (고친 뒤 기준) -->
       <table class="ft">
         <thead><tr><th>순서</th><th>PR</th><th>마지막 커밋</th><th>먼저 끝낼 것</th></tr></thead>
         <!-- One phrase per cell. 「먼저 끝낼 것」 (finish first) holds only numbers and events, such as 「없음」, 「1 머지」, 「3 머지, 4 의 prod 배포」. Repo names only on PRs not in the default repo -->
-        <tbody><tr><td>1</td><td><a href="{{PR URL}}">#{{n}}</a> {{one word}}</td><td><code>{{head sha}}</code></td><td>{{one of, in Korean: 없음 / N 머지 / N 의 배포 / N 의 prod 배포 / N 의 재시작}}</td></tr></tbody>
+        <tbody><tr id="order-1"><th scope="row">1</th><td><a href="{{PR URL}}">#{{n}}</a> {{one word}}</td><td><code>{{head sha}}</code></td><td>{{one of, in Korean: 없음 / N 머지 / N 의 배포 / N 의 prod 배포 / N 의 재시작}}</td></tr></tbody>
         <!-- A row that is not a PR (a deploy, a codegen regeneration, an uncommitted working tree): no link, the action as text, and 「없음」 or 「커밋 전」 instead of a sha:
-             <tr><td>2</td><td>웹 배포</td><td>없음</td><td>1 머지</td></tr>
-             <tr><td>1</td><td>작업 트리 커밋</td><td>커밋 전</td><td>없음</td></tr>
+             <tr id="order-2"><th scope="row">2</th><td>웹 배포</td><td>없음</td><td>1 머지</td></tr>
+             <tr id="order-1"><th scope="row">1</th><td>작업 트리 커밋</td><td>커밋 전</td><td>없음</td></tr>
              Turning on a flag this change adds is a row of its own (references/compatibility.md, "Behind a flag"):
-             <tr><td>2</td><td><code>NEW_CHECKOUT</code> 켜기</td><td>없음</td><td>1 의 배포</td></tr> -->
+             <tr id="order-2"><th scope="row">2</th><td><code>NEW_CHECKOUT</code> 켜기</td><td>없음</td><td>1 의 배포</td></tr>
+             The last moment to go back, right above the step it names:
+             <tr class="edge"><td colspan="4">되돌릴 수 있는 마지막 때: 순서 2 의 마이그레이션 전</td></tr> -->
       </table>
       <p class="note">{{first sentence, only with PRs in two or more repos: 리포를 적지 않은 PR 은 <default repo> 다. Then operational notes the table cannot hold, such as stacked-PR merge cautions. Then whether a released version exists (「배포된 버전은 없다. <what you checked>」). Leave out a sentence that does not apply}}</p>
     </div>
-    <div class="card">
+    <div class="card" id="uc">
       <!-- What changes for the user, one row per thing a user does. Six rows at most, the action in the user's words, no identifiers.
            지금 is one phrase (「없음」 when the action is new). A change with no user-visible effect has no row here.
            The per-step detail is in the scenario rails; this card does not list requests, responses, or logs -->
-      <h4>사용자에게 달라지는 것</h4>
+      <h4 aria-level="3">사용자에게 달라지는 것</h4>
+      <!-- With the merge answer no, a line stands here: <p class="which">고치기 전 코드가 기준이다. 필요한 수정이 모두 들어가면 달라질 수 있다.</p> and the last header is 이대로 나가면 -->
       <table class="ft uc">
         <thead><tr><th>사용자 행동</th><th>지금</th><th>바뀐 뒤</th></tr></thead>
-        <tbody><tr><td>{{what the user does}}</td><td>{{one phrase, or 없음}}</td><td>{{one phrase}}</td></tr></tbody>
+        <tbody><tr><th scope="row">{{what the user does}}</th><td>{{one phrase, or 없음}}</td><td>{{one phrase}}</td></tr></tbody>
       </table>
       <!-- What happens to existing data, if anything, and where the evidence is -->
       <p class="src">{{one line on existing data, e.g. 기존 할 일은 모두 「Inbox」 목록으로 들어간다}} 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.</p>
@@ -140,30 +148,30 @@
   </section>
 
   <!-- Scope line: how much of this page was checked (references/document.md, "Scope line").
-       It starts with the test result, copied from the 「먼저 볼 곳」 card.
+       It starts with the test result, copied from the 「코드에서 먼저 볼 파일」 card.
        The last three are counts over this page, one per table row, list item, or paragraph carrying the mark; structure_lint.py prints the numbers. Zero is 0.
-       The first part says 다시 돌리지 않음 until SKILL.md step 10 has re-run the claims. Step 10 replaces that span and its full stop with:
-         다시 돌린 주장 <span data-k="rerun">{{n}}</span>건, 고친 것 <span data-k="fixed">{{n}}</span>건.
-       (en: <span data-k="rerun">{{n}}</span> claims re-run, <span data-k="fixed">{{n}}</span> corrected.) -->
-  <p class="scope"><b>확인 범위</b>테스트 실행 결과: {{통과 n개 / 통과 n개, 실패 m개(…) / 확인하지 못함 / 테스트 없음}}. <span data-k="rerun">다시 돌리지 않음</span>. 추정 <span data-k="est">{{n}}</span>건, 확인하지 못함 <span data-k="unv">{{n}}</span>건, 실물 없음 <span data-k="na">{{n}}</span>건.</p>
+       The first part says 문장을 코드와 다시 대조하지 않음 until SKILL.md step 10 has re-run the claims. Step 10 replaces that span and its full stop with:
+         코드와 다시 대조한 문장 <span data-k="rerun">{{n}}</span>개, 그중 고친 것 <span data-k="fixed">{{n}}</span>개.
+       (en: <span data-k="rerun">{{n}}</span> statements checked again against the code, <span data-k="fixed">{{n}}</span> corrected.) -->
+  <p class="scope" id="scope"><b>확인 범위</b>테스트: {{통과 n개 / 통과 n개, 실패 m개(…) / 돌린 결과 없음 / 테스트 없음}}. <span data-k="rerun">문장을 코드와 다시 대조하지 않음</span>. 추정 <span data-k="est">{{n}}</span>곳, 확인하지 못함 <span data-k="unv">{{n}}</span>곳, 실물(캡처나 실제 응답) 없음 <span data-k="na">{{n}}</span>곳.</p>
 
   <!-- Three questions a reader arrives with, whoever they are. Always all three cards, in this order; the cards are named by the question,
-       never by a role (teams differ in who reads). Each card shows three lines at most; the rest goes in its <details>.
+       never by a role (teams differ in who reads). 정해야 할 것 shows every item; the other two show three lines at most, and the rest goes in their <details>.
        A card with nothing to say keeps one line: 「없음. {{evidence}}」. Rules for each card: references/document.md, "Question cards" -->
   <section class="asks" aria-label="읽는 사람이 묻는 것">
     <div class="card" id="ask-decide">
       <!-- What this change decided on someone's behalf: defaults, limits, what gets deleted, how long things are kept, on-screen wording,
            behaviour in edge cases. Each line is a question someone can answer yes or no to, with the current choice stated.
            Six at most. What the page found out is not a question: a safer split goes to the rollout order, a missed call site to the merge line -->
-      <h4>정해야 할 것</h4>
+      <h4 aria-level="3">정해야 할 것</h4>
       <ul><li>{{the choice the change made, then the question, e.g. 기본 목록 이름이 영어 「Inbox」다. 한국어로 바꿀까?}}</li></ul>
-      <!-- Folded: the remaining items, then one line of file:line evidence per item, the visible ones included -->
-      <details><summary>나머지 {{n}}건과 근거</summary><ul><li>{{}}</li></ul></details>
+      <!-- Folded: only the file:line of the items -->
+      <details><summary>근거</summary><ul><li>위 {{세}} 줄의 근거: {{}}</li></ul></details>
     </div>
     <div class="card" id="ask-read">
       <!-- Where to start reading the change. The size line, then the files to open first with one clause on why each.
            Only what the diff and the code state (a comment naming a premise, a migration's own header). This is not a risk hunt -->
-      <h4>먼저 볼 곳</h4>
+      <h4 aria-level="3">코드에서 먼저 볼 파일</h4>
       <p class="size">파일 {{n}}개, <b>+{{n}} −{{n}}</b>, 새 파일 {{n}}개</p>
       <ul><li><code>{{file or file:line}}</code>: {{what is there, in one clause}}</li></ul>
       <details><summary>전제와 테스트</summary><ul>
@@ -175,7 +183,7 @@
       <!-- How to see it for yourself. Check items first: what to do and what must happen. When the badge is not 호환, the first item is
            the warned breakage and, if rollback is not possible, one item checks that. A query or command stands in <code>, ready to run,
            and one item says what to watch after the deploy. Then, folded, how to get and run each version and the seed data -->
-      <h4>직접 확인하는 법</h4>
+      <h4 aria-level="3">직접 확인하는 법</h4>
       <ul><li>{{what to do, then what must happen}}</li></ul>
       <details><summary>실행 방법과 나머지 {{n}}건</summary><ul>
         <li>받기: {{branch, PR, or 커밋 전 작업 트리}}</li>
@@ -186,12 +194,20 @@
     </div>
   </section>
 
+  <!-- The table of contents, written by the build when the page has more than two sections. The script in the shell turns it into the bar that stays at the top -->
+  <nav class="toc plain" aria-label="절"><span class="pins"><a href="#order">순서</a><a href="#back">되돌리기</a></span><a href="#compat">호환성</a><a href="#h2">시나리오별 전후</a></nav>
+
+  <!-- Any path in <code>: the build prints it in pieces. A long one wraps at a slash and keeps the file name whole: <code><span class="dir"><span class="up">src/<wbr>…</span>web/<wbr></span><span class="file">dto.rs<span class="ln">:35</span></span></code>.
+       One of up to 36 characters is a single piece that moves to the next line whole: <code><span class="file"><span class="dir">…</span>dto.rs<span class="ln">:35</span></span></code>.
+       It stands inside <a class="ref"> when the build knows the repo on GitHub (references/doc-json.md, "Text") -->
+
   <!-- Here when the badge is not 호환: who breaks decides the merge. With 호환 it is evidence and comes after the layer sections -->
-  <h2>호환성</h2>
+  <h2 id="compat">호환성</h2>
   <p class="lead">{{one-line conclusion of this section}}</p>
-  <table class="ft">
-    <thead><tr><th>호출처</th><th>깨질 수 있나</th><th>구 스펙 사용</th><th>breaking 조건</th><th>안전해지는 시점</th></tr></thead>
-    <tbody><tr><td>{{}}</td><td><span class="yn yes">예</span> / <span class="yn yes">순서를 어기면</span> / <span class="yn yes">새로고침 전까지</span> / <span class="yn no">아니오</span> / <span class="yn no">해당 없음</span> / <span class="yn no">확인하지 못함</span></td><td>{{}}</td><td>{{}}</td><td>{{}}</td></tr></tbody>
+  <!-- The worst rows first (예, 순서를 어기면, 새로고침 전까지, then 확인하지 못함, 아니오, 해당 없음). On a phone each row becomes a card: data-h names the cell -->
+  <table class="ft compat">
+    <thead><tr><th>호출처</th><th>깨질 수 있나</th><th>깨지는 조건</th><th>안전해지는 시점</th><th>옛 방식 사용</th></tr></thead>
+    <tbody><tr><th scope="row">{{}}</th><td><span class="yn yes">예</span> / <span class="yn yes">순서를 어기면</span> / <span class="yn yes">새로고침 전까지</span> / <span class="yn no">아니오</span> / <span class="yn no">해당 없음</span> / <span class="yn no unv">확인하지 못함</span></td><td data-h="깨지는 조건">{{}}</td><td data-h="안전해지는 시점">{{}}</td><td class="evd" data-h="옛 방식 사용">{{}}</td></tr></tbody>
   </table>
   <!-- A request that is accepted but clears a field the old consumer does not know: the row is breaking, and its condition cell says
        「200 이지만 <field>가 지워진다」. Old server code beside the new one (a rolling deploy, several instances): a row 「배포 중 구버전 서버」.
@@ -247,7 +263,7 @@
         </ol>
         <p class="commits">{{repo}} 커밋: <i class="lt a">AS-IS</i> <code>{{base sha}}</code><i class="arr" role="img" aria-label="에서"></i><i class="lt b">TO-BE</i> <code>{{branch sha}}</code></p>
       </div></div>
-      <div class="ml cutover warned"><b>전환 계획</b><div>
+      <div class="ml cutover warned"><b>배포할 때</b><div>
         <p>{{one line: the order to keep and what this scenario experiences. If none, 「전환 없음. <evidence>」}}</p>
         <div class="tl" style="--cols:2" role="img" aria-label="머지 순서. {{1 repo #n, 2 repo #n}}">
           <div class="hd"></div>
@@ -276,7 +292,7 @@
       </div>
     </div>
     <div class="rail-foot nojs-hide">
-      <span>칩을 누르면 그 단계가 아래에 펼쳐진다. 좌우 화살표 키로도 옮긴다.</span>
+      <span>단계를 누르면 그 내용이 아래에 펼쳐진다.<span class="kb"> 좌우 화살표 키로도 옮긴다.</span></span>
       <button class="btn" type="button" data-all aria-pressed="false">여섯 단계 모두 펼치기</button>
     </div>
 
@@ -447,7 +463,7 @@
        Do not repeat what the scenario panels already showed. This is the place for exhaustive tables and full text (long payloads, all fields, all call sites).
        If there are more screens outside the scenarios (a settings screen, etc.), add another .stage to the screen section -->
 
-  <h2>API 스펙</h2>
+  <h2 id="api">API 스펙</h2>
   <p class="lead">{{one-line conclusion of this section}}</p>
   <table class="ft cmp">
     <thead><tr><th>필드</th><th>AS-IS</th><th>TO-BE</th><th>시맨틱 변경</th></tr></thead>
@@ -464,7 +480,7 @@
     <p class="src">출처: {{fixture path}}</p>
   </details>
 
-  <h2>데이터</h2>
+  <h2 id="data">데이터</h2>
   <p class="lead">{{one-line conclusion of this section}}</p>
   <!-- Entity diagram: the output of scripts/erd.py saved to a file (a .split.erd-pair with one inline SVG per side, then .erd-key).
        Do not draw the SVG by hand. A side with no stored schema gets the script's <p class="missing"> line instead of a diagram.
@@ -479,7 +495,7 @@
   </details>
   <details><summary>필드 전체 표</summary>
     <!-- Everything the diagram leaves out: defaults, constraints, indexes, how existing rows are handled -->
-    <table class="ft cmp">
+    <table class="ft cmp ev">
       <thead><tr><th>테이블과 필드</th><th>AS-IS</th><th>TO-BE</th><th>근거</th></tr></thead>
       <tbody><tr><td><code>{{}}</code></td><td>{{}}</td><td>{{}}</td><td>{{migration}}</td></tr></tbody>
     </table>
@@ -487,7 +503,7 @@
   <!-- After the two folded blocks, the flows that carry the newly written values (SKILL.md step 10, item 5), one per item:
        <ul><li>{{flow}}: {{carries the value or not}}. <code>{{file:line}}</code></li></ul> -->
 
-  <h2>동작</h2>
+  <h2 id="behavior">동작</h2>
   <p class="lead">{{one-line conclusion of this section}}</p>
   <!-- Only when the change adds, removes, or rewires a part that runs on its own (a service, a function, a job, a queue, a database server,
        an outside account), not for a new table or file inside an existing part:
@@ -505,21 +521,21 @@
   </details>
   <!-- Up to four rows stay open as a plain table; a longer table goes inside <details> as below -->
   <details><summary>입력별 전후 표 ({{n}}행)</summary>
-  <table class="ft cmp">
+  <table class="ft cmp ev">
     <thead><tr><th>입력과 상태</th><th>AS-IS</th><th>TO-BE</th><th>근거</th></tr></thead>
     <tbody><tr><td>{{}}</td><td>{{}}</td><td>{{}}</td><td>{{test name}}</td></tr></tbody>
   </table>
   </details>
 
-  <h2>사용자 영향</h2>
+  <h2 id="user">사용자에게 달라지는 것, 자세히</h2>
   <p class="lead">{{one-line conclusion of this section}}</p>
   <table class="ft cmp">
     <!-- No issue: the first header is 「사용자 행동」. No PR: the last column names the shipping unit (「작업 트리 커밋」) -->
     <thead><tr><th>이슈 AC와 사용자 행동</th><th>AS-IS</th><th>TO-BE</th><th>맡은 PR</th></tr></thead>
     <tbody><tr><td>{{}}</td><td>{{}}</td><td>{{}}</td><td>{{one of, in Korean: 이 PR / 이미 main(#n) / 범위 밖; with no PR: 포함 / 범위 밖}}</td></tr></tbody>
   </table>
-  <!-- The summary's 「사용자에게 달라지는 것」 already shows these rows, so this table (each row carrying its evidence, a scenario number or a test name, in its TO-BE cell) is always folded:
-       wrap it in <details><summary>사용자 행동별 전후 표 ({{n}}행)</summary> … </details> -->
+  <!-- More than six actions: the summary's 「사용자에게 달라지는 것」 shows six and this table only the others, and the build prints their number under the summary's table (「아래 표에 4가지가 더 있다」).
+       With an issue: every criterion and the PR that covers it. Each row carries its evidence, a scenario number or a test name, in its TO-BE cell. Always folded: wrap it in <details><summary>사용자 행동별 전후 표 ({{n}}행)</summary> … </details> -->
 
   <h2>변경 없는 레이어</h2>
   <p class="note">{{layer}}: 변경 없음. {{evidence}}</p>

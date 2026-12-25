@@ -3,7 +3,7 @@
   "title": "{{one sentence on the change the user sees}}",
   "key": "{{issue key; delete this field when there is no PR}}",
   "lead": "{{one or two sentences on what changes and why}}",
-  "repos": ["{{repo}}"],
+  "repos": ["{{owner/name when the repo has a remote, else its name}}"],
   "prs": 0,
   "date": "{{YYYY-MM-DD}}",
   "unchanged": [
@@ -18,7 +18,7 @@
     "warn": "{{who experiences what, and until when; null when the compatibility rows are all no}}",
     "warn_label": "{{badge yes only: stored (쌓인 데이터) when a 배포 전에 쌓인 … row causes it, flag (켜면 깨짐) when it breaks only once a flag is turned on; else null}}",
     "data_warn": "{{what existing data is lost or hidden when this ships, or null}}",
-    "rollback": {"kind": "{{ok|no|unverified, right after the deploy, with the new version in use}}", "text": "{{what going back means, everything that stops, and the way back}}", "last": "{{with kind no: the last moment a redeploy is still enough, a phrase; else null}}", "later": "{{{step, kind, text} when a later rollout step changes the answer, else null}}"},
+    "rollback": {"kind": "{{ok|no|unverified, right after the deploy, with the new version in use}}", "text": "{{what going back means, everything that stops, and the way back}}", "last": "{{with kind no: the last moment a redeploy is still enough, a phrase that names its step, e.g. 순서 2 의 마이그레이션 전 (with merge no, or without an order, no step: 마이그레이션이 돌기 전); else null}}", "later": "{{{step, kind, text} when a later rollout step changes the answer, else null}}"},
     "ship": "{{how it ships in one step, what runs then; null when order is set}}",
     "order": {
       "rows": [
@@ -38,7 +38,7 @@
   "asks": {
     "decide": {
       "items": [
-        {"text": "{{the choice the change made, then a question the page cannot answer; six items at most}}", "ev": "{{`file:line`}}"}
+        {"text": "{{the choice the change made, then a question the page cannot answer; six items at most, all of them shown}}", "ev": "{{`file:line`}}"}
       ]
     },
     "read": {

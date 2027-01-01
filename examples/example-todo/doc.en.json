@@ -11,10 +11,10 @@
   "summary": {
     "phase": "swap",
     "downtime": false,
-    "merge": {"kind": "go", "text": "The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip step 2."},
+    "merge": {"kind": "go", "text": "Accept two failures: until reloaded, screens opened before the deploy cannot add todos or reorder them between lists. The DB backup is the only way back, so do not skip step 2."},
     "verdict": "Users can split todos into lists and use tags, due dates, and due-based reminders. All existing todos go into the default list.",
-    "premise": {"none": "Two are screens that did not exist before, so there is nothing to compare. If an already open screen stopped receiving reminders, a reload would fix it, so the badge, the rollout order, and the conclusion stay the same."},
-    "warn": "Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.",
+    "premise": {"none": "Scenarios 2 and 3 have no capture of the old side because those screens did not exist. If the assumption about receiving reminders is wrong, a reload fixes it."},
+    "warn": "No version is deployed, so this affects only screens left open on this computer. Adding a todo, or moving one between todos of another list, shows an English error message and saves nothing. The first item of [To decide](#ask-decide) would keep adding possible.",
     "data_warn": null,
     "rollback": {
       "kind": "no",
@@ -49,7 +49,11 @@
           "after": "Restart of 3"
         }
       ],
-      "note": "The migration runs in step 3. No version is deployed. The repo has no remote, no tag, and no deploy workflow."
+      "note": [
+        "Back up (step 2): `sqlite3 todo.db \".backup todo.before.db\"`",
+        "Go back: stop the server, run the command below, then start the previous version.",
+        "`sqlite3 todo.db \".restore todo.before.db\"`"
+      ]
     }
   },
   "user_changes": {
@@ -103,7 +107,7 @@
           "ev": "`migrations/0003_lists_tags_due.sql:38`"
         },
         {
-          "text": "Deleting a list also deletes its todos and their reminders. Is one more press, on “Yes, delete”, enough confirmation?",
+          "text": "Deleting a list also deletes its todos and their reminders. Is pressing “Delete” and then “Yes, delete” enough confirmation?",
           "ev": "`static/index.html:401`"
         },
         {
@@ -158,8 +162,8 @@
         "On the old screen left open, move up a todo that is in another list. The English message must appear and the order must stay the same.",
         "Editing the same todo in two places was verified by a test. `version_conflict_is_409`"
       ],
-      "get": "TO-BE is the uncommitted working tree, AS-IS is a copy extracted with `git archive 8243b68`",
-      "run": "`cargo build`, then `PORT=3171 DATABASE_URL=sqlite://<file> target/debug/example-todo`",
+      "get": "TO-BE is the uncommitted working tree. AS-IS is a copy extracted with `mkdir -p ../todo-asis && git archive 8243b68 | tar -x -C ../todo-asis`.",
+      "run": "`cargo build`, then `PORT=3171 DATABASE_URL=sqlite://check.db target/debug/example-todo`. Give each version its own DB file.",
       "seed": "three todos, `Sort the grocery list`, `Draft quarterly report`, and `Dentist appointment`. One reminder, on `Dentist appointment`, for 2026-11-20 at 09:00."
     }
   },
@@ -839,7 +843,7 @@
   "sections": [
     {
       "layer": "api",
-      "lead": "Of the existing requests, only add-todo gains a required field. The rest is added fields and added endpoints.",
+      "lead": "Of the existing requests, add-todo gains a required field, and move changes what leaving out `after` means and what the response covers. The rest is added fields and added endpoints.",
       "blocks": [
         {
           "type": "table",
@@ -1153,7 +1157,7 @@
             [
               "Delete a list",
               "Not possible",
-              "Deleted only after one more press, on “Yes, delete”. The last list cannot be deleted",
+              "Deleted after “Delete” and then “Yes, delete”. The last list cannot be deleted",
               "Included"
             ],
             [
@@ -1200,7 +1204,7 @@
         "until": null,
         "counts_as": null,
         "old": "Sends only the fields it changes. AS-IS `static/index.html:77`",
-        "when": "Never. 200. Fields it does not send keep their values. `src/application/todo_service.rs:23`",
+        "when": "Works (200). Fields it does not send keep their values. `src/application/todo_service.rs:23`",
         "safe": "From the start"
       },
       {
@@ -1209,7 +1213,7 @@
         "until": null,
         "counts_as": null,
         "old": "AS-IS `static/index.html:79`",
-        "when": "Never. 200",
+        "when": "Works (200)",
         "safe": "From the start"
       },
       {
@@ -1218,7 +1222,7 @@
         "until": null,
         "counts_as": null,
         "old": "AS-IS `static/index.html:78`, `:82`, `:83`",
-        "when": "Never. 201, 204",
+        "when": "Works (201, 204)",
         "safe": "From the start"
       },
       {

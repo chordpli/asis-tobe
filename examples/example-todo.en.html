@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vqxCFj6qUYV9pMYG6jOlEeiDoe/HMLLg2n6gNnJKNp8=' 'sha256-thjbIZ4PkV03272BoUX8X54Dzy39aHj1VOMiITSfYBc=' 'sha256-ne1mOXuBCmIimq/noifjx6npyLHCsy7PZG2hi/Es5JI='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vqxCFj6qUYV9pMYG6jOlEeiDoe/HMLLg2n6gNnJKNp8=' 'sha256-thjbIZ4PkV03272BoUX8X54Dzy39aHj1VOMiITSfYBc=' 'sha256-emdpc78JB8XEkvDMEWGNwfZRg6wgIAntBHYC5SHAc68='; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="asis-tobe (scripts/build.py, references/shell.html)">
 <title>AS-IS and TO-BE: Split todos into multiple lists and add tags and due dates</title>
 <meta property="og:title" content="AS-IS and TO-BE: Split todos into multiple lists and add tags and due dates">
-<meta property="og:description" content="OK to ship as is. The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip step 2.">
-<meta name="description" content="OK to ship as is. The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip step 2.">
+<meta property="og:description" content="OK to ship as is. Accept two failures: until reloaded, screens opened before the deploy cannot add todos or reorder them between lists. The DB backup is the only way back, so do not skip step 2.">
+<meta name="description" content="OK to ship as is. Accept two failures: until reloaded, screens opened before the deploy cannot add todos or reorder them between lists. The DB backup is the only way back, so do not skip step 2.">
 <style>
   /* Design: step rail and stage. Two treatments only: AS-IS (dashed with hatching) and TO-BE (solid with fill).
      Never distinguish by color alone. Line style and symbols (+, −, ~) always go with it.
@@ -83,7 +83,8 @@
   .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .tag { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); white-space: nowrap; }
   .meta .head { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line-2); white-space: nowrap; }
-  .meta .head { margin-left: -4px; }
+  .meta .head { margin-left: -4px; padding: 2px 0; }
+  .src > a[href^="#"], .card .src > a { display: inline-block; padding: 3px 0; }
   .arr { display: inline-block; width: 18px; height: 8px; margin: 0 4px; vertical-align: middle; background: currentColor; opacity: .7;
     clip-path: polygon(0 37%, 68% 37%, 68% 0, 100% 50%, 68% 100%, 68% 63%, 0 63%); }
   .src { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
@@ -97,13 +98,13 @@
   .layers[data-cap]::before { content: attr(data-cap); font-size: 12px; font-weight: 600; padding: 1px 2px 1px 0; }
   .layers li.off[data-same]::after { content: " " attr(data-same); }
   /* A pill that leads somewhere is underlined, and all of it is the target */
-  .layers li:has(> a) { padding: 0; } .layers a { display: block; position: relative; padding: 1px 10px; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .layers li:has(> a) { padding: 0; } .layers a { display: block; position: relative; padding: 3px 10px; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 
   /* TOC: the script makes a link for each h2, pins it at the top of the screen, and highlights the section being read */
   nav.toc { position: sticky; top: 0; z-index: 6; display: flex; gap: 4px; overflow-x: auto; padding: 8px 2px; margin: 20px -2px 0;
     background: var(--bg); border-bottom: 1px solid var(--line); scrollbar-width: none; }
   nav.toc a { flex: none; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; color: var(--muted); text-decoration: none; }
-  nav.toc .pins { flex: none; position: sticky; left: 0; z-index: 1; display: flex; gap: 4px; padding-right: 8px; margin-right: 4px; background: var(--bg); border-right: 1px solid var(--line-2); }
+  nav.toc .pins { flex: none; position: sticky; left: 0; z-index: 1; box-shadow: -4px 0 0 var(--bg); display: flex; gap: 4px; padding-right: 8px; margin-right: 4px; background: var(--bg); border-right: 1px solid var(--line-2); }
   nav.toc .pins a { color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; padding: 3px 7px; }
   nav.toc a.on { color: var(--fg); background: var(--surface); box-shadow: 0 0 0 1px var(--line-2); font-weight: 600; }
   /* One short link per scenario after the section's own link: the scenarios are most of the page */
@@ -166,17 +167,20 @@
   .merge ~ .card .brk.yes { box-shadow: none; border-width: 2px; }
   .merge ~ .card .verdict { font-size: 17px; }
   .merge .checked { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding-top: 7px; border-top: 1px dashed var(--line-2); font-size: 13.5px; }
-  .merge .checked a { padding: 1px 0; }
+  .merge .checked a { padding: 3px 0; }
   .card .which { margin: 0 0 6px; font-size: 13.5px; }
   @media (max-width: 760px) { .merge .checked a { padding: 4px 0; } }
   .scope { scroll-margin-top: 14px; }
-  .merge.go { border-color: var(--line-2); } .merge.go b { color: var(--b-ink); background: var(--b-bg); box-shadow: inset 0 0 0 1px var(--b-edge); }
+  .merge.go { border-color: var(--b-edge); } .merge.go b { color: var(--on-b); background: var(--b-edge); box-shadow: none; }
   /* The decision card on the left; the rollout order, when there is one, and the user changes on the right */
-  .merge + .card { grid-row: 2 / span 2; }
+  .sum > .col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  @media (min-width: 901px) { .sum > .col { grid-area: 2 / 2 / span 2; } .sum > .col ~ .card { grid-area: 3 / 1; } .merge + .card:not(:has(~ .col)) { grid-row: 2 / span 2; } }
+  #ask-decide ul { font-size: 14px; } #ask-decide li + li { margin-top: 6px; }
   .sum:has(> .merge) { grid-template-rows: auto auto 1fr; } /* a decision card taller than the two on the right does not push them apart */
   .sum > .card + .card + .card.order { grid-column: 1 / -1; } /* documents made before 1.2.0 have the order card last */
   /* Scope line: how much of the page was checked, right under the summary */
-  .scope, .reach { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
+  .scope, .reach { margin: 12px 0 0; font-size: 13px; color: var(--muted); max-width: 720px; }
+  .scope { max-width: 820px; } .scope .rests { display: block; margin-top: 5px; max-width: 720px; }
   .scope b, .reach > b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg); margin-right: 8px; white-space: nowrap; }
   .scope span[data-k] { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
   /* These two head a table each: they carry the weight of the question cards below, not of the header row under them */
@@ -198,7 +202,7 @@
 
   .legend { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  @media (max-width: 900px) { .sum { grid-template-columns: 1fr; } .merge + .card { grid-row: auto; } }
+  @media (max-width: 900px) { .sum { grid-template-columns: 1fr; } .sum > .col { display: contents; } .sum #uc { order: 1; } } /* one column: what to decide comes before the table of what changes */
 
   /* Impact path: layer tags connect vertically. .cross is a link that crosses a repo or network boundary to the next node (dashed),
      .focal is the breaking link or the result the user sees (1~2) */
@@ -208,7 +212,7 @@
   .chain li:not(:last-child)::before { content: ""; position: absolute; left: 31px; top: 26px; bottom: -6px; border-left: 1.5px solid var(--line-2); }
   .chain li.cross:not(:last-child)::before { border-left-style: dashed; }
   .chain li.focal > b { background: var(--fg); color: var(--surface); border-color: var(--fg); }
-  .chain .claim { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+  .chain .claim { display: block; } .chain .claim .kd { margin-right: 7px; } .chain .claim .where { margin-left: 7px; } /* text, so the sign stays on the line of a long sentence */
   .chain .where { font-size: 12.5px; color: var(--muted); }
   .chain .ev { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
   .chain .ev code, .chain .ev .file { background: none; padding: 0; }
@@ -225,6 +229,9 @@
     linear-gradient(var(--surface), var(--surface)) center / 100% 2px no-repeat,
     repeating-linear-gradient(135deg, var(--a-edge) 0 2px, color-mix(in srgb, var(--a-edge) 30%, var(--surface)) 2px 5px) top / 100% 50% no-repeat,
     linear-gradient(var(--b-edge), var(--b-edge)) bottom / 100% 50% no-repeat; }
+
+  /* Nothing was there before: only the TO-BE half is filled */
+  .mini i.d.nw { border: 1px dashed var(--line-2); background: linear-gradient(var(--b-edge), var(--b-edge)) bottom / 100% 50% no-repeat; }
 
   /* One scenario */
   .scn { margin-top: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px 22px; box-shadow: var(--shadow); scroll-margin-top: 56px; }
@@ -270,7 +277,7 @@
   .pill.a { grid-row: 2; color: var(--a-ink); background-color: var(--a-bg); border: 1.5px dashed var(--a-edge); }
   .pill.b { grid-row: 3; color: var(--on-b); background: var(--b-edge); border: 1.5px solid var(--b-edge); }
   .step:hover { box-shadow: 0 0 0 5px var(--sunken); background: var(--sunken); }
-  .js .step.on { box-shadow: 0 0 0 5px var(--surface), 0 0 0 7px var(--fg); background: var(--surface); color: var(--fg); }
+  .js .scn:not(.all) .step.on { box-shadow: 0 0 0 5px var(--surface), 0 0 0 7px var(--fg); background: var(--surface); color: var(--fg); }
   .js .scn:not(.all) .step.on::after { content: ""; position: absolute; left: 50%; bottom: -19px; width: 2px; height: 12px; margin-left: -1px; background: var(--fg); }
   .rail-foot { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; margin-top: 16px; font-size: 12.5px; color: var(--muted); }
   /* a button says its size: Safari would give it 11px, Chrome 13.3333px */
@@ -550,8 +557,7 @@
   /* Box coordinates are the % values produced by scripts/diff_boxes.py. Boxes are clipped only inside the image */
   /* A dark stroke with a white halo on both sides: the stroke shows on a light capture, the halo on a dark one */
   .mark { position: absolute; border: 2px solid; border-radius: 10px; pointer-events: none; transition: opacity .16s; box-shadow: 0 0 0 2px var(--halo), inset 0 0 0 2px var(--halo); }
-  .frame.a .mark { border-style: dashed; border-color: var(--mk-a);
-    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .34) 0 2px, color-mix(in srgb, var(--mk-a) 30%, transparent) 2px 4px, transparent 4px 10px); }
+  .frame.a .mark { border-style: dashed; border-color: var(--mk-a); } /* nothing inside the box: it holds what is compared, and paper printed the hatching as a white block */
   .frame.b .mark { border-color: var(--mk-b); }
   .nomarks .mark { opacity: 0; }
   .n { display: inline-block; flex: none; width: 21px; height: 21px; font: 700 11.5px/21px var(--mono); text-align: center; }
@@ -619,7 +625,7 @@
   .crops .b canvas { outline: 1.5px solid var(--b-edge); outline-offset: 1px; }
   @media (max-width: 760px) { .crops { grid-template-columns: minmax(0, 1fr); } }
   /* How many places break in all, under the one the warning tells about */
-  .card .places { margin: 9px 0 13px; font-size: 13.5px; }
+  p.places { margin: 9px 0 13px; font-size: 13.5px; } .places a { display: inline-block; padding: 2px 0; }
   /* Rollback has the weight of a warning when redeploying is not enough or was not verified (.warn.back); 되돌리기 가능 is a plain line (.ok) */
   .warn.back { margin-top: 8px; border-style: dashed; }
   .warn.back > .by { font-weight: 600; } .warn.back > .by + .more { padding-top: 0; border-top: 0; }
@@ -636,7 +642,7 @@
   .ship { font-size: 13.5px; }
   .ship b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); margin-right: 8px; white-space: nowrap; }
   /* Question cards under the summary: what to decide, where to read first, how to check. Named by the question, not by a role */
-  .asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
+  .asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
   .asks .card { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
   .asks h4 { margin: 0 0 8px; font-size: 14.5px; color: var(--fg); letter-spacing: 0; }
   .asks ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
@@ -668,9 +674,26 @@
   dialog.zoom { border: 0; padding: 0; max-width: 96vw; max-height: 94vh; background: var(--surface); border-radius: 10px; }
   dialog.zoom::backdrop { background: rgba(20, 28, 38, .7); }
   dialog.zoom img { display: block; max-width: none; }
-  dialog.zoom .zx { position: fixed; top: 12px; right: 12px; z-index: 1; min-height: 44px; }
+  dialog.zoom[open] { display: flex; flex-direction: column; }
+  dialog.zoom .zh { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line-2); font-size: 13.5px; color: var(--fg); }
+  dialog.zoom .zt { flex: 1; min-width: 0; } dialog.zoom .zw { display: block; color: var(--muted); font-size: 12.5px; }
+  dialog.zoom .zx { flex: none; min-height: 44px; }
   .shot img:focus-visible { outline-offset: -4px; outline-width: 3px; }
-  dialog.zoom .zb { overflow: auto; max-width: 96vw; max-height: 94vh; }
+  dialog.zoom .zb { overflow: auto; max-width: 96vw; min-height: 0; }
+  /* The screen step shows its captures small; pressing one goes to the full comparison below */
+  .thumbs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .thumbs a { flex: 0 1 380px; min-width: 0; padding: 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font-size: 13px; text-underline-offset: 3px; }
+  .thumbs a:hover { border-color: var(--fg); }
+  .thumbs .tp { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 7px; }
+  .thumbs img { display: block; width: 100%; height: auto; margin-top: 4px; border-radius: 4px; outline: 1px solid var(--line-2); }
+  /* After a jump inside the page: one button back to the line that was being read */
+  .ret { position: fixed; right: 20px; bottom: 20px; z-index: 7; min-height: 44px; box-shadow: var(--shadow); border-color: var(--fg); font-weight: 600; }
+  /* A copy the browser refused: the text, selected, to copy by hand */
+  .byhand { display: block; margin: 8px 0; max-width: 720px; font-size: 13px; }
+  .byhand textarea { display: block; width: 100%; margin-top: 5px; padding: 8px 10px; font: 12.5px/1.6 var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--fg); border-radius: 6px; }
+  .topline + .byhand { margin: 10px 16px 0 auto; }
+  .card ul.note.plain { list-style: none; padding-left: 11px; } .note.plain li + li { margin-top: 7px; }
+  .tg-l { align-self: center; padding: 0 4px 0 10px; font-size: 13px; color: var(--muted); }
   /* Phone: the rail keeps its words. Three steps per row, every chip showing its text; tap targets at least 44px high */
   @media (max-width: 760px) {
     nav.toc a, .btn, .seg button, .theme-tg button { min-height: 44px; display: inline-flex; align-items: center; }
@@ -706,9 +729,9 @@
     .ft.compat tbody tr > :nth-child(n+3) { grid-column: 1 / -1; position: relative; padding-left: 112px; }
     .ft.compat tbody tr > :nth-child(n+3)::before { content: attr(data-h); position: absolute; left: 0; top: 1px; font-size: 12px; font-weight: 600; color: var(--muted); }
   }
-  @media print { dialog.zoom { display: none; } }
+  @media print { dialog.zoom, dialog.zoom[open] { display: none; } }
 
-  details { margin-top: 10px; } summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+  details { margin-top: 10px; } summary { cursor: pointer; font-size: 14px; font-weight: 600; } @media (min-width: 761px) { summary { padding: 3px 0; } } /* a phone has its own, taller one */
 
   @media (max-width: 980px) {
     .stage-grid { grid-template-columns: 1fr; }
@@ -721,12 +744,13 @@
   }
   @media (max-width: 760px) {
     main { padding: 22px 14px 72px; }
-    h1 { font-size: 22px; }
+    h1 { font-size: 24px; } h2 { font-size: 21px; } h3 { font-size: 17px; }
     .verdict { font-size: 17px; }
     .scn { padding: 16px 14px 16px; border-radius: 14px; }
     .railwrap { grid-template-columns: minmax(0, 1fr); --lh: 16px; --hh: 40px; }
     .lanes { display: none; }
-    .rail { column-gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+    .js .scn:not(.all) .step.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--fg); }
+    .rail { column-gap: 11px; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
     .rail::before, .rail::after { display: none; }
     .sh { flex-direction: column; gap: 1px; font-size: 12px; align-items: center; justify-content: flex-end; }
     .sh .kd, .sh .sk { display: none; }
@@ -737,8 +761,8 @@
     .pill em { display: block; font-size: 12px; white-space: normal; text-align: center; line-height: 1.25; }
     .railwrap { --lh: 22px; }
     /* a capture shown at a third of its size: the numbers shrink with it so they do not cover their neighbours */
-    .mark .n { transform: scale(.72); transform-origin: top right; }
-    .mark .n.out.l { transform-origin: top left; }
+    .mark .n { width: 17px; height: 17px; font-size: 12px; line-height: 17px; top: 2px; right: 2px; }
+    .mark .n.out { bottom: -21px; right: 0; } .mark .n.out.up { top: -21px; }
     .split { grid-template-columns: 1fr; gap: 22px; }
     .split > .side.b::before { left: 50%; top: -17px; margin: 0 0 0 -5px; width: 10px; height: 13px; clip-path: polygon(38% 0, 62% 0, 62% 62%, 100% 62%, 50% 100%, 0 62%, 38% 62%); }
     .logrow { grid-template-columns: 1fr; }
@@ -749,7 +773,10 @@
     .pr { font-size: 11px; padding: 6px 6px; }
     .prs li { grid-template-columns: 18px minmax(0, 1fr); }
     .prs time { grid-column: 2; }
+    /* Edge to edge in its scenario: a third frame inside two others took 28px from every capture */
     .stage { padding: 12px 12px 16px; }
+    .scn > .stage { margin: 16px -14px 0; padding: 14px 14px 18px; border-width: 1px 0; border-radius: 0; }
+    .scn > .stage:last-child { margin-bottom: -16px; border-bottom: 0; border-radius: 0 0 13px 13px; }
     .shots { gap: 12px; }
     .stage.wide .shots[data-mode="2up"] { grid-template-columns: 1fr; }
     .bezel { border-radius: 20px / 19px; padding: 5px; }
@@ -760,7 +787,7 @@
     .chain li { grid-template-columns: 64px minmax(0, 1fr); }
   }
   @media print {
-    .nojs-hide, nav.toc, .p-nav, .cp, .topline { display: none !important; }
+    .nojs-hide, nav.toc, .p-nav, .cp, .topline, .thumbs, .ret, .byhand { display: none !important; }
     .panel { display: block !important; content-visibility: visible !important; }
     .scn, .card, .stage { box-shadow: none; break-inside: avoid; }
     /* A scenario is taller than a page: kept whole, it left the rest of the page before it empty. It breaks between its steps instead */
@@ -856,29 +883,30 @@
   </ul>
 
   <section class="sum" aria-label="Summary">
-    <div class="merge go"><b role="heading" aria-level="2">OK to ship as is</b><span>The one thing to accept: screens opened before the deploy cannot add todos until they are reloaded. The DB backup is the only way back, so do not skip <a href="#order-2">step 2</a>.</span><span class="checked"><span>Tests: 80 passed.</span><a href="#order">Merge and rollout order (4 steps)</a><a href="#scope">What was checked</a></span></div>
+    <div class="merge go"><b role="heading" aria-level="2">OK to ship as is</b><span>Accept two failures: until reloaded, screens opened before the deploy cannot add todos or reorder them between lists. The DB backup is the only way back, so do not skip <a href="#order-2">step 2</a>.</span><span class="checked"><span>Tests: 80 passed.</span><a href="#order">Merge and rollout order (4 steps)</a><a href="#ask-decide">To decide (6)</a><a href="#scope">What was checked</a></span></div>
     <div class="card">
       <span class="brk upd" role="heading" aria-level="2">Broken until reloaded</span>
-      <span class="phase swap">Old way ends at once: adds the new, removes the old</span>
+      <span class="phase swap">Old way stops at once: no overlap period</span>
       <p class="verdict">Users can split todos into lists and use tags, due dates, and due-based reminders. All existing todos go into the default list.</p>
-      <div class="warn"><b role="heading" aria-level="3">Until reloaded</b><span>Adding a todo from a screen opened before the deploy shows an English error message and saves nothing. Reloading that screen fixes it.</span></div>
-      <p class="places"><a href="#compat">In the compatibility table: 2 that break, each fixed by a reload</a></p>
+      <div class="warn"><b role="heading" aria-level="3">Until reloaded</b><span>No version is deployed, so this affects only screens left open on this computer. Adding a todo, or moving one between todos of another list, shows an English error message and saves nothing. The first item of <a href="#ask-decide">To decide</a> would keep adding possible.</span>
+        <span class="more places"><a href="#compat">In the compatibility table: 2 that break, each fixed by a reload</a></span></div>
       <div class="warn back" id="back"><b role="heading" aria-level="3">Redeploying is not enough</b><span class="by">Last moment to go back: before the restart in <a href="#order-3">step 3</a>, when the migration runs</span>
         <span class="more">Going back to the old version after the deploy leaves the server unable to start. The way back is a backup of the DB file taken before the deploy, and everything written after it is lost. <code>Error: Migrate(VersionMissing(3))</code></span></div>
     </div>
+    <div class="col">
     <div class="card order" id="order">
       <h4 aria-level="3">Merge and rollout order</h4>
       <table class="ft">
-        <thead><tr><th>Order</th><th>PR</th><th>Head commit</th><th>Finish first</th></tr></thead>
+        <thead><tr><th>Order</th><th>Step to take</th><th>Finish first</th></tr></thead>
         <tbody>
-          <tr id="order-1"><th scope="row">1</th><td>Commit the working tree</td><td>Uncommitted</td><td>None</td></tr>
-          <tr id="order-2"><th scope="row">2</th><td>Back up the DB file</td><td>None</td><td>Commit of 1</td></tr>
-          <tr class="edge"><td colspan="4">Last moment to go back: before the restart in step 3, when the migration runs</td></tr>
-          <tr id="order-3"><th scope="row">3</th><td>Restart the server</td><td>None</td><td>Backup of 2</td></tr>
-          <tr id="order-4"><th scope="row">4</th><td>Reload open screens</td><td>None</td><td>Restart of 3</td></tr>
+          <tr id="order-1"><th scope="row">1</th><td>Commit the working tree</td><td>None</td></tr>
+          <tr id="order-2"><th scope="row">2</th><td>Back up the DB file</td><td>Commit of 1</td></tr>
+          <tr class="edge"><td colspan="3">Last moment to go back: before the restart in step 3, when the migration runs</td></tr>
+          <tr id="order-3"><th scope="row">3</th><td>Restart the server</td><td>Backup of 2</td></tr>
+          <tr id="order-4"><th scope="row">4</th><td>Reload open screens</td><td>Restart of 3</td></tr>
         </tbody>
       </table>
-      <p class="note">The migration runs in step 3. No version is deployed. The repo has no remote, no tag, and no deploy workflow.</p>
+      <ul class="note plain"><li>Back up (step 2): <code>sqlite3 todo.db ".backup todo.before.db"</code></li><li>Go back: stop the server, run the command below, then start the previous version.</li><li><code>sqlite3 todo.db ".restore todo.before.db"</code></li></ul>
     </div>
     <div class="card" id="uc">
       <h4 aria-level="3">What changes for users</h4>
@@ -895,23 +923,24 @@
       </table>
       <p class="src">All existing todos go into the “Inbox” list, and their reminders stay as they are. 4 more are in <a href="#user">the table below</a>. Step-by-step evidence is in the <a href="#s1">scenarios</a> below.</p>
     </div>
-  </section>
-
-  <p class="scope" id="scope"><b>Checked</b>Tests: 80 passed. <span data-k="rerun">31</span> statements checked again against the code, <span data-k="fixed">3</span> corrected. <span data-k="est">1</span> assumed, <span data-k="unv">0</span> not verified, <span data-k="na">2</span> with no capture or real response. <span class="rests">Apart from what the top line names, nothing marked here would change its answer. Two are screens that did not exist before, so there is nothing to compare. If an already open screen stopped receiving reminders, a reload would fix it, so the badge, the rollout order, and the conclusion stay the same.</span></p>
-
-  <section class="asks" aria-label="What readers ask">
+    </div>
     <div class="card" id="ask-decide">
       <h4 aria-level="3">To decide</h4>
       <ul>
         <li>An add request without a list id is rejected. Putting it in the default list instead would keep open screens working. Should it?</li>
         <li>The default list has an English name, “Inbox”. Should it get a Korean name?</li>
-        <li>Deleting a list also deletes its todos and their reminders. Is one more press, on “Yes, delete”, enough confirmation?</li>
+        <li>Deleting a list also deletes its todos and their reminders. Is pressing “Delete” and then “Yes, delete” enough confirmation?</li>
         <li>An error with no friendly message defined shows the server's English text as is. Should it be in Korean?</li>
         <li>The same reminder can arrive twice. The code prefers a duplicate to a missed reminder. Is that acceptable?</li>
         <li>When the same todo is edited in two places, the later edit is discarded. Is merging needed?</li>
       </ul>
       <details><summary>Evidence</summary><ul><li>Evidence for the six items above: <span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:35</span></span></code></span>; <span class="ev"><code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:38</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:401</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:120</span></span></code>, <code>:142</code></span>; <span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:363</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:601</span></span></code></span></li></ul></details>
     </div>
+  </section>
+
+  <p class="scope" id="scope"><b>Checked</b>Tests: 80 passed. <span data-k="rerun">31</span> statements checked again against the code, <span data-k="fixed">3</span> corrected. <span data-k="est">1</span> assumed, <span data-k="unv">0</span> not verified, <span data-k="na">2</span> with no capture or real response. <span class="rests">Apart from what the top line names, nothing marked here would change its answer. Scenarios 2 and 3 have no capture of the old side because those screens did not exist. If the assumption about receiving reminders is wrong, a reload fixes it.</span></p>
+
+  <section class="asks" aria-label="What readers ask">
     <div class="card" id="ask-read">
       <h4 aria-level="3">Files to open first</h4>
       <p class="size">32 files, <b>+4051 −928</b>, 13 new files</p>
@@ -935,8 +964,8 @@
         <li>Create three todos and one reminder in the old version, then start the new version. All three must be in “Inbox” and the reminder must remain.</li>
       </ul>
       <details><summary>How to run, and 4 more</summary><ul>
-        <li>Get the code: TO-BE is the uncommitted working tree, AS-IS is a copy extracted with <code>git archive 8243b68</code></li>
-        <li>Build and run: <code>cargo build</code>, then <code>PORT=3171 DATABASE_URL=sqlite://&lt;file&gt; target/debug/example-todo</code></li>
+        <li>Get the code: TO-BE is the uncommitted working tree. AS-IS is a copy extracted with <code>mkdir -p ../todo-asis &amp;&amp; git archive 8243b68 | tar -x -C ../todo-asis</code>.</li>
+        <li>Build and run: <code>cargo build</code>, then <code>PORT=3171 DATABASE_URL=sqlite://check.db target/debug/example-todo</code>. Give each version its own DB file.</li>
         <li>Seed: three todos, <code>Sort the grocery list</code>, <code>Draft quarterly report</code>, and <code>Dentist appointment</code>. One reminder, on <code>Dentist appointment</code>, for 2026-11-20 at 09:00.</li>
         <li>Create the list “Work” and move one todo into it from “Edit”. The count next to “Work” on the left must become 1.</li>
         <li>Set a due date on a todo, then under “Reminders” choose “30 minutes before due”. The reminder list must show the time 30 minutes before the due date.</li>
@@ -945,7 +974,7 @@
       </ul></details>
     </div>
   </section>
-  <nav class="toc plain" aria-label="Sections"><span class="pins"><a href="#order">Order</a><a href="#back">Rollback</a></span><a href="#compat">Compatibility</a><a href="#h2">Scenarios, before and after</a><a href="#h3">Impact chain</a><a href="#api">API contract</a><a href="#data">Data</a><a href="#behavior">Behavior</a><a href="#user">What changes for users, in detail</a></nav>
+  <nav class="toc plain" aria-label="Sections"><span class="pins"><a href="#order">Order</a><a href="#back">Rollback</a></span><a href="#compat">Compatibility</a><a href="#h2">Scenarios, before and after</a><a href="#h3">Impact chain</a><a href="#api">API contract</a><a href="#data">Data</a><a href="#behavior">Behavior</a><a href="#user">What changes for users, in detail</a><a href="#base">Base commits and capture sources</a></nav>
 
   <h2 id="compat">Compatibility</h2>
   <p class="lead">2 consumers break, 5 are unaffected, and 3 are not applicable.</p>
@@ -954,9 +983,9 @@
     <tbody>
       <tr><th scope="row">Open AS-IS screen: add a todo</th><td><span class="yn yes">Until reloaded</span></td><td data-h="Breaks when">An add after the server becomes the new version gets 422 <code>invalid_body</code>, “missing field `list_id`”</td><td data-h="Safe after">Fixed by a reload</td><td class="evd" data-h="Uses old contract">Sends the title only. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:76</span></span></code></td></tr>
       <tr><th scope="row">Open AS-IS screen: reorder to between todos of another list</th><td><span class="yn yes">Until reloaded</span></td><td data-h="Breaks when">With two or more lists and a neighbor in another list, it gets 422 <code>invalid_move</code>, “move target not found”</td><td data-h="Safe after">Fixed by a reload</td><td class="evd" data-h="Uses old contract">Sends the neighbor id only. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:79</span></span></code></td></tr>
-      <tr><th scope="row">Open AS-IS screen: complete a todo, edit its title</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. 200. Fields it does not send keep their values. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:23</span></span></code></td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">Sends only the fields it changes. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:77</span></span></code></td></tr>
-      <tr><th scope="row">Open AS-IS screen: reorder within one list</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. 200</td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:79</span></span></code></td></tr>
-      <tr><th scope="row">Open AS-IS screen: add or delete a reminder, delete a todo</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. 201, 204</td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:78</span></span></code>, <code>:82</code>, <code>:83</code></td></tr>
+      <tr><th scope="row">Open AS-IS screen: complete a todo, edit its title</th><td><span class="yn no">No</span></td><td data-h="Condition">Works (200). Fields it does not send keep their values. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:23</span></span></code></td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">Sends only the fields it changes. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:77</span></span></code></td></tr>
+      <tr><th scope="row">Open AS-IS screen: reorder within one list</th><td><span class="yn no">No</span></td><td data-h="Condition">Works (200)</td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:79</span></span></code></td></tr>
+      <tr><th scope="row">Open AS-IS screen: add or delete a reminder, delete a todo</th><td><span class="yn no">No</span></td><td data-h="Condition">Works (201, 204)</td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:78</span></span></code>, <code>:82</code>, <code>:83</code></td></tr>
       <tr><th scope="row">Open AS-IS screen: read the todos, receive reminders</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. It does not read the added fields. Assumed: receiving reminders was checked in code only</td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">Reads the title and the reminder id only. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:363</span></span></code></td></tr>
       <tr><th scope="row">New screen</th><td><span class="yn no">No</span></td><td data-h="Breaks when">Never. It is embedded in the server binary and ships with it. <code><span class="file"><span class="dir"><span class="up">src/<wbr>web/<wbr></span>handlers/<wbr></span>mod.rs<span class="ln">:10</span></span></code></td><td data-h="Safe after">From the start</td><td class="evd" data-h="Uses old contract">Does not use it</td></tr>
       <tr><th scope="row">Old server during the deploy</th><td><span class="yn no">Not applicable</span></td><td data-h="Breaks when">Never. Run side by side, the old version cannot start on the migrated DB</td><td data-h="Safe after">Not applicable</td><td class="evd" data-h="Uses old contract">The code assumes a single process. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>context.rs<span class="ln">:17</span></span></code></td></tr>
@@ -973,9 +1002,9 @@
     <a class="pick" href="#s1"><small><span>Scenario 1</span><span>5/6 changed</span></small><strong>The user adds a todo</strong>
       <span class="mini" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i></span></a>
     <a class="pick" href="#s2"><small><span>Scenario 2</span><span>New</span></small><strong>The user creates a list and moves a todo</strong>
-      <span class="mini" aria-hidden="true"><i></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i></span></a>
+      <span class="mini" aria-hidden="true"><i></i><i class="d nw"></i><i class="d nw"></i><i class="d nw"></i><i></i><i class="d nw"></i></span></a>
     <a class="pick" href="#s3"><small><span>Scenario 3</span><span>New</span></small><strong>The user sets a reminder 30 minutes before due</strong>
-      <span class="mini" aria-hidden="true"><i></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i></span></a>
+      <span class="mini" aria-hidden="true"><i></i><i class="d nw"></i><i class="d nw"></i><i class="d nw"></i><i></i><i class="d nw"></i></span></a>
   </nav>
   <p class="legend">
     <span><i class="lt a">AS-IS</i>dashed and hatched</span>
@@ -1003,7 +1032,7 @@
     </div>
     <div class="rail-foot nojs-hide">
       <span>Select a step to expand it below.<span class="kb"> The left and right arrow keys also move between steps.</span></span>
-      <button class="btn" type="button" data-all aria-pressed="false">Expand all six steps</button>
+      <button class="btn" type="button" data-all>Expand all six steps</button>
     </div>
 
     <div class="panels">
@@ -1185,7 +1214,7 @@
     </div>
     <div class="rail-foot nojs-hide">
       <span>Select a step to expand it below.<span class="kb"> The left and right arrow keys also move between steps.</span></span>
-      <button class="btn" type="button" data-all aria-pressed="false">Expand all six steps</button>
+      <button class="btn" type="button" data-all>Expand all six steps</button>
     </div>
 
     <div class="panels">
@@ -1299,7 +1328,7 @@
     </div>
     <div class="rail-foot nojs-hide">
       <span>Select a step to expand it below.<span class="kb"> The left and right arrow keys also move between steps.</span></span>
-      <button class="btn" type="button" data-all aria-pressed="false">Expand all six steps</button>
+      <button class="btn" type="button" data-all>Expand all six steps</button>
     </div>
 
     <div class="panels">
@@ -1400,28 +1429,6 @@
     </div>
   </section>
 
-  <h3 id="base">Base commits and capture sources</h3>
-  <table class="ft">
-    <thead><tr><th>Item</th><th>Repo</th><th>Commit</th><th>Notes</th></tr></thead>
-    <tbody>
-      <tr><td>AS-IS</td><td>example-todo</td><td><code>8243b68</code></td><td>The commit the work started from</td></tr>
-      <tr><td>TO-BE</td><td>example-todo</td><td>Uncommitted</td><td>Working tree, plus 13 untracked new files</td></tr>
-      <tr><td>Captures, AS-IS side</td><td>example-todo</td><td><code>8243b68</code></td><td>Both stages of scenario 1. Real server, 1280×800, en-US, Asia/Seoul</td></tr>
-      <tr><td>Captures, TO-BE side</td><td>example-todo</td><td>Uncommitted</td><td>All stages. Cropped to 980px wide, except the second stage at 680px</td></tr>
-      <tr><td>Boxes</td><td>example-todo</td><td>Uncommitted</td><td>Element positions as read by the browser, border widened. Two boxes in the last stage were resized to clear the text</td></tr>
-      <tr><td>Binaries</td><td>example-todo</td><td>Both</td><td>sha256 prefix: AS-IS <code>ea0dab25</code>, TO-BE <code>ac7cff9f</code></td></tr>
-    </tbody>
-  </table>
-  <table class="ft">
-    <thead><tr><th>Run</th><th>Commit</th><th>What was checked</th><th>Result</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td><code>8243b68</code> screen, uncommitted server</td><td>7 request types from the open screen</td><td>2 rejected, 5 succeeded</td></tr>
-      <tr><td>2</td><td>Uncommitted</td><td>Start on AS-IS data</td><td>3 todos in Inbox, 1 reminder kept</td></tr>
-      <tr><td>3</td><td><code>8243b68</code></td><td>Start on migrated data</td><td>Failed to start</td></tr>
-    </tbody>
-  </table>
-  <p class="note">The English captures were taken on 2026-11-16 from copies of both versions whose interface text was translated to English. The Korean title in the test example of scenario 1 is written in English the same way. Behavior and code are otherwise the same. The binaries of the copies have the sha256 prefixes <code>04176e00</code> for AS-IS and <code>9faf45c8</code> for TO-BE.</p>
-
   <h2 id="h3">Impact chain</h2>
   <p class="lead">The list id becomes required, which blocks adding from a screen left open. The due-date field leads to due-based reminders.</p>
   <p class="src">Branch 1: the list id becomes required</p>
@@ -1439,7 +1446,7 @@
   </ol>
 
   <h2 id="api">API contract</h2>
-  <p class="lead">Of the existing requests, only add-todo gains a required field. The rest is added fields and added endpoints.</p>
+  <p class="lead">Of the existing requests, add-todo gains a required field, and move changes what leaving out <code>after</code> means and what the response covers. The rest is added fields and added endpoints.</p>
   <details><summary>Before and after by field (11 rows)</summary>
   <table class="ft cmp">
     <thead><tr><th>Field</th><th>AS-IS</th><th>TO-BE</th><th>Semantic change</th></tr></thead>
@@ -2183,11 +2190,34 @@
     <tbody>
       <tr><td>Edit the same todo in two places</td><td>The later write overwrites</td><td>The later side sees a message that starts with “It was changed somewhere else first.”</td><td>Included</td></tr>
       <tr><td>Rename a list and change its order</td><td>Not possible</td><td>Done with “Rename” and the arrows in the lists on the left</td><td>Included</td></tr>
-      <tr><td>Delete a list</td><td>Not possible</td><td>Deleted only after one more press, on “Yes, delete”. The last list cannot be deleted</td><td>Included</td></tr>
+      <tr><td>Delete a list</td><td>Not possible</td><td>Deleted after “Delete” and then “Yes, delete”. The last list cannot be deleted</td><td>Included</td></tr>
       <tr><td>Drag a todo onto a list on the left</td><td>Not possible</td><td>It moves to the end of that list</td><td>Included</td></tr>
     </tbody>
   </table>
   <p class="src">Evidence: <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:121</span></span></code>, <code>:397</code>, <code>:415</code>, <code>:731</code></p>
+
+  <h2 id="base">Base commits and capture sources</h2>
+  <p class="lead">What was compared, and where the captures come from.</p>
+  <table class="ft">
+    <thead><tr><th>Item</th><th>Repo</th><th>Commit</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>AS-IS</td><td>example-todo</td><td><code>8243b68</code></td><td>The commit the work started from</td></tr>
+      <tr><td>TO-BE</td><td>example-todo</td><td>Uncommitted</td><td>Working tree, plus 13 untracked new files</td></tr>
+      <tr><td>Captures, AS-IS side</td><td>example-todo</td><td><code>8243b68</code></td><td>Both stages of scenario 1. Real server, 1280×800, en-US, Asia/Seoul</td></tr>
+      <tr><td>Captures, TO-BE side</td><td>example-todo</td><td>Uncommitted</td><td>All stages. Cropped to 980px wide, except the second stage at 680px</td></tr>
+      <tr><td>Boxes</td><td>example-todo</td><td>Uncommitted</td><td>Element positions as read by the browser, border widened. Two boxes in the last stage were resized to clear the text</td></tr>
+      <tr><td>Binaries</td><td>example-todo</td><td>Both</td><td>sha256 prefix: AS-IS <code>ea0dab25</code>, TO-BE <code>ac7cff9f</code></td></tr>
+    </tbody>
+  </table>
+  <table class="ft">
+    <thead><tr><th>Run</th><th>Commit</th><th>What was checked</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>8243b68</code> screen, uncommitted server</td><td>7 request types from the open screen</td><td>2 rejected, 5 succeeded</td></tr>
+      <tr><td>2</td><td>Uncommitted</td><td>Start on AS-IS data</td><td>3 todos in Inbox, 1 reminder kept</td></tr>
+      <tr><td>3</td><td><code>8243b68</code></td><td>Start on migrated data</td><td>Failed to start</td></tr>
+    </tbody>
+  </table>
+  <p class="note">The English captures were taken on 2026-11-16 from copies of both versions whose interface text was translated to English. The Korean title in the test example of scenario 1 is written in English the same way. Behavior and code are otherwise the same. The binaries of the copies have the sha256 prefixes <code>04176e00</code> for AS-IS and <code>9faf45c8</code> for TO-BE.</p>
 </main>
 
 <script>
@@ -2202,10 +2232,13 @@
   root.classList.add('js');
   var en = root.lang === 'en';
   if (!en) document.querySelector('.theme-tg').setAttribute('aria-label', '색 테마');
-  var T = en ? { prev: 'Previous', next: 'Next', toc: 'Sections', order: 'Order', back: 'Rollback', copy: 'Copy', copied: 'Copied', copyMd: 'Copy as Markdown', rest: 'Only on the page: ', failed: 'Not copied', zoom: 'Capture at full size', close: 'Close' }
-    : { prev: '이전 단계', next: '다음 단계', toc: '절', order: '순서', back: '되돌리기', copy: '복사', copied: '복사함', copyMd: 'Markdown 복사', rest: '페이지에만 있다: ', failed: '복사 안 됨', zoom: '원래 크기 캡처', close: '닫기' };
+  var T = en ? { prev: 'Previous', next: 'Next', toc: 'Sections', order: 'Order', back: 'Rollback', copy: 'Copy', copied: 'Copied', copyMd: 'Copy as Markdown', rest: 'Only on the page: ', failed: 'Not copied', zoom: 'Capture at full size', close: 'Close', hand: 'The browser refused to copy. The text is selected: copy it yourself.', pan: 'Wider than this screen: scroll sideways.', ret: 'Back to where I was', one: 'Show one step', theme: 'Color', big: 'See it large' }
+    : { prev: '이전 단계', next: '다음 단계', toc: '절', order: '순서', back: '되돌리기', copy: '복사', copied: '복사함', copyMd: 'Markdown 복사', rest: '페이지에만 있다: ', failed: '복사 안 됨', zoom: '원래 크기 캡처', close: '닫기', hand: '브라우저가 복사를 막았다. 아래 글이 선택돼 있으니 직접 복사한다.', pan: '화면보다 넓다. 옆으로 밀어서 본다.', ret: '읽던 곳으로', one: '한 단계만 보기', theme: '색', big: '크게 보기' };
   function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
   function held(e) { return e.altKey || e.ctrlKey || e.metaKey || e.shiftKey; }   // an arrow with one of these belongs to the browser
+
+  var tgl = document.createElement('span'); tgl.className = 'tg-l'; tgl.textContent = T.theme;
+  document.querySelector('.theme-tg').insertBefore(tgl, document.querySelector('.theme-tg').firstChild);
 
   // 1. Reading aids
   $$('main table').forEach(function (t) {
@@ -2291,7 +2324,7 @@
     $$('.step', scn).forEach(function (s) {
       var on = s.getAttribute('data-step') === String(n);
       s.classList.toggle('on', on);
-      s.setAttribute('aria-current', on ? 'step' : 'false');
+      s.setAttribute('aria-current', on && !scn.classList.contains('all') ? 'step' : 'false');
       if (on && focus) s.focus();
     });
     $$('.panel', scn).forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-step') === String(n)); });
@@ -2353,10 +2386,12 @@
       p.appendChild(nav);
     });
     var all = scn.querySelector('[data-all]');
+    var every = all && all.textContent;
     if (all) all.addEventListener('click', function () {
       var on = !scn.classList.contains('all');
       scn.classList.toggle('all', on);
-      all.setAttribute('aria-pressed', on ? 'true' : 'false');
+      pick(scn, scn.querySelector('.step.on').getAttribute('data-step'));   // with all open no step is the current one
+      all.removeAttribute('aria-pressed'); all.textContent = on ? T.one : every;   // the button says what it does next
       shut(scn);
     });
     pick(scn, scn.getAttribute('data-default') || 1);
@@ -2407,7 +2442,15 @@
   // 7. Leaving the page: a command is copied by itself, and the decision with its rollout order as Markdown for the PR, the issue or the chat
   function copier(text, label, cls) {
     var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label;
-    var say = function (ok) {
+    var say = function (ok, s) {
+      var was = b.parentNode.querySelector(':scope > .byhand') || (b.parentNode.nextElementSibling || b).closest('.byhand');
+      if (was) was.remove();
+      if (!ok) {
+        var box = document.createElement('label'), area = document.createElement('textarea');
+        box.className = 'byhand'; box.textContent = T.hand; area.readOnly = true; area.value = s; box.appendChild(area);
+        if (b.closest('.topline')) b.parentNode.parentNode.insertBefore(box, b.parentNode.nextSibling); else b.parentNode.insertBefore(box, b.nextSibling);
+        area.rows = Math.min(9, s.split('\n').length + (s.length > 60 ? 1 : 0)); area.focus(); area.select(); area.scrollTop = 0;
+      }
       b.textContent = ok ? T.copied : T.failed;
       setTimeout(function () { b.textContent = label; }, 1600);
     };
@@ -2420,19 +2463,19 @@
     b.setAttribute('aria-live', 'polite');
     b.addEventListener('click', function () {
       var s = text();
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(function () { say(true); }, function () { say(old(s)); });
-      else say(old(s));
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(function () { say(true); }, function () { say(old(s), s); });
+      else say(old(s), s);
     });
     return b;
   }
   // A code that starts like a command or a query is one, when nothing in it was left out. A message to search a log for, or the name of a menu, is not
-  var CMD = new RegExp('^(?:cd \\S+ && )?(?:(?:[A-Z_][A-Z0-9_]*=\\S+ )+|\\./\\S+ |bin/\\S+ |(?:git|gh|curl|grep|rg|find|sed|awk|cat|ls|jq|psql|mysql|sqlite3|redis-cli|docker|kubectl|helm|terraform|aws|gcloud|'
+  var CMD = new RegExp('^(?:(?:cd|mkdir -p) \\S+ && )?(?:(?:[A-Z_][A-Z0-9_]*=\\S+ )+|\\./\\S+ |bin/\\S+ |(?:git|gh|curl|grep|rg|find|sed|awk|cat|ls|jq|psql|mysql|sqlite3|redis-cli|docker|kubectl|helm|terraform|aws|gcloud|'
     + 'npm|npx|yarn|pnpm|node|python3?|pip|uv|poetry|pytest|bundle|rails|rake|cargo|go|make|mvn|gradle|dotnet|php|composer|swift|xcodebuild|'
     + 'SELECT|EXPLAIN|WITH|INSERT (?:OR \\w+ |IGNORE )?INTO|DELETE FROM|TRUNCATE TABLE|UPDATE \\S+(?: (?:AS )?\\w+)? SET|(?:ALTER|DROP|CREATE(?: OR REPLACE| UNIQUE| TEMP(?:ORARY)?)?) (?:MATERIALIZED )?'
     + '(?:TABLE|INDEX|VIEW|TYPE|FUNCTION|TRIGGER|DATABASE|SCHEMA|SEQUENCE|EXTENSION|ROLE|USER)) )');
   $$('main code').forEach(function (c) {
     var s = c.textContent.trim();
-    if (c.closest('a, summary, .dv') || !CMD.test(s) || s.indexOf('…') >= 0) return;
+    if (c.closest('a, summary, .dv') || !CMD.test(s) || /…|<[^<>\s]+>|(?:^|\W)<[^<>\s][^<>]*[^<>\s]>/.test(s)) return;   // a command with a blank to fill in does not run as it is
     c.parentNode.insertBefore(copier(function () { return s; }, T.copy, 'cp'), c.nextSibling);
   });
   // The text of an element as Markdown: code, bold and web links stay, links inside this page and the copy buttons go
@@ -2440,7 +2483,7 @@
     var s = '';
     if (el) Array.prototype.forEach.call(el.childNodes, function (n) {
       if (n.nodeType === 3) { s += n.data.replace(/\s+/g, ' ').replace(/[\\`*<\[\]]/g, '\\$&'); return; }
-      if (n.nodeType !== 1 || n.tagName === 'BUTTON' || /\bmore\b/.test(n.className)) return;
+      if (n.nodeType !== 1 || n.tagName === 'BUTTON' || /\b(?:more|byhand)\b/.test(n.className)) return;
       if (n.tagName === 'CODE') { var c = n.textContent, f = c.indexOf('`') < 0 ? '`' : '``'; s += f === '`' ? f + c + f : f + ' ' + c + ' ' + f; }
       else if (n.tagName === 'B' || n.tagName === 'STRONG') s += '**' + md(n).trim() + '**';
       else if (n.tagName === 'A' && /^https?:/.test(n.getAttribute('href') || '')) s += '[' + md(n) + '](' + n.getAttribute('href') + ')';
@@ -2454,20 +2497,22 @@
     var m = sum.querySelector('.merge');
     if (m) out.push('**' + one('b', m) + '** ' + one('span', m), md(m.querySelector('.checked > span')).trim());
     out.push($$('.brk, .downtime, .phase', sum).map(function (x) { return '`' + x.textContent.trim() + '`'; }).join(' ') + ' ' + one('.verdict'));
-    out.push($$('.warn', sum).map(function (w) {
+    out.push($$('.warn, p.places', sum).map(function (w) {
+      if (w.tagName === 'P') return '  - ' + md(w).trim();   // a page of 1.2.1 has the count under the warning, not in it
       var more = w.querySelector('.more');
       return '- **' + one('b', w) + '**: ' + one('span', w) + (more ? '\n  - ' + md(more).trim() : '');
     }).join('\n'));
     var o = sum.querySelector('.order'), none = /^(없음|none)$/i;
     if (o) {
-      var last = o.querySelectorAll('th')[3].textContent;
+      var hs = $$('thead th', o), end = hs.length - 1, last = hs[end].textContent;
       out.push('### ' + one('h4', o));
       out.push($$('tbody tr', o).map(function (r) {
         var c = $$('th, td', r).map(function (x) { return md(x).trim(); });
         if (r.className === 'edge') return '- **' + c[0] + '**';
-        return '- [ ] ' + c[0] + '\\. ' + c[1] + (none.test(c[2]) ? '' : ' (' + c[2] + ')') + (none.test(c[3]) ? '' : ' (' + last + ': ' + c[3] + ')');
+        return '- [ ] ' + c[0] + '\\. ' + c[1] + (end < 3 || none.test(c[2]) ? '' : ' (' + c[2] + ')') + (none.test(c[end]) ? '' : ' (' + last + ': ' + c[end] + ')');
       }).join('\n'));
-      if (o.querySelector('.note')) out.push(one('.note', o));
+      var memo = o.querySelector('.note');
+      if (memo) out.push(memo.tagName === 'UL' ? $$('li', memo).map(function (x) { return '- ' + md(x).trim(); }).join('\n') : md(memo).trim());
     } else if (sum.querySelector('.ship')) out.push(one('.ship'));
     // The order says to decide and to check first: both go with it
     ['#ask-decide', '#ask-check'].forEach(function (id) {
@@ -2475,6 +2520,8 @@
       var fold = card && card.querySelector('details > summary'), rest = fold && /\d/.test(fold.textContent) ? '\n- ' + T.rest + fold.textContent.trim() : '';
       if (items.length) out.push('### ' + one('h4', card), items.map(function (x) { return '- ' + md(x).trim(); }).join('\n') + rest);
     });
+    var sc = document.querySelector('.scope');
+    if (sc) out.push(md(sc).trim().replace(/^(\*\*[^*]+\*\*)\s*/, '$1: '));
     var base = document.querySelector('#base ~ .tw');
     if (base) out.push(['AS-IS', 'TO-BE'].map(function (side) {
       var of = $$('tbody tr', base).filter(function (r) { return r.cells[0].textContent.trim() === side; });
@@ -2512,6 +2559,7 @@
         stage.setAttribute('data-mode', mode);
         shots.setAttribute('data-mode', mode);
         $$('.seg button', stage).forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        lift();
         setPos(50);
       });
     });
@@ -2575,23 +2623,77 @@
     });
   });
 
+  // The screen step: its captures, small, each pair a link to the comparison below
+  $$('.scn').forEach(function (scn) {
+    var panel = scn.querySelector('.panel[data-step="4"]'), stages = $$('.stage', scn);
+    if (!panel || !stages.length || !panel.querySelector('.src a[href*="-stage"]')) return;
+    var row = document.createElement('div'); row.className = 'thumbs';
+    stages.forEach(function (stage) {
+      var a = document.createElement('a'), pair = document.createElement('span'); a.href = '#' + stage.id; pair.className = 'tp';
+      $$('.frame', stage).forEach(function (f) {
+        var one = document.createElement('span'), im = document.createElement('img');
+        one.appendChild(f.querySelector('.lt').cloneNode(true)); im.src = f.querySelector('img').src; im.alt = ''; one.appendChild(im); pair.appendChild(one);
+      });
+      var small = stage.querySelector('.stage-bar small');
+      a.appendChild(pair); a.appendChild(document.createTextNode(T.big + ': ' + (small ? small.textContent : ''))); row.appendChild(a);
+    });
+    panel.insertBefore(row, panel.querySelector('.src'));
+  });
+
+  // A number near the bottom edge of a capture was cut by it: it goes above its box
+  function lift() {
+    $$('.shot').forEach(function (shot) {
+      var end = shot.getBoundingClientRect().bottom;
+      $$('.mark .n', shot).forEach(function (n) {
+        if (n.hasAttribute('data-up')) { n.classList.remove('up'); if (n.getAttribute('data-up') === 'in') n.classList.remove('out'); n.removeAttribute('data-up'); }
+        if (end && n.getBoundingClientRect().bottom > end) { n.setAttribute('data-up', n.classList.contains('out') ? 'out' : 'in'); n.classList.add('out', 'up'); }
+      });
+    });
+  }
+  addEventListener('load', lift); addEventListener('resize', lift); lift();
+
+  // A jump inside the page leaves a way back
+  var ret = document.createElement('button'), from = null;
+  ret.type = 'button'; ret.className = 'btn ret'; ret.textContent = T.ret; ret.hidden = true; document.body.appendChild(ret);
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('main a[href^="#"]');
+    if (!a || a.classList.contains('step') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var y = scrollY;
+    setTimeout(function () {
+      var to = document.getElementById(a.getAttribute('href').slice(1));
+      if (!to || Math.abs(to.getBoundingClientRect().top + scrollY - y) < innerHeight / 2) return;
+      from = { y: y, a: a }; ret.hidden = false;
+    }, 0);
+  });
+  ret.addEventListener('click', function () { ret.hidden = true; scrollTo(0, from.y); from.a.focus({ preventScroll: true }); });
+
   // 6. A capture opens at its full size in a dialog (a wide capture is shown at two thirds of its size, a phone shows it far smaller)
   if (window.HTMLDialogElement) {
     var zoom = document.createElement('dialog');
     zoom.className = 'zoom';
     zoom.setAttribute('aria-label', T.zoom);
-    zoom.innerHTML = '<button type="button" class="btn zx">' + T.close + '</button><div class="zb" tabindex="0"><img alt=""></div>';
+    zoom.innerHTML = '<div class="zh"><i class="lt"></i><span class="zt"><span class="zc"></span><span class="zw">' + T.pan + '</span></span><button type="button" class="btn zx">' + T.close + '</button></div><div class="zb" tabindex="0"><img alt=""></div>';
     document.body.appendChild(zoom);
     zoom.addEventListener('click', function () { zoom.close(); });
     Array.prototype.forEach.call(document.querySelectorAll('.shot img'), function (img) {
       img.tabIndex = 0; img.setAttribute('role', 'button'); img.setAttribute('aria-haspopup', 'dialog');
       img.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.click(); } });
-      img.addEventListener('click', function () {
+      img.addEventListener('click', function (e) {
         var shots = img.closest('.shots');
         if (shots && shots.getAttribute('data-mode') === 'swipe') return;   // dragging the swipe bar is not a click to zoom
         var big = zoom.querySelector('img');
         big.src = img.src; big.alt = img.alt;
+        var tag = img.closest('.frame').querySelector('.lt'), zl = zoom.querySelector('.lt'), zb = zoom.querySelector('.zb');
+        zl.className = tag.className; zl.textContent = tag.textContent;
+        zoom.querySelector('.zc').textContent = img.alt.replace(tag.textContent + '. ', '');
         zoom.showModal();
+        // The spot that was pressed comes to the middle; from the keyboard, the first marked spot
+        var r = img.getBoundingClientRect(), mk = img.parentNode.querySelector('.mark');
+        var fx = e.detail ? (e.clientX - r.left) / r.width : mk ? (parseFloat(mk.style.left) + parseFloat(mk.style.width) / 2) / 100 : .5;
+        var fy = e.detail ? (e.clientY - r.top) / r.height : mk ? parseFloat(mk.style.top) / 100 : 0;
+        var W = img.naturalWidth, H = img.naturalHeight;
+        zoom.querySelector('.zw').hidden = zb.scrollWidth <= zb.clientWidth;
+        zb.scrollLeft = fx * W - zb.clientWidth / 2; zb.scrollTop = fy * H - zb.clientHeight / 2;
       });
     });
   }

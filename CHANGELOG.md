@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.2.2 (2027-01-01)
+
+Found by a design critique of the Korean example on a desktop, a phone, and paper. Thirty-six of its 37 findings are in; 「나란히」 stays the name of the first comparison mode also where wide captures are stacked. The reader was a model again: nobody has read a page on a real phone or with a screen reader, and whether people decide faster or better was not measured.
+
+A `doc.json` written for 1.2.1 builds as it is. A sentence that starts 「확장 단계지만」 still passes `structure_lint.py`, and so does the old tag in a page built again from its HTML. The tag of a page built from `doc.json` no longer says 「확장 단계」: write 「새것만 더하지만」 (It only adds, yet).
+
+### First screen
+
+- **The open decisions are linked from the merge line whatever the answer is.** With 「된다」 they were left out, and in the example the first of them would avoid the very breakage that the line asks to accept.
+- 「정해야 할 것」 stands under the decision card, where the page was empty.
+- **The phase tag says what happens to the old way** instead of naming a step: 「새것만 더함: 옛 방식도 그대로 됨」, 「새것으로 옮기는 중: 옛 방식도 아직 됨」, 「옛것을 없앰: 쓰던 곳을 먼저 옮겨야 함」, 「옛 방식이 바로 막힘: 함께 쓰는 기간 없음」.
+- How many places break stands inside the warning. A note of the build says when the merge line speaks of one thing 「…만」 and the table has more rows that break. In the example the line named one of two.
+- `order.note` takes a list, one line each, for the commands that make a backup and restore it. Without a PR the second column is 「할 일」, and the commit column is left out when every cell says 「없음」 or 「커밋 전」.
+- The reason in the scope line starts on a line of its own, and 「이대로 머지해도 된다」 is filled like the other two answers.
+
+### Copying
+
+- The copied Markdown has the number of places that break and the scope line. Without them it read as more checked than it was.
+- Where the browser refuses to copy, the text opens selected. It said 「복사 안 됨」 for a moment and nothing else.
+- A command with a blank to fill in (`<파일>`, `<DB 파일>`) has no copy button.
+
+### Captures
+
+- **On paper the marked part of an AS-IS capture was a white block.** The hatching inside the box is gone, on the screen too, where it lay over the text to compare.
+- The enlarged capture says which side it is and opens at the spot that was pressed.
+- The screen step shows its captures small, and each leads to the full comparison. A number that the edge of a capture cut off goes above its box.
+- The small rail of a new scenario leaves the AS-IS half empty.
+
+### Reading and moving
+
+- After a jump inside the page, 「읽던 곳으로」 leads back.
+- With all steps open the button says 「한 단계만 보기」, and no step looks selected.
+- The base table is the last section. It stood between the scenarios and the impact path.
+- On a phone and in a narrow window 「정해야 할 것」 comes before 「사용자에게 달라지는 것」. It came after that table, more than two screens down.
+- On a phone the `+` or `~` of an impact path stays on the line of its sentence. Before a long sentence it stood alone on a line.
+- On a phone the frame of the open step no longer touches the steps beside it.
+- The way back in the example order card ends with its command, so the copy button is not followed by a stray period.
+- On a phone a capture is 26 pixels wider (332 of 390), its numbers are 12px instead of about 8, the heading sizes are further apart, and letters no longer show through left of the pinned links.
+
 ## 1.2.1 (2026-12-26)
 
 Found by looking at five finished pages of 1.2.0 (three merged pull requests of public projects, the example in two languages) from six angles: other products, a first reader, information design, developer tools, accessibility, and published studies. Every reader was a model, and the measurements were made in Chrome. On a phone the rows of the compatibility table, the size of the letters, and the width of the page were measured again in WebKit 26.5, the engine of Safari, and came out the same. Nobody has read a page on a real phone or with a screen reader yet, and whether people decide faster or better was not measured. There is no new field: the three pull requests were built again from the same files. In the example, one cell that pointed at the first row now says what it means, the Korean `rollback.last` says 「순서 3」, and two lines of evidence have AS-IS right before the path.

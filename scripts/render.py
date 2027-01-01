@@ -99,12 +99,12 @@ T = {
         'places': lambda n, m, end: (f'호환성 표에는 깨지는 곳이 {n}곳 있고, {"모두 " if n > 1 else ""}{end}' + (f'. 확인하지 못한 곳은 {m}곳이다' if m else '')) if end else (
             '호환성 표에는 ' + ', '.join(x for x in (n and f'깨지는 곳이 {n}곳', m and f'확인하지 못한 곳이 {m}곳') if x) + ' 있다'),
         'downtime': '중단 필요',
-        'phase': {'expand': '확장 단계: 새것을 더하고 옛것은 남김', 'migrate': '옮기기 단계: 호출처를 새것으로 옮김',
-                  'contract': '축소 단계: 되던 것을 없애거나 막음', 'swap': '옛 방식 바로 종료: 새것을 더하면서 옛것을 없앰'},
+        'phase': {'expand': '새것만 더함: 옛 방식도 그대로 됨', 'migrate': '새것으로 옮기는 중: 옛 방식도 아직 됨',
+                  'contract': '옛것을 없앰: 쓰던 곳을 먼저 옮겨야 함', 'swap': '옛 방식이 바로 막힘: 함께 쓰는 기간 없음'},
         'warn_order': '배포 순서', 'warn_yes': '배포하면 깨짐', 'warn_flag': '켜면 깨짐', 'warn_stored': '쌓인 데이터', 'warn_outside': '리포 밖 호출처', 'existing': '기존 데이터',
         'merge': {'merge': {'go': '이대로 머지해도 된다', 'after': '머지 전에 할 일이 있다', 'no': '이대로 머지하면 안 된다'},
                   'ship': {'go': '이대로 내보내도 된다', 'after': '내보내기 전에 할 일이 있다', 'no': '이대로 내보내면 안 된다'}},
-        'premise': '확인하지 못한 전제', 'premise_none': '맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. ', 'premise_test': '확인하는 법: ',
+        'premise': '확인하지 못한 전제', 'premise_none': '맨 위에 적은 것 말고는, 표시한 곳이 어느 쪽으로 밝혀져도 머지 판단은 그대로다. ', 'premise_test': '확인하는 법: ',
         'back': {'ok': '되돌리기 가능', 'no': '배포만 되돌리면 안 됨', 'unverified': '되돌리기 확인하지 못함'},
         'back_later': lambda n, x: f'순서 {n} 뒤: {x}',
         'toc': ('절', '순서', '되돌리기'),
@@ -116,7 +116,7 @@ T = {
         'uc_no': '고치기 전 코드가 기준이다. 필요한 수정이 모두 들어가면 달라질 수 있다.',
         'uc_more': lambda n: f' <a href="#user">아래 표</a>에 {n}가지가 더 있다.',
         'order_no': ' (고친 뒤 기준)', 'tobe_no': 'TO-BE 는 아직 고치기 전 커밋이다',
-        'order_h': '머지와 배포 순서', 'order_head': ('순서', 'PR', '마지막 커밋', '먼저 끝낼 것'),
+        'order_h': '머지와 배포 순서', 'order_head': ('순서', 'PR', '마지막 커밋', '먼저 끝낼 것'), 'order_do': '할 일',
         'scope_b': '확인 범위', 'ck_scope': '확인 범위', 'when_no': '조건',
         'ck_ran': '테스트 ', 'ck_not_ran': '테스트를 돌린 결과가 없다', 'ck_no_test': '테스트가 없다', 'ck_no_shot': '화면 캡처가 없다',
         'ck_reach': lambda n, m: f'바뀐 것을 쓰는 {n}곳 중 {m}곳만 끝까지 읽었다' if m else f'바뀐 것을 쓰는 {n}곳 중 끝까지 읽은 곳이 없다', 'ck_steps': lambda n: f'{n}단계', 'ck_items': lambda n: f'{n}건',
@@ -154,7 +154,7 @@ T = {
         'same_stage': '두 캡처가 같다.',
         'slide_aria': lambda a, b: f'{a} 와 {b} 사이 위치' if (a, b) == ('AS-IS', 'TO-BE') else f'{a}, {b} 사이 위치', 'changed_h': '바뀐 곳',
         'missing_side': lambda s: f'실물 없음({s}): ', 'missing': '실물 없음: ',
-        'base_h': '기준 커밋과 캡처 출처', 'base_head': ('구분', '리포', '커밋', '비고'),
+        'base_h': '기준 커밋과 캡처 출처', 'base_lead': '무엇과 무엇을 비교했고 캡처를 어디서 찍었는지 적는다.', 'base_head': ('구분', '리포', '커밋', '비고'),
         'base_kind': {'asis': 'AS-IS', 'tobe': 'TO-BE', 'capture': '캡처'},
         'chain_h': '영향 경로', 'branch': lambda n: f'갈래 {n}: ',
         'unchanged_h': '변경 없는 레이어', 'no_change': '변경 없음.', 'unintended_h': '의도 밖 변경',
@@ -187,8 +187,8 @@ T = {
         'places': lambda n, m, end: 'In the compatibility table: ' + ', '.join(x for x in (
             n and f'{n} that break{"s" if n == 1 else ""}', end and f'{"each " if n > 1 else ""}{end}', m and f'{m} not checked') if x),
         'downtime': 'Needs downtime',
-        'phase': {'expand': 'Expand step: adds the new, keeps the old', 'migrate': 'Migrate step: moves use to the new',
-                  'contract': 'Contract step: removes or refuses what worked', 'swap': 'Old way ends at once: adds the new, removes the old'},
+        'phase': {'expand': 'Adds only: the old way still works', 'migrate': 'Moving to the new: the old way still works',
+                  'contract': 'Removes the old: move its callers first', 'swap': 'Old way stops at once: no overlap period'},
         'warn_order': 'Rollout order', 'warn_yes': 'Breaks on release', 'warn_flag': 'Breaks when turned on', 'warn_stored': 'Stored data', 'warn_outside': 'Outside the repo', 'existing': 'Existing data',
         'merge': {'merge': {'go': 'OK to merge as is', 'after': 'Something to do before merging', 'no': 'Do not merge as is'},
                   'ship': {'go': 'OK to ship as is', 'after': 'Something to do before shipping', 'no': 'Do not ship as is'}},
@@ -204,7 +204,7 @@ T = {
         'uc_no': 'This is the code before the edits. The table can change once every needed edit is in.',
         'uc_more': lambda n: f' {n} more {"is" if n == 1 else "are"} in <a href="#user">the table below</a>.',
         'order_no': ' (after the edits)', 'tobe_no': 'TO-BE is the commit before the edits',
-        'order_h': 'Merge and rollout order', 'order_head': ('Order', 'PR', 'Head commit', 'Finish first'),
+        'order_h': 'Merge and rollout order', 'order_head': ('Order', 'PR', 'Head commit', 'Finish first'), 'order_do': 'Step to take',
         'scope_b': 'Checked', 'ck_scope': 'What was checked', 'when_no': 'Condition',
         'ck_ran': 'Tests: ', 'ck_not_ran': 'No test result', 'ck_no_test': 'There are no tests', 'ck_no_shot': 'No screen captures',
         'ck_reach': lambda n, m: f'Only {m} of the {n} places that use what changed were read to the end' if m else f'None of the {n} places that use what changed was read to the end', 'ck_steps': lambda n: f'({n} steps)', 'ck_items': lambda n: f'({n})',
@@ -245,7 +245,7 @@ T = {
         'stage_h': 'Screens, before and after', 'cmp_aria': 'Screen comparison mode', 'modes': ('2-up', 'Swipe', 'Onion skin'),
         'marks': 'Show changes', 'same_stage': 'The two captures are the same.', 'slide_aria': lambda a, b: f'Position between {a} and {b}', 'changed_h': 'What changed',
         'missing_side': lambda s: f'Not available ({s}): ', 'missing': 'Not available: ',
-        'base_h': 'Base commits and capture sources', 'base_head': ('Item', 'Repo', 'Commit', 'Notes'),
+        'base_h': 'Base commits and capture sources', 'base_lead': 'What was compared, and where the captures come from.', 'base_head': ('Item', 'Repo', 'Commit', 'Notes'),
         'base_kind': {'asis': 'AS-IS', 'tobe': 'TO-BE', 'capture': 'Captures'},
         'chain_h': 'Impact chain', 'branch': lambda n: f'Branch {n}: ',
         'unchanged_h': 'Unchanged layers', 'no_change': 'No change.', 'unintended_h': 'Unintended changes',
@@ -1027,7 +1027,7 @@ class Renderer:
             wl = {'upd': L['warn_loses'] if loses else upd_until, 'ord': L['warn_order'], 'yes': L['warn_outside'] if outside else L['warn_yes']}[badge]
             if wlab and badge == 'yes':
                 wl = L[f'warn_{wlab}']
-            card1.append(f'      <div class="warn"><b role="heading" aria-level="3">{wl}</b><span>{md(warn)}</span></div>')
+            places = ''
             # The warning tells one breakage; a reader who stops here has to know there are more
             brs = [r.get('breaks') for r in (compat.get('rows') if isinstance(compat, dict) else None) or [] if isinstance(r, dict)]
             nb, nu = sum(b in ('yes', 'ord', 'upd') for b in brs), brs.count('unverified')
@@ -1035,7 +1035,11 @@ class Renderer:
                 # When every breakage ends the same way and nothing is lost, the line says so: a bare count reads as lasting damage
                 alike = {None if lost else u for u, lost in ends}
                 end = L['ends'].get(alike.pop()) if len(alike) == 1 else None
-                card1.append(f'      <p class="places"><a href="#compat">{L["places"](nb, nu, end)}</a></p>')
+                places = f'\n        <span class="more places"><a href="#compat">{L["places"](nb, nu, end)}</a></span>'
+                said = (sm.get('merge') or {}).get('text') if isinstance(sm.get('merge'), dict) else ''
+                if nb > 1 and re.search(r'(?:것|곳|하나)만(?![가-힣])|\b(?:one|only) (?:thing|break\w*)\b', str(said)):
+                    self.notes.append(f'summary.merge.text says 「만」 or "only", and the compatibility table has {nb} rows that break: name each of them, or say how many')
+            card1.append(f'      <div class="warn"><b role="heading" aria-level="3">{wl}</b><span>{md(warn)}</span>{places}</div>')
         if data_warn:
             card1.append(f'      <div class="warn"><b role="heading" aria-level="3">{L["existing"]}</b><span>{md(data_warn)}</span></div>')
         last = ck.text(rb, 'last', 'summary.rollback', null=True)
@@ -1126,6 +1130,9 @@ class Renderer:
         if order is not None:
             ck.obj(order, 'summary.order', ['rows'], ['note'])
             orows = []
+            # No PR, and no step with a commit to name: the column would say 「없음」 down the page. One that was not verified stays: it is a mark
+            bare = not d.get('prs') and all(str(r.get('commit')).strip() in ('없음', '커밋 전', 'None', 'Uncommitted') for r in (order.get('rows') if isinstance(order, dict) else None) or [] if isinstance(r, dict))
+            ohead = [L['order_head'][0], L['order_do'], L['order_head'][3]] if bare else L['order_head']
             for i, r in enumerate(ck.lst(order, 'rows', 'summary.order', lo=2) if isinstance(order, dict) else []):
                 p = join('summary.order.rows', i)
                 ck.obj(r, p, ['step', 'pr', 'commit', 'after'])
@@ -1138,19 +1145,23 @@ class Renderer:
                 no = ck.int_(r, 'step', p, lo=1)
                 first = not any(f' id="order-{no}"' in x for x in orows)    # steps that may go in either order share a number
                 if first and no in edge:
-                    orows.append(f'          <tr class="edge"><td colspan="{len(L["order_head"])}">{edge[no]}</td></tr>')
+                    orows.append(f'          <tr class="edge"><td colspan="{len(ohead)}">{edge[no]}</td></tr>')
                 at_id = f' id="order-{no}"' if first else ''
                 orows.append(f'          <tr{at_id}><th scope="row">{no}</th><td>{md(ck.text(r, "pr", p))}</td>'
-                             f'<td>{commit(cell)}</td><td>{md(ck.text(r, "after", p))}</td></tr>')
+                             f'{"" if bare else f"<td>{commit(cell)}</td>"}<td>{md(ck.text(r, "after", p))}</td></tr>')
             nums = [r['step'] for r in order.get('rows') or [] if isinstance(r, dict) and type(r.get('step')) is int] if isinstance(order, dict) else []
             if nums and (nums != sorted(nums) or len(set(nums)) != max(nums)):
                 ck.err('summary.order.rows', f'steps numbered {", ".join(map(str, nums))}: number them 1, 2, 3 from top to bottom, in the order they happen')
-            note = ck.text(order, 'note', 'summary.order', null=True) if isinstance(order, dict) else None
-            oh = ''.join(f'<th>{x}</th>' for x in L['order_head'])
+            lines = order.get('note') if isinstance(order, dict) and isinstance(order.get('note'), list) else None    # a list gives each line a row: a command to copy does not stand in the middle of a sentence
+            note = ck.text(order, 'note', 'summary.order', null=True) if isinstance(order, dict) and lines is None else None
+            lines = [md(ck.text_v(x, join('summary.order.note', i))) for i, x in enumerate(lines or [])]
+            oh = ''.join(f'<th>{x}</th>' for x in ohead)
             order_html = ['    <div class="card order" id="order">', f'      <h4 aria-level="3">{L["order_h"]}{L["order_no"] if as_is else ""}</h4>', '      <table class="ft">',
                           f'        <thead><tr>{oh}</tr></thead>', '        <tbody>', *orows, '        </tbody>', '      </table>']
             if note:
                 order_html.append(f'      <p class="note">{md(note)}</p>')
+            if lines:
+                order_html.append('      <ul class="note plain">' + ''.join(f'<li>{x}</li>' for x in lines) + '</ul>')
             order_html.append('    </div>')
 
         # scope
@@ -1179,7 +1190,7 @@ class Renderer:
         scope = f'  <p class="scope" id="scope"><b>{L["scope_b"]}</b>{ran}{first} {L["counts"]()}'
         scope += f' <span class="rests">{L["premise_none"]}{md(premise_none)}</span></p>' if premise_none else '</p>'
 
-        asks = self.asks(d.get('asks'))
+        decide, asks = self.asks(d.get('asks'))
         scen = self.scenarios(d.get('scenarios'))
         base = self.base_table(d.get('base'))
         chain = self.chain(d.get('chain'))
@@ -1277,8 +1288,8 @@ class Renderer:
                f'    <span>{L["prs"](ck.int_(d, "prs", "", lo=0))}</span>', f'    <span>{esc(date or "")}</span>', '  </div>',
                f'  <ul class="layers" data-cap="{L["pill_cap"]}">', f'    {pills}', '  </ul>', '',
                f'  <section class="sum" aria-label="{L["sum_aria"]}">', *merge, '    <div class="card">', *card1, '    </div>',
-               *order_html, '    <div class="card" id="uc">', f'      <h4 aria-level="3">{L["uc_h"]}</h4>', *uc_card, '    </div>',
-               '  </section>', '', scope, '', *asks, '  <!--toc-->', *comp_html, '', *scen, '', *base, '', *chain, *sec_html, '</main>']
+               '    <div class="col">', *order_html, '    <div class="card" id="uc">', f'      <h4 aria-level="3">{L["uc_h"]}</h4>', *uc_card, '    </div>', '    </div>', *decide,
+               '  </section>', '', scope, '', *asks, '  <!--toc-->', *comp_html, '', *scen, '', *chain, *sec_html, *base, '</main>']
         page = self.toc('\n'.join(out) + '\n')
         for path, i in self.h3_ids:    # `s1-p4`, `h3`: numbered as the page is built, so only the finished page knows
             if re.search(rf'<(?!h3\b)[a-z][a-z0-9]*\b[^>]* id="{re.escape(i)}"', page):
@@ -1316,7 +1327,7 @@ class Renderer:
         # Links under the names of the places they go to: the order, what waits for a decision, how much was checked
         sm, ask = d.get('summary'), (d.get('asks') or {}).get('decide') if isinstance(d.get('asks'), dict) else None
         steps = len((sm.get('order') or {}).get('rows') or []) if isinstance(sm, dict) and isinstance(sm.get('order'), dict) else 0
-        wait = len(ask.get('items') or []) if isinstance(ask, dict) and 'class="merge go"' not in merge[0] else 0
+        wait = len(ask.get('items') or []) if isinstance(ask, dict) else 0
         go = [f'<a href="#{i}">{t}</a>' for i, t in (('order', steps and f'{L["order_h"]} {L["ck_steps"](steps)}'),
                                                      ('ask-decide', wait and f'{L["decide_h"]} {L["ck_items"](wait)}'), ('scope', L['ck_scope'])) if t]
         end = '</div>'
@@ -1409,7 +1420,7 @@ class Renderer:
             evs = [f'<span class="ev">{md(e)}</span>' if e else '–' for _, e in vals]     # one part for each question, in the same order, its paths read on their own
             if any(e for _, e in vals):
                 body.append(f'      <details><summary>{L["decide_fold"]}</summary><ul><li>{L["decide_ev"].get(len(vals), "")}{"; ".join(evs)}</li></ul></details>')
-        out += ['    <div class="card" id="ask-decide">', f'      <h4 aria-level="3">{L["decide_h"]}</h4>', *body, '    </div>']
+        decide = ['    <div class="card" id="ask-decide">', f'      <h4 aria-level="3">{L["decide_h"]}</h4>', *body, '    </div>']
 
         # read
         c, p = a.get('read'), 'asks.read'
@@ -1454,7 +1465,7 @@ class Renderer:
                     f'      <details><summary>{L["check_fold"](len(rest))}</summary><ul>', *fold, '      </ul></details>']
         out += ['    <div class="card" id="ask-check">', f'      <h4 aria-level="3">{L["check_h"]}</h4>', *body, '    </div>']
         out.append('  </section>')
-        return out
+        return decide, out
 
     def scenarios(self, s):
         ck, L = self.ck, self.L
@@ -1488,7 +1499,7 @@ class Renderer:
             default = ck.int_(it, 'default', p, lo=1, hi=6)
             if ndiff and 1 <= default <= 6 and not diff[default - 1]:
                 ck.err(join(p, 'default'), f'cell {default} did not change; point at a changed cell ({", ".join(str(i + 1) for i, x in enumerate(diff) if x)})')
-            mini = ''.join('<i class="d"></i>' if x else '<i></i>' for x in diff)
+            mini = ''.join(f'<i class="d{" nw" if new else ""}"></i>' if x else '<i></i>' for x in diff)
             picks += [f'    <a class="pick" href="#{sid}"><small><span>{L["scn"](n)}</span><span>{tally}</span></small><strong>{title}</strong>',
                       f'      <span class="mini" aria-hidden="true">{mini}</span></a>']
 
@@ -1549,7 +1560,7 @@ class Renderer:
                      '    </div>', *head, '', '    <div class="railwrap">',
                      '      <div class="lanes" aria-hidden="true"><span class="a">AS-IS</span><span class="b">TO-BE</span></div>',
                      f'      <div class="rail"{cols}>', *rail, '      </div>', '    </div>', '    <div class="rail-foot nojs-hide">',
-                     f'      <span>{L["rail_foot"]}</span>', f'      <button class="btn" type="button" data-all aria-pressed="false">{L["all"]}</button>',
+                     f'      <span>{L["rail_foot"]}</span>', f'      <button class="btn" type="button" data-all>{L["all"]}</button>',
                      '    </div>', '', '    <div class="panels">', *panels[1:], '    </div>', *stage_html, '  </section>']
         lg = L['legend']
         mg = (self.doc.get('summary') or {}).get('merge') if isinstance(self.doc.get('summary'), dict) else None
@@ -1684,7 +1695,7 @@ class Renderer:
             rows.append(f'      <tr><td>{kl}</td><td>{md(ck.text_v(r[1], join(p, 1)))}</td><td>{commit(ck.text_v(r[2], join(p, 2)))}</td>'
                         f'<td>{md(ck.text_v(r[3], join(p, 3)))}</td></tr>')
         h = ''.join(f'<th>{x}</th>' for x in L['base_head'])
-        out = [f'  <h3 id="base">{L["base_h"]}</h3>', '  <table class="ft">', f'    <thead><tr>{h}</tr></thead>', '    <tbody>', *rows,
+        out = ['', f'  <h2 id="base">{L["base_h"]}</h2>', f'  <p class="lead">{L["base_lead"]}</p>', '  <table class="ft">', f'    <thead><tr>{h}</tr></thead>', '    <tbody>', *rows,
                '    </tbody>', '  </table>']
         runs = ck.lst(b, 'runs', 'base')
         if len(runs) == 1:

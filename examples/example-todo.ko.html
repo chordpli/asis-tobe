@@ -2,13 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vqxCFj6qUYV9pMYG6jOlEeiDoe/HMLLg2n6gNnJKNp8=' 'sha256-thjbIZ4PkV03272BoUX8X54Dzy39aHj1VOMiITSfYBc=' 'sha256-ne1mOXuBCmIimq/noifjx6npyLHCsy7PZG2hi/Es5JI='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vqxCFj6qUYV9pMYG6jOlEeiDoe/HMLLg2n6gNnJKNp8=' 'sha256-thjbIZ4PkV03272BoUX8X54Dzy39aHj1VOMiITSfYBc=' 'sha256-emdpc78JB8XEkvDMEWGNwfZRg6wgIAntBHYC5SHAc68='; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="asis-tobe (scripts/build.py, references/shell.html)">
 <title>AS-IS와 TO-BE: 할 일을 여러 목록으로 나누고 태그와 마감을 붙인다</title>
 <meta property="og:title" content="AS-IS와 TO-BE: 할 일을 여러 목록으로 나누고 태그와 마감을 붙인다">
-<meta property="og:description" content="이대로 내보내도 된다. 배포 전에 열어 둔 화면이 새로고침 전까지 할 일을 추가하지 못하는 것만 받아들이면 된다. 되돌릴 길은 DB 백업뿐이라 순서 2를 건너뛰지 않는다.">
-<meta name="description" content="이대로 내보내도 된다. 배포 전에 열어 둔 화면이 새로고침 전까지 할 일을 추가하지 못하는 것만 받아들이면 된다. 되돌릴 길은 DB 백업뿐이라 순서 2를 건너뛰지 않는다.">
+<meta property="og:description" content="이대로 내보내도 된다. 배포 전에 열어 둔 화면은 새로고침 전까지 할 일 추가와 다른 목록 사이로 순서 옮기기가 실패한다. 이 둘을 받아들이면 된다. 되돌릴 길은 DB 백업뿐이라 순서 2를 건너뛰지 않는다.">
+<meta name="description" content="이대로 내보내도 된다. 배포 전에 열어 둔 화면은 새로고침 전까지 할 일 추가와 다른 목록 사이로 순서 옮기기가 실패한다. 이 둘을 받아들이면 된다. 되돌릴 길은 DB 백업뿐이라 순서 2를 건너뛰지 않는다.">
 <style>
   /* Design: step rail and stage. Two treatments only: AS-IS (dashed with hatching) and TO-BE (solid with fill).
      Never distinguish by color alone. Line style and symbols (+, −, ~) always go with it.
@@ -83,7 +83,8 @@
   .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .tag { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); white-space: nowrap; }
   .meta .head { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line-2); white-space: nowrap; }
-  .meta .head { margin-left: -4px; }
+  .meta .head { margin-left: -4px; padding: 2px 0; }
+  .src > a[href^="#"], .card .src > a { display: inline-block; padding: 3px 0; }
   .arr { display: inline-block; width: 18px; height: 8px; margin: 0 4px; vertical-align: middle; background: currentColor; opacity: .7;
     clip-path: polygon(0 37%, 68% 37%, 68% 0, 100% 50%, 68% 100%, 68% 63%, 0 63%); }
   .src { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
@@ -97,13 +98,13 @@
   .layers[data-cap]::before { content: attr(data-cap); font-size: 12px; font-weight: 600; padding: 1px 2px 1px 0; }
   .layers li.off[data-same]::after { content: " " attr(data-same); }
   /* A pill that leads somewhere is underlined, and all of it is the target */
-  .layers li:has(> a) { padding: 0; } .layers a { display: block; position: relative; padding: 1px 10px; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .layers li:has(> a) { padding: 0; } .layers a { display: block; position: relative; padding: 3px 10px; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 
   /* TOC: the script makes a link for each h2, pins it at the top of the screen, and highlights the section being read */
   nav.toc { position: sticky; top: 0; z-index: 6; display: flex; gap: 4px; overflow-x: auto; padding: 8px 2px; margin: 20px -2px 0;
     background: var(--bg); border-bottom: 1px solid var(--line); scrollbar-width: none; }
   nav.toc a { flex: none; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; color: var(--muted); text-decoration: none; }
-  nav.toc .pins { flex: none; position: sticky; left: 0; z-index: 1; display: flex; gap: 4px; padding-right: 8px; margin-right: 4px; background: var(--bg); border-right: 1px solid var(--line-2); }
+  nav.toc .pins { flex: none; position: sticky; left: 0; z-index: 1; box-shadow: -4px 0 0 var(--bg); display: flex; gap: 4px; padding-right: 8px; margin-right: 4px; background: var(--bg); border-right: 1px solid var(--line-2); }
   nav.toc .pins a { color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; padding: 3px 7px; }
   nav.toc a.on { color: var(--fg); background: var(--surface); box-shadow: 0 0 0 1px var(--line-2); font-weight: 600; }
   /* One short link per scenario after the section's own link: the scenarios are most of the page */
@@ -166,17 +167,20 @@
   .merge ~ .card .brk.yes { box-shadow: none; border-width: 2px; }
   .merge ~ .card .verdict { font-size: 17px; }
   .merge .checked { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding-top: 7px; border-top: 1px dashed var(--line-2); font-size: 13.5px; }
-  .merge .checked a { padding: 1px 0; }
+  .merge .checked a { padding: 3px 0; }
   .card .which { margin: 0 0 6px; font-size: 13.5px; }
   @media (max-width: 760px) { .merge .checked a { padding: 4px 0; } }
   .scope { scroll-margin-top: 14px; }
-  .merge.go { border-color: var(--line-2); } .merge.go b { color: var(--b-ink); background: var(--b-bg); box-shadow: inset 0 0 0 1px var(--b-edge); }
+  .merge.go { border-color: var(--b-edge); } .merge.go b { color: var(--on-b); background: var(--b-edge); box-shadow: none; }
   /* The decision card on the left; the rollout order, when there is one, and the user changes on the right */
-  .merge + .card { grid-row: 2 / span 2; }
+  .sum > .col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  @media (min-width: 901px) { .sum > .col { grid-area: 2 / 2 / span 2; } .sum > .col ~ .card { grid-area: 3 / 1; } .merge + .card:not(:has(~ .col)) { grid-row: 2 / span 2; } }
+  #ask-decide ul { font-size: 14px; } #ask-decide li + li { margin-top: 6px; }
   .sum:has(> .merge) { grid-template-rows: auto auto 1fr; } /* a decision card taller than the two on the right does not push them apart */
   .sum > .card + .card + .card.order { grid-column: 1 / -1; } /* documents made before 1.2.0 have the order card last */
   /* Scope line: how much of the page was checked, right under the summary */
-  .scope, .reach { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
+  .scope, .reach { margin: 12px 0 0; font-size: 13px; color: var(--muted); max-width: 720px; }
+  .scope { max-width: 820px; } .scope .rests { display: block; margin-top: 5px; max-width: 720px; }
   .scope b, .reach > b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg); margin-right: 8px; white-space: nowrap; }
   .scope span[data-k] { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
   /* These two head a table each: they carry the weight of the question cards below, not of the header row under them */
@@ -198,7 +202,7 @@
 
   .legend { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  @media (max-width: 900px) { .sum { grid-template-columns: 1fr; } .merge + .card { grid-row: auto; } }
+  @media (max-width: 900px) { .sum { grid-template-columns: 1fr; } .sum > .col { display: contents; } .sum #uc { order: 1; } } /* one column: what to decide comes before the table of what changes */
 
   /* Impact path: layer tags connect vertically. .cross is a link that crosses a repo or network boundary to the next node (dashed),
      .focal is the breaking link or the result the user sees (1~2) */
@@ -208,7 +212,7 @@
   .chain li:not(:last-child)::before { content: ""; position: absolute; left: 31px; top: 26px; bottom: -6px; border-left: 1.5px solid var(--line-2); }
   .chain li.cross:not(:last-child)::before { border-left-style: dashed; }
   .chain li.focal > b { background: var(--fg); color: var(--surface); border-color: var(--fg); }
-  .chain .claim { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+  .chain .claim { display: block; } .chain .claim .kd { margin-right: 7px; } .chain .claim .where { margin-left: 7px; } /* text, so the sign stays on the line of a long sentence */
   .chain .where { font-size: 12.5px; color: var(--muted); }
   .chain .ev { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
   .chain .ev code, .chain .ev .file { background: none; padding: 0; }
@@ -225,6 +229,9 @@
     linear-gradient(var(--surface), var(--surface)) center / 100% 2px no-repeat,
     repeating-linear-gradient(135deg, var(--a-edge) 0 2px, color-mix(in srgb, var(--a-edge) 30%, var(--surface)) 2px 5px) top / 100% 50% no-repeat,
     linear-gradient(var(--b-edge), var(--b-edge)) bottom / 100% 50% no-repeat; }
+
+  /* Nothing was there before: only the TO-BE half is filled */
+  .mini i.d.nw { border: 1px dashed var(--line-2); background: linear-gradient(var(--b-edge), var(--b-edge)) bottom / 100% 50% no-repeat; }
 
   /* One scenario */
   .scn { margin-top: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px 22px; box-shadow: var(--shadow); scroll-margin-top: 56px; }
@@ -270,7 +277,7 @@
   .pill.a { grid-row: 2; color: var(--a-ink); background-color: var(--a-bg); border: 1.5px dashed var(--a-edge); }
   .pill.b { grid-row: 3; color: var(--on-b); background: var(--b-edge); border: 1.5px solid var(--b-edge); }
   .step:hover { box-shadow: 0 0 0 5px var(--sunken); background: var(--sunken); }
-  .js .step.on { box-shadow: 0 0 0 5px var(--surface), 0 0 0 7px var(--fg); background: var(--surface); color: var(--fg); }
+  .js .scn:not(.all) .step.on { box-shadow: 0 0 0 5px var(--surface), 0 0 0 7px var(--fg); background: var(--surface); color: var(--fg); }
   .js .scn:not(.all) .step.on::after { content: ""; position: absolute; left: 50%; bottom: -19px; width: 2px; height: 12px; margin-left: -1px; background: var(--fg); }
   .rail-foot { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; margin-top: 16px; font-size: 12.5px; color: var(--muted); }
   /* a button says its size: Safari would give it 11px, Chrome 13.3333px */
@@ -550,8 +557,7 @@
   /* Box coordinates are the % values produced by scripts/diff_boxes.py. Boxes are clipped only inside the image */
   /* A dark stroke with a white halo on both sides: the stroke shows on a light capture, the halo on a dark one */
   .mark { position: absolute; border: 2px solid; border-radius: 10px; pointer-events: none; transition: opacity .16s; box-shadow: 0 0 0 2px var(--halo), inset 0 0 0 2px var(--halo); }
-  .frame.a .mark { border-style: dashed; border-color: var(--mk-a);
-    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .34) 0 2px, color-mix(in srgb, var(--mk-a) 30%, transparent) 2px 4px, transparent 4px 10px); }
+  .frame.a .mark { border-style: dashed; border-color: var(--mk-a); } /* nothing inside the box: it holds what is compared, and paper printed the hatching as a white block */
   .frame.b .mark { border-color: var(--mk-b); }
   .nomarks .mark { opacity: 0; }
   .n { display: inline-block; flex: none; width: 21px; height: 21px; font: 700 11.5px/21px var(--mono); text-align: center; }
@@ -619,7 +625,7 @@
   .crops .b canvas { outline: 1.5px solid var(--b-edge); outline-offset: 1px; }
   @media (max-width: 760px) { .crops { grid-template-columns: minmax(0, 1fr); } }
   /* How many places break in all, under the one the warning tells about */
-  .card .places { margin: 9px 0 13px; font-size: 13.5px; }
+  p.places { margin: 9px 0 13px; font-size: 13.5px; } .places a { display: inline-block; padding: 2px 0; }
   /* Rollback has the weight of a warning when redeploying is not enough or was not verified (.warn.back); 되돌리기 가능 is a plain line (.ok) */
   .warn.back { margin-top: 8px; border-style: dashed; }
   .warn.back > .by { font-weight: 600; } .warn.back > .by + .more { padding-top: 0; border-top: 0; }
@@ -636,7 +642,7 @@
   .ship { font-size: 13.5px; }
   .ship b { font: 700 12px/1.7 var(--sans); padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-2); margin-right: 8px; white-space: nowrap; }
   /* Question cards under the summary: what to decide, where to read first, how to check. Named by the question, not by a role */
-  .asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
+  .asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
   .asks .card { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
   .asks h4 { margin: 0 0 8px; font-size: 14.5px; color: var(--fg); letter-spacing: 0; }
   .asks ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
@@ -668,9 +674,26 @@
   dialog.zoom { border: 0; padding: 0; max-width: 96vw; max-height: 94vh; background: var(--surface); border-radius: 10px; }
   dialog.zoom::backdrop { background: rgba(20, 28, 38, .7); }
   dialog.zoom img { display: block; max-width: none; }
-  dialog.zoom .zx { position: fixed; top: 12px; right: 12px; z-index: 1; min-height: 44px; }
+  dialog.zoom[open] { display: flex; flex-direction: column; }
+  dialog.zoom .zh { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line-2); font-size: 13.5px; color: var(--fg); }
+  dialog.zoom .zt { flex: 1; min-width: 0; } dialog.zoom .zw { display: block; color: var(--muted); font-size: 12.5px; }
+  dialog.zoom .zx { flex: none; min-height: 44px; }
   .shot img:focus-visible { outline-offset: -4px; outline-width: 3px; }
-  dialog.zoom .zb { overflow: auto; max-width: 96vw; max-height: 94vh; }
+  dialog.zoom .zb { overflow: auto; max-width: 96vw; min-height: 0; }
+  /* The screen step shows its captures small; pressing one goes to the full comparison below */
+  .thumbs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .thumbs a { flex: 0 1 380px; min-width: 0; padding: 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font-size: 13px; text-underline-offset: 3px; }
+  .thumbs a:hover { border-color: var(--fg); }
+  .thumbs .tp { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 7px; }
+  .thumbs img { display: block; width: 100%; height: auto; margin-top: 4px; border-radius: 4px; outline: 1px solid var(--line-2); }
+  /* After a jump inside the page: one button back to the line that was being read */
+  .ret { position: fixed; right: 20px; bottom: 20px; z-index: 7; min-height: 44px; box-shadow: var(--shadow); border-color: var(--fg); font-weight: 600; }
+  /* A copy the browser refused: the text, selected, to copy by hand */
+  .byhand { display: block; margin: 8px 0; max-width: 720px; font-size: 13px; }
+  .byhand textarea { display: block; width: 100%; margin-top: 5px; padding: 8px 10px; font: 12.5px/1.6 var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--fg); border-radius: 6px; }
+  .topline + .byhand { margin: 10px 16px 0 auto; }
+  .card ul.note.plain { list-style: none; padding-left: 11px; } .note.plain li + li { margin-top: 7px; }
+  .tg-l { align-self: center; padding: 0 4px 0 10px; font-size: 13px; color: var(--muted); }
   /* Phone: the rail keeps its words. Three steps per row, every chip showing its text; tap targets at least 44px high */
   @media (max-width: 760px) {
     nav.toc a, .btn, .seg button, .theme-tg button { min-height: 44px; display: inline-flex; align-items: center; }
@@ -706,9 +729,9 @@
     .ft.compat tbody tr > :nth-child(n+3) { grid-column: 1 / -1; position: relative; padding-left: 112px; }
     .ft.compat tbody tr > :nth-child(n+3)::before { content: attr(data-h); position: absolute; left: 0; top: 1px; font-size: 12px; font-weight: 600; color: var(--muted); }
   }
-  @media print { dialog.zoom { display: none; } }
+  @media print { dialog.zoom, dialog.zoom[open] { display: none; } }
 
-  details { margin-top: 10px; } summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+  details { margin-top: 10px; } summary { cursor: pointer; font-size: 14px; font-weight: 600; } @media (min-width: 761px) { summary { padding: 3px 0; } } /* a phone has its own, taller one */
 
   @media (max-width: 980px) {
     .stage-grid { grid-template-columns: 1fr; }
@@ -721,12 +744,13 @@
   }
   @media (max-width: 760px) {
     main { padding: 22px 14px 72px; }
-    h1 { font-size: 22px; }
+    h1 { font-size: 24px; } h2 { font-size: 21px; } h3 { font-size: 17px; }
     .verdict { font-size: 17px; }
     .scn { padding: 16px 14px 16px; border-radius: 14px; }
     .railwrap { grid-template-columns: minmax(0, 1fr); --lh: 16px; --hh: 40px; }
     .lanes { display: none; }
-    .rail { column-gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+    .js .scn:not(.all) .step.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--fg); }
+    .rail { column-gap: 11px; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
     .rail::before, .rail::after { display: none; }
     .sh { flex-direction: column; gap: 1px; font-size: 12px; align-items: center; justify-content: flex-end; }
     .sh .kd, .sh .sk { display: none; }
@@ -737,8 +761,8 @@
     .pill em { display: block; font-size: 12px; white-space: normal; text-align: center; line-height: 1.25; }
     .railwrap { --lh: 22px; }
     /* a capture shown at a third of its size: the numbers shrink with it so they do not cover their neighbours */
-    .mark .n { transform: scale(.72); transform-origin: top right; }
-    .mark .n.out.l { transform-origin: top left; }
+    .mark .n { width: 17px; height: 17px; font-size: 12px; line-height: 17px; top: 2px; right: 2px; }
+    .mark .n.out { bottom: -21px; right: 0; } .mark .n.out.up { top: -21px; }
     .split { grid-template-columns: 1fr; gap: 22px; }
     .split > .side.b::before { left: 50%; top: -17px; margin: 0 0 0 -5px; width: 10px; height: 13px; clip-path: polygon(38% 0, 62% 0, 62% 62%, 100% 62%, 50% 100%, 0 62%, 38% 62%); }
     .logrow { grid-template-columns: 1fr; }
@@ -749,7 +773,10 @@
     .pr { font-size: 11px; padding: 6px 6px; }
     .prs li { grid-template-columns: 18px minmax(0, 1fr); }
     .prs time { grid-column: 2; }
+    /* Edge to edge in its scenario: a third frame inside two others took 28px from every capture */
     .stage { padding: 12px 12px 16px; }
+    .scn > .stage { margin: 16px -14px 0; padding: 14px 14px 18px; border-width: 1px 0; border-radius: 0; }
+    .scn > .stage:last-child { margin-bottom: -16px; border-bottom: 0; border-radius: 0 0 13px 13px; }
     .shots { gap: 12px; }
     .stage.wide .shots[data-mode="2up"] { grid-template-columns: 1fr; }
     .bezel { border-radius: 20px / 19px; padding: 5px; }
@@ -760,7 +787,7 @@
     .chain li { grid-template-columns: 64px minmax(0, 1fr); }
   }
   @media print {
-    .nojs-hide, nav.toc, .p-nav, .cp, .topline { display: none !important; }
+    .nojs-hide, nav.toc, .p-nav, .cp, .topline, .thumbs, .ret, .byhand { display: none !important; }
     .panel { display: block !important; content-visibility: visible !important; }
     .scn, .card, .stage { box-shadow: none; break-inside: avoid; }
     /* A scenario is taller than a page: kept whole, it left the rest of the page before it empty. It breaks between its steps instead */
@@ -856,29 +883,30 @@
   </ul>
 
   <section class="sum" aria-label="요약">
-    <div class="merge go"><b role="heading" aria-level="2">이대로 내보내도 된다</b><span>배포 전에 열어 둔 화면이 새로고침 전까지 할 일을 추가하지 못하는 것만 받아들이면 된다. 되돌릴 길은 DB 백업뿐이라 <a href="#order-2">순서 2</a>를 건너뛰지 않는다.</span><span class="checked"><span>테스트 통과 80개.</span><a href="#order">머지와 배포 순서 4단계</a><a href="#scope">확인 범위</a></span></div>
+    <div class="merge go"><b role="heading" aria-level="2">이대로 내보내도 된다</b><span>배포 전에 열어 둔 화면은 새로고침 전까지 할 일 추가와 다른 목록 사이로 순서 옮기기가 실패한다. 이 둘을 받아들이면 된다. 되돌릴 길은 DB 백업뿐이라 <a href="#order-2">순서 2</a>를 건너뛰지 않는다.</span><span class="checked"><span>테스트 통과 80개.</span><a href="#order">머지와 배포 순서 4단계</a><a href="#ask-decide">정해야 할 것 6건</a><a href="#scope">확인 범위</a></span></div>
     <div class="card">
       <span class="brk upd" role="heading" aria-level="2">새로고침 전까지 깨짐</span>
-      <span class="phase swap">옛 방식 바로 종료: 새것을 더하면서 옛것을 없앰</span>
+      <span class="phase swap">옛 방식이 바로 막힘: 함께 쓰는 기간 없음</span>
       <p class="verdict">할 일을 목록으로 나누고 태그와 마감, 마감 기준 알림을 쓸 수 있다. 기존 할 일은 모두 기본 목록으로 들어간다.</p>
-      <div class="warn"><b role="heading" aria-level="3">새로고침 전까지</b><span>배포 전에 열어 둔 화면에서 할 일을 추가하면 영어 오류 문구가 뜨고 저장되지 않는다. 그 화면을 새로고침하면 풀린다.</span></div>
-      <p class="places"><a href="#compat">호환성 표에는 깨지는 곳이 2곳 있고, 모두 새로고침하면 풀린다</a></p>
+      <div class="warn"><b role="heading" aria-level="3">새로고침 전까지</b><span>배포된 버전은 없어서 이 컴퓨터에서 열어 둔 화면만 해당한다. 할 일을 추가하거나 다른 목록의 할 일 사이로 순서를 옮기면 영어 오류 문구가 뜨고 저장되지 않는다. 추가가 막히는 것은 <a href="#ask-decide">정해야 할 것</a>의 첫 항목으로 없앨 수 있다.</span>
+        <span class="more places"><a href="#compat">호환성 표에는 깨지는 곳이 2곳 있고, 모두 새로고침하면 풀린다</a></span></div>
       <div class="warn back" id="back"><b role="heading" aria-level="3">배포만 되돌리면 안 됨</b><span class="by">되돌릴 수 있는 마지막 때: <a href="#order-3">순서 3</a> 의 재시작 전. 그때 마이그레이션이 돈다</span>
         <span class="more">배포 뒤에 이전 버전으로 돌아가면 서버가 시작하지 못한다. 돌아가려면 배포 전에 떠 둔 DB 파일 백업으로 바꿔야 하고, 그 뒤에 쓴 내용은 잃는다. <code>Error: Migrate(VersionMissing(3))</code></span></div>
     </div>
+    <div class="col">
     <div class="card order" id="order">
       <h4 aria-level="3">머지와 배포 순서</h4>
       <table class="ft">
-        <thead><tr><th>순서</th><th>PR</th><th>마지막 커밋</th><th>먼저 끝낼 것</th></tr></thead>
+        <thead><tr><th>순서</th><th>할 일</th><th>먼저 끝낼 것</th></tr></thead>
         <tbody>
-          <tr id="order-1"><th scope="row">1</th><td>작업 트리 커밋</td><td>커밋 전</td><td>없음</td></tr>
-          <tr id="order-2"><th scope="row">2</th><td>DB 파일 백업</td><td>없음</td><td>1 의 커밋</td></tr>
-          <tr class="edge"><td colspan="4">되돌릴 수 있는 마지막 때: 순서 3 의 재시작 전. 그때 마이그레이션이 돈다</td></tr>
-          <tr id="order-3"><th scope="row">3</th><td>서버 재시작</td><td>없음</td><td>2 의 백업</td></tr>
-          <tr id="order-4"><th scope="row">4</th><td>열린 화면 새로고침</td><td>없음</td><td>3 의 재시작</td></tr>
+          <tr id="order-1"><th scope="row">1</th><td>작업 트리 커밋</td><td>없음</td></tr>
+          <tr id="order-2"><th scope="row">2</th><td>DB 파일 백업</td><td>1 의 커밋</td></tr>
+          <tr class="edge"><td colspan="3">되돌릴 수 있는 마지막 때: 순서 3 의 재시작 전. 그때 마이그레이션이 돈다</td></tr>
+          <tr id="order-3"><th scope="row">3</th><td>서버 재시작</td><td>2 의 백업</td></tr>
+          <tr id="order-4"><th scope="row">4</th><td>열린 화면 새로고침</td><td>3 의 재시작</td></tr>
         </tbody>
       </table>
-      <p class="note">3에서 마이그레이션이 돈다. 배포된 버전은 없다. 리모트, 태그, 배포 워크플로가 모두 없다.</p>
+      <ul class="note plain"><li>백업(순서 2): <code>sqlite3 todo.db ".backup todo.before.db"</code></li><li>되돌리기: 서버를 멈추고 아래 명령을 실행한 뒤 이전 버전을 띄운다.</li><li><code>sqlite3 todo.db ".restore todo.before.db"</code></li></ul>
     </div>
     <div class="card" id="uc">
       <h4 aria-level="3">사용자에게 달라지는 것</h4>
@@ -895,23 +923,24 @@
       </table>
       <p class="src">기존 할 일은 모두 「Inbox」 목록으로 들어가고 알림은 그대로 남는다. <a href="#user">아래 표</a>에 4가지가 더 있다. 단계별 근거는 아래 <a href="#s1">시나리오</a>에 있다.</p>
     </div>
-  </section>
-
-  <p class="scope" id="scope"><b>확인 범위</b>테스트: 통과 80개. 코드와 다시 대조한 문장 <span data-k="rerun">31</span>개, 그중 고친 것 <span data-k="fixed">3</span>개. 추정 <span data-k="est">1</span>곳, 확인하지 못함 <span data-k="unv">0</span>곳, 실물(캡처나 실제 응답) 없음 <span data-k="na">2</span>곳. <span class="rests">맨 위에 적은 것 말고는 그 판단을 바꿀 것이 없다. 둘은 전에 없던 화면이라 비교할 것이 없다. 열려 있던 화면이 알림을 받지 못해도 새로고침하면 풀려서 배지, 배포 순서, 결론은 그대로다.</span></p>
-
-  <section class="asks" aria-label="읽는 사람이 묻는 것">
+    </div>
     <div class="card" id="ask-decide">
       <h4 aria-level="3">정해야 할 것</h4>
       <ul>
         <li>목록 id 가 없는 추가 요청은 거절한다. 없을 때 기본 목록에 넣으면 열어 둔 화면도 계속 추가할 수 있다. 그렇게 할까?</li>
         <li>기본 목록 이름이 영어 「Inbox」다. 한국어 이름으로 바꿀까?</li>
-        <li>목록을 지우면 안의 할 일과 알림도 지워진다. 「지우기」를 한 번 더 누르는 확인으로 충분한가?</li>
+        <li>목록을 지우면 안의 할 일과 알림도 지워진다. 「삭제」를 누른 뒤 「지우기」로 확인하는 것으로 충분한가?</li>
         <li>친절한 문구를 정해 두지 않은 오류는 서버의 영어 문구가 그대로 뜬다. 한국어로 바꿀까?</li>
         <li>같은 알림이 두 번 올 수 있다. 빠지는 것보다 중복을 택했다. 받아들일 수 있나?</li>
         <li>두 곳에서 같은 할 일을 고치면 늦은 쪽의 수정 내용을 버린다. 합치기가 필요한가?</li>
       </ul>
       <details><summary>근거</summary><ul><li>위 여섯 줄의 근거: <span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:35</span></span></code></span>; <span class="ev"><code><span class="dir">migrations/<wbr></span><span class="file">0003_lists_tags_due.sql<span class="ln">:38</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:401</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:120</span></span></code>, <code>:142</code></span>; <span class="ev"><code><span class="file"><span class="dir"><span class="up">src/<wbr></span>web/<wbr></span>dto.rs<span class="ln">:363</span></span></code></span>; <span class="ev"><code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:601</span></span></code></span></li></ul></details>
     </div>
+  </section>
+
+  <p class="scope" id="scope"><b>확인 범위</b>테스트: 통과 80개. 코드와 다시 대조한 문장 <span data-k="rerun">31</span>개, 그중 고친 것 <span data-k="fixed">3</span>개. 추정 <span data-k="est">1</span>곳, 확인하지 못함 <span data-k="unv">0</span>곳, 실물(캡처나 실제 응답) 없음 <span data-k="na">2</span>곳. <span class="rests">맨 위에 적은 것 말고는, 표시한 곳이 어느 쪽으로 밝혀져도 머지 판단은 그대로다. 시나리오 2와 3의 이전 쪽은 그런 화면이 없어서 캡처도 없다. 알림 수신은 추정이 틀려도 새로고침하면 풀린다.</span></p>
+
+  <section class="asks" aria-label="읽는 사람이 묻는 것">
     <div class="card" id="ask-read">
       <h4 aria-level="3">코드에서 먼저 볼 파일</h4>
       <p class="size">파일 32개, <b>+4051 −928</b>, 새 파일 13개</p>
@@ -935,8 +964,8 @@
         <li>이전 버전에서 할 일 셋과 알림 하나를 만들고 새 버전을 띄운다. 셋 다 「Inbox」에 있고 알림이 남아야 한다.</li>
       </ul>
       <details><summary>실행 방법과 나머지 4건</summary><ul>
-        <li>받기: TO-BE 는 커밋 전 작업 트리, AS-IS 는 <code>git archive 8243b68</code> 로 꺼낸 복사본</li>
-        <li>빌드와 실행: <code>cargo build</code> 뒤 <code>PORT=3171 DATABASE_URL=sqlite://&lt;파일&gt; target/debug/example-todo</code></li>
+        <li>받기: TO-BE 는 커밋 전 작업 트리다. AS-IS 는 <code>mkdir -p ../todo-asis &amp;&amp; git archive 8243b68 | tar -x -C ../todo-asis</code> 로 꺼낸 복사본이다.</li>
+        <li>빌드와 실행: <code>cargo build</code> 뒤 <code>PORT=3171 DATABASE_URL=sqlite://check.db target/debug/example-todo</code>. 두 버전에 서로 다른 DB 파일을 준다.</li>
         <li>시드: 할 일은 장보기 목록 정리, 분기 보고서 초안, 치과 예약 셋이다. 알림은 치과 예약에 11월 20일 09:00 하나다.</li>
         <li>목록 「회사」를 만들고 할 일 하나를 「수정」에서 그 목록으로 옮긴다. 왼쪽의 「회사」 숫자가 1이 돼야 한다.</li>
         <li>할 일에 마감을 정하고 「알림」에서 「마감 30분 전」을 건다. 마감 30분 전 시각이 알림 목록에 보여야 한다.</li>
@@ -945,7 +974,7 @@
       </ul></details>
     </div>
   </section>
-  <nav class="toc plain" aria-label="절"><span class="pins"><a href="#order">순서</a><a href="#back">되돌리기</a></span><a href="#compat">호환성</a><a href="#h2">시나리오별 전후</a><a href="#h3">영향 경로</a><a href="#api">API 스펙</a><a href="#data">데이터</a><a href="#behavior">동작</a><a href="#user">사용자에게 달라지는 것, 자세히</a></nav>
+  <nav class="toc plain" aria-label="절"><span class="pins"><a href="#order">순서</a><a href="#back">되돌리기</a></span><a href="#compat">호환성</a><a href="#h2">시나리오별 전후</a><a href="#h3">영향 경로</a><a href="#api">API 스펙</a><a href="#data">데이터</a><a href="#behavior">동작</a><a href="#user">사용자에게 달라지는 것, 자세히</a><a href="#base">기준 커밋과 캡처 출처</a></nav>
 
   <h2 id="compat">호환성</h2>
   <p class="lead">깨지는 호출처 2곳, 그대로인 호출처 5곳, 해당 없음 3곳.</p>
@@ -954,9 +983,9 @@
     <tbody>
       <tr><th scope="row">열려 있던 AS-IS 화면: 할 일 추가</th><td><span class="yn yes">새로고침 전까지</span></td><td data-h="깨지는 조건">서버가 새 버전이 된 뒤 추가하면 422 <code>invalid_body</code>, 「missing field `list_id`」</td><td data-h="안전해지는 시점">새로고침하면 풀린다</td><td class="evd" data-h="옛 방식 사용">제목만 보낸다. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:76</span></span></code></td></tr>
       <tr><th scope="row">열려 있던 AS-IS 화면: 다른 목록 할 일 사이로 순서 이동</th><td><span class="yn yes">새로고침 전까지</span></td><td data-h="깨지는 조건">목록이 둘 이상이고 이웃이 다른 목록이면 422 <code>invalid_move</code>, 「move target not found」</td><td data-h="안전해지는 시점">새로고침하면 풀린다</td><td class="evd" data-h="옛 방식 사용">이웃 id 만 보낸다. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:79</span></span></code></td></tr>
-      <tr><th scope="row">열려 있던 AS-IS 화면: 완료 체크와 제목 수정</th><td><span class="yn no">아니오</span></td><td data-h="깨지는 조건">없음. 200. 보내지 않은 필드는 그대로 둔다. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:23</span></span></code></td><td data-h="안전해지는 시점">처음부터</td><td class="evd" data-h="옛 방식 사용">바꿀 필드만 보낸다. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:77</span></span></code></td></tr>
-      <tr><th scope="row">열려 있던 AS-IS 화면: 한 목록 안의 순서 이동</th><td><span class="yn no">아니오</span></td><td data-h="깨지는 조건">없음. 200</td><td data-h="안전해지는 시점">처음부터</td><td class="evd" data-h="옛 방식 사용">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:79</span></span></code></td></tr>
-      <tr><th scope="row">열려 있던 AS-IS 화면: 알림 추가와 삭제, 할 일 삭제</th><td><span class="yn no">아니오</span></td><td data-h="깨지는 조건">없음. 201, 204</td><td data-h="안전해지는 시점">처음부터</td><td class="evd" data-h="옛 방식 사용">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:78</span></span></code>, <code>:82</code>, <code>:83</code></td></tr>
+      <tr><th scope="row">열려 있던 AS-IS 화면: 완료 체크와 제목 수정</th><td><span class="yn no">아니오</span></td><td data-h="조건">정상(200). 보내지 않은 필드는 그대로 둔다. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>todo_service.rs<span class="ln">:23</span></span></code></td><td data-h="안전해지는 시점">처음부터</td><td class="evd" data-h="옛 방식 사용">바꿀 필드만 보낸다. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:77</span></span></code></td></tr>
+      <tr><th scope="row">열려 있던 AS-IS 화면: 한 목록 안의 순서 이동</th><td><span class="yn no">아니오</span></td><td data-h="조건">정상(200)</td><td data-h="안전해지는 시점">처음부터</td><td class="evd" data-h="옛 방식 사용">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:79</span></span></code></td></tr>
+      <tr><th scope="row">열려 있던 AS-IS 화면: 알림 추가와 삭제, 할 일 삭제</th><td><span class="yn no">아니오</span></td><td data-h="조건">정상(201, 204)</td><td data-h="안전해지는 시점">처음부터</td><td class="evd" data-h="옛 방식 사용">AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:78</span></span></code>, <code>:82</code>, <code>:83</code></td></tr>
       <tr><th scope="row">열려 있던 AS-IS 화면: 목록 읽기와 알림 수신</th><td><span class="yn no">아니오</span></td><td data-h="깨지는 조건">없음. 늘어난 필드는 읽지 않는다. 추정: 알림 수신은 코드로만 확인했다</td><td data-h="안전해지는 시점">처음부터</td><td class="evd" data-h="옛 방식 사용">제목과 알림 id 만 읽는다. AS-IS <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:363</span></span></code></td></tr>
       <tr><th scope="row">새 화면</th><td><span class="yn no">아니오</span></td><td data-h="깨지는 조건">없음. 서버 바이너리에 들어 있어 함께 나간다. <code><span class="file"><span class="dir"><span class="up">src/<wbr>web/<wbr></span>handlers/<wbr></span>mod.rs<span class="ln">:10</span></span></code></td><td data-h="안전해지는 시점">처음부터</td><td class="evd" data-h="옛 방식 사용">쓰지 않는다</td></tr>
       <tr><th scope="row">배포 중 구버전 서버</th><td><span class="yn no">해당 없음</span></td><td data-h="깨지는 조건">없음. 둘을 함께 띄우면 구버전은 옮긴 DB 에서 시작하지 못한다</td><td data-h="안전해지는 시점">해당 없음</td><td class="evd" data-h="옛 방식 사용">프로세스 하나를 전제한다. <code><span class="file"><span class="dir"><span class="up">src/<wbr></span>application/<wbr></span>context.rs<span class="ln">:17</span></span></code></td></tr>
@@ -973,9 +1002,9 @@
     <a class="pick" href="#s1"><small><span>시나리오 1</span><span>5/6 바뀜</span></small><strong>사용자가 할 일을 추가한다</strong>
       <span class="mini" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i></span></a>
     <a class="pick" href="#s2"><small><span>시나리오 2</span><span>신설</span></small><strong>사용자가 목록을 만들고 할 일을 옮긴다</strong>
-      <span class="mini" aria-hidden="true"><i></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i></span></a>
+      <span class="mini" aria-hidden="true"><i></i><i class="d nw"></i><i class="d nw"></i><i class="d nw"></i><i></i><i class="d nw"></i></span></a>
     <a class="pick" href="#s3"><small><span>시나리오 3</span><span>신설</span></small><strong>사용자가 마감 30분 전 알림을 건다</strong>
-      <span class="mini" aria-hidden="true"><i></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i></span></a>
+      <span class="mini" aria-hidden="true"><i></i><i class="d nw"></i><i class="d nw"></i><i class="d nw"></i><i></i><i class="d nw"></i></span></a>
   </nav>
   <p class="legend">
     <span><i class="lt a">AS-IS</i>점선과 빗금</span>
@@ -1003,7 +1032,7 @@
     </div>
     <div class="rail-foot nojs-hide">
       <span>단계를 누르면 그 내용이 아래에 펼쳐진다.<span class="kb"> 좌우 화살표 키로도 옮긴다.</span></span>
-      <button class="btn" type="button" data-all aria-pressed="false">여섯 단계 모두 펼치기</button>
+      <button class="btn" type="button" data-all>여섯 단계 모두 펼치기</button>
     </div>
 
     <div class="panels">
@@ -1185,7 +1214,7 @@
     </div>
     <div class="rail-foot nojs-hide">
       <span>단계를 누르면 그 내용이 아래에 펼쳐진다.<span class="kb"> 좌우 화살표 키로도 옮긴다.</span></span>
-      <button class="btn" type="button" data-all aria-pressed="false">여섯 단계 모두 펼치기</button>
+      <button class="btn" type="button" data-all>여섯 단계 모두 펼치기</button>
     </div>
 
     <div class="panels">
@@ -1299,7 +1328,7 @@
     </div>
     <div class="rail-foot nojs-hide">
       <span>단계를 누르면 그 내용이 아래에 펼쳐진다.<span class="kb"> 좌우 화살표 키로도 옮긴다.</span></span>
-      <button class="btn" type="button" data-all aria-pressed="false">여섯 단계 모두 펼치기</button>
+      <button class="btn" type="button" data-all>여섯 단계 모두 펼치기</button>
     </div>
 
     <div class="panels">
@@ -1400,27 +1429,6 @@
     </div>
   </section>
 
-  <h3 id="base">기준 커밋과 캡처 출처</h3>
-  <table class="ft">
-    <thead><tr><th>구분</th><th>리포</th><th>커밋</th><th>비고</th></tr></thead>
-    <tbody>
-      <tr><td>AS-IS</td><td>example-todo</td><td><code>8243b68</code></td><td>작업을 시작한 커밋</td></tr>
-      <tr><td>TO-BE</td><td>example-todo</td><td>커밋 전</td><td>작업 트리와 추적하지 않는 새 파일 13개</td></tr>
-      <tr><td>캡처 AS-IS 쪽</td><td>example-todo</td><td><code>8243b68</code></td><td>시나리오 1의 두 스테이지. 실제 서버, 1280×800, ko-KR, Asia/Seoul</td></tr>
-      <tr><td>캡처 TO-BE 쪽</td><td>example-todo</td><td>커밋 전</td><td>모든 스테이지. 폭 980px 로 잘랐고 둘째 스테이지만 680px 다</td></tr>
-      <tr><td>박스</td><td>example-todo</td><td>커밋 전</td><td>브라우저가 읽은 요소 위치를 썼고 테두리만 넓혔다</td></tr>
-      <tr><td>바이너리</td><td>example-todo</td><td>둘 다</td><td>sha256 앞자리 AS-IS <code>ea0dab25</code>, TO-BE <code>ac7cff9f</code></td></tr>
-    </tbody>
-  </table>
-  <table class="ft">
-    <thead><tr><th>회차</th><th>커밋</th><th>확인한 것</th><th>결과</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td><code>8243b68</code> 화면, 커밋 전 서버</td><td>열어 둔 화면의 요청 7종</td><td>2종 거절, 5종 성공</td></tr>
-      <tr><td>2</td><td>커밋 전</td><td>AS-IS 데이터로 시작</td><td>할 일 3개 Inbox, 알림 1개 유지</td></tr>
-      <tr><td>3</td><td><code>8243b68</code></td><td>옮긴 데이터로 시작</td><td>시작 실패</td></tr>
-    </tbody>
-  </table>
-
   <h2 id="h3">영향 경로</h2>
   <p class="lead">목록 id 가 필수가 되면서 열어 둔 화면의 추가가 막히고, 마감 필드는 마감 기준 알림으로 이어진다.</p>
   <p class="src">갈래 1: 목록 id 가 필수가 된다</p>
@@ -1438,7 +1446,7 @@
   </ol>
 
   <h2 id="api">API 스펙</h2>
-  <p class="lead">기존 요청 가운데 할 일 추가만 필수 필드가 늘었고, 나머지는 필드와 엔드포인트가 더해졌다.</p>
+  <p class="lead">기존 요청 가운데 할 일 추가는 필수 필드가 늘었고, 이동은 <code>after</code> 를 뺐을 때의 뜻과 응답 범위가 바뀌었다. 나머지는 필드와 엔드포인트가 더해졌다.</p>
   <details><summary>필드별 전후 표 (11행)</summary>
   <table class="ft cmp">
     <thead><tr><th>필드</th><th>AS-IS</th><th>TO-BE</th><th>시맨틱 변경</th></tr></thead>
@@ -2182,11 +2190,33 @@
     <tbody>
       <tr><td>같은 할 일을 두 곳에서 고친다</td><td>나중 것이 덮어쓴다</td><td>늦은 쪽에 「다른 곳에서 먼저 바뀌었어요.」로 시작하는 문구가 뜬다</td><td>포함</td></tr>
       <tr><td>목록 이름을 바꾸고 순서를 옮긴다</td><td>없음</td><td>왼쪽 목록의 「이름」과 화살표로 한다</td><td>포함</td></tr>
-      <tr><td>목록을 지운다</td><td>없음</td><td>「지우기」를 한 번 더 눌러야 지워진다. 마지막 목록은 못 지운다</td><td>포함</td></tr>
+      <tr><td>목록을 지운다</td><td>없음</td><td>「삭제」를 누른 뒤 「지우기」로 확인해야 지워진다. 마지막 목록은 못 지운다</td><td>포함</td></tr>
       <tr><td>할 일을 왼쪽 목록에 끌어 놓는다</td><td>없음</td><td>그 목록의 맨 끝으로 옮겨진다</td><td>포함</td></tr>
     </tbody>
   </table>
   <p class="src">근거: <code><span class="file"><span class="dir">static/<wbr></span>index.html<span class="ln">:121</span></span></code>, <code>:397</code>, <code>:415</code>, <code>:731</code></p>
+
+  <h2 id="base">기준 커밋과 캡처 출처</h2>
+  <p class="lead">무엇과 무엇을 비교했고 캡처를 어디서 찍었는지 적는다.</p>
+  <table class="ft">
+    <thead><tr><th>구분</th><th>리포</th><th>커밋</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td>AS-IS</td><td>example-todo</td><td><code>8243b68</code></td><td>작업을 시작한 커밋</td></tr>
+      <tr><td>TO-BE</td><td>example-todo</td><td>커밋 전</td><td>작업 트리와 추적하지 않는 새 파일 13개</td></tr>
+      <tr><td>캡처 AS-IS 쪽</td><td>example-todo</td><td><code>8243b68</code></td><td>시나리오 1의 두 스테이지. 실제 서버, 1280×800, ko-KR, Asia/Seoul</td></tr>
+      <tr><td>캡처 TO-BE 쪽</td><td>example-todo</td><td>커밋 전</td><td>모든 스테이지. 폭 980px 로 잘랐고 둘째 스테이지만 680px 다</td></tr>
+      <tr><td>박스</td><td>example-todo</td><td>커밋 전</td><td>브라우저가 읽은 요소 위치를 썼고 테두리만 넓혔다</td></tr>
+      <tr><td>바이너리</td><td>example-todo</td><td>둘 다</td><td>sha256 앞자리 AS-IS <code>ea0dab25</code>, TO-BE <code>ac7cff9f</code></td></tr>
+    </tbody>
+  </table>
+  <table class="ft">
+    <thead><tr><th>회차</th><th>커밋</th><th>확인한 것</th><th>결과</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>8243b68</code> 화면, 커밋 전 서버</td><td>열어 둔 화면의 요청 7종</td><td>2종 거절, 5종 성공</td></tr>
+      <tr><td>2</td><td>커밋 전</td><td>AS-IS 데이터로 시작</td><td>할 일 3개 Inbox, 알림 1개 유지</td></tr>
+      <tr><td>3</td><td><code>8243b68</code></td><td>옮긴 데이터로 시작</td><td>시작 실패</td></tr>
+    </tbody>
+  </table>
 </main>
 
 <script>
@@ -2201,10 +2231,13 @@
   root.classList.add('js');
   var en = root.lang === 'en';
   if (!en) document.querySelector('.theme-tg').setAttribute('aria-label', '색 테마');
-  var T = en ? { prev: 'Previous', next: 'Next', toc: 'Sections', order: 'Order', back: 'Rollback', copy: 'Copy', copied: 'Copied', copyMd: 'Copy as Markdown', rest: 'Only on the page: ', failed: 'Not copied', zoom: 'Capture at full size', close: 'Close' }
-    : { prev: '이전 단계', next: '다음 단계', toc: '절', order: '순서', back: '되돌리기', copy: '복사', copied: '복사함', copyMd: 'Markdown 복사', rest: '페이지에만 있다: ', failed: '복사 안 됨', zoom: '원래 크기 캡처', close: '닫기' };
+  var T = en ? { prev: 'Previous', next: 'Next', toc: 'Sections', order: 'Order', back: 'Rollback', copy: 'Copy', copied: 'Copied', copyMd: 'Copy as Markdown', rest: 'Only on the page: ', failed: 'Not copied', zoom: 'Capture at full size', close: 'Close', hand: 'The browser refused to copy. The text is selected: copy it yourself.', pan: 'Wider than this screen: scroll sideways.', ret: 'Back to where I was', one: 'Show one step', theme: 'Color', big: 'See it large' }
+    : { prev: '이전 단계', next: '다음 단계', toc: '절', order: '순서', back: '되돌리기', copy: '복사', copied: '복사함', copyMd: 'Markdown 복사', rest: '페이지에만 있다: ', failed: '복사 안 됨', zoom: '원래 크기 캡처', close: '닫기', hand: '브라우저가 복사를 막았다. 아래 글이 선택돼 있으니 직접 복사한다.', pan: '화면보다 넓다. 옆으로 밀어서 본다.', ret: '읽던 곳으로', one: '한 단계만 보기', theme: '색', big: '크게 보기' };
   function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
   function held(e) { return e.altKey || e.ctrlKey || e.metaKey || e.shiftKey; }   // an arrow with one of these belongs to the browser
+
+  var tgl = document.createElement('span'); tgl.className = 'tg-l'; tgl.textContent = T.theme;
+  document.querySelector('.theme-tg').insertBefore(tgl, document.querySelector('.theme-tg').firstChild);
 
   // 1. Reading aids
   $$('main table').forEach(function (t) {
@@ -2290,7 +2323,7 @@
     $$('.step', scn).forEach(function (s) {
       var on = s.getAttribute('data-step') === String(n);
       s.classList.toggle('on', on);
-      s.setAttribute('aria-current', on ? 'step' : 'false');
+      s.setAttribute('aria-current', on && !scn.classList.contains('all') ? 'step' : 'false');
       if (on && focus) s.focus();
     });
     $$('.panel', scn).forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-step') === String(n)); });
@@ -2352,10 +2385,12 @@
       p.appendChild(nav);
     });
     var all = scn.querySelector('[data-all]');
+    var every = all && all.textContent;
     if (all) all.addEventListener('click', function () {
       var on = !scn.classList.contains('all');
       scn.classList.toggle('all', on);
-      all.setAttribute('aria-pressed', on ? 'true' : 'false');
+      pick(scn, scn.querySelector('.step.on').getAttribute('data-step'));   // with all open no step is the current one
+      all.removeAttribute('aria-pressed'); all.textContent = on ? T.one : every;   // the button says what it does next
       shut(scn);
     });
     pick(scn, scn.getAttribute('data-default') || 1);
@@ -2406,7 +2441,15 @@
   // 7. Leaving the page: a command is copied by itself, and the decision with its rollout order as Markdown for the PR, the issue or the chat
   function copier(text, label, cls) {
     var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label;
-    var say = function (ok) {
+    var say = function (ok, s) {
+      var was = b.parentNode.querySelector(':scope > .byhand') || (b.parentNode.nextElementSibling || b).closest('.byhand');
+      if (was) was.remove();
+      if (!ok) {
+        var box = document.createElement('label'), area = document.createElement('textarea');
+        box.className = 'byhand'; box.textContent = T.hand; area.readOnly = true; area.value = s; box.appendChild(area);
+        if (b.closest('.topline')) b.parentNode.parentNode.insertBefore(box, b.parentNode.nextSibling); else b.parentNode.insertBefore(box, b.nextSibling);
+        area.rows = Math.min(9, s.split('\n').length + (s.length > 60 ? 1 : 0)); area.focus(); area.select(); area.scrollTop = 0;
+      }
       b.textContent = ok ? T.copied : T.failed;
       setTimeout(function () { b.textContent = label; }, 1600);
     };
@@ -2419,19 +2462,19 @@
     b.setAttribute('aria-live', 'polite');
     b.addEventListener('click', function () {
       var s = text();
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(function () { say(true); }, function () { say(old(s)); });
-      else say(old(s));
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(function () { say(true); }, function () { say(old(s), s); });
+      else say(old(s), s);
     });
     return b;
   }
   // A code that starts like a command or a query is one, when nothing in it was left out. A message to search a log for, or the name of a menu, is not
-  var CMD = new RegExp('^(?:cd \\S+ && )?(?:(?:[A-Z_][A-Z0-9_]*=\\S+ )+|\\./\\S+ |bin/\\S+ |(?:git|gh|curl|grep|rg|find|sed|awk|cat|ls|jq|psql|mysql|sqlite3|redis-cli|docker|kubectl|helm|terraform|aws|gcloud|'
+  var CMD = new RegExp('^(?:(?:cd|mkdir -p) \\S+ && )?(?:(?:[A-Z_][A-Z0-9_]*=\\S+ )+|\\./\\S+ |bin/\\S+ |(?:git|gh|curl|grep|rg|find|sed|awk|cat|ls|jq|psql|mysql|sqlite3|redis-cli|docker|kubectl|helm|terraform|aws|gcloud|'
     + 'npm|npx|yarn|pnpm|node|python3?|pip|uv|poetry|pytest|bundle|rails|rake|cargo|go|make|mvn|gradle|dotnet|php|composer|swift|xcodebuild|'
     + 'SELECT|EXPLAIN|WITH|INSERT (?:OR \\w+ |IGNORE )?INTO|DELETE FROM|TRUNCATE TABLE|UPDATE \\S+(?: (?:AS )?\\w+)? SET|(?:ALTER|DROP|CREATE(?: OR REPLACE| UNIQUE| TEMP(?:ORARY)?)?) (?:MATERIALIZED )?'
     + '(?:TABLE|INDEX|VIEW|TYPE|FUNCTION|TRIGGER|DATABASE|SCHEMA|SEQUENCE|EXTENSION|ROLE|USER)) )');
   $$('main code').forEach(function (c) {
     var s = c.textContent.trim();
-    if (c.closest('a, summary, .dv') || !CMD.test(s) || s.indexOf('…') >= 0) return;
+    if (c.closest('a, summary, .dv') || !CMD.test(s) || /…|<[^<>\s]+>|(?:^|\W)<[^<>\s][^<>]*[^<>\s]>/.test(s)) return;   // a command with a blank to fill in does not run as it is
     c.parentNode.insertBefore(copier(function () { return s; }, T.copy, 'cp'), c.nextSibling);
   });
   // The text of an element as Markdown: code, bold and web links stay, links inside this page and the copy buttons go
@@ -2439,7 +2482,7 @@
     var s = '';
     if (el) Array.prototype.forEach.call(el.childNodes, function (n) {
       if (n.nodeType === 3) { s += n.data.replace(/\s+/g, ' ').replace(/[\\`*<\[\]]/g, '\\$&'); return; }
-      if (n.nodeType !== 1 || n.tagName === 'BUTTON' || /\bmore\b/.test(n.className)) return;
+      if (n.nodeType !== 1 || n.tagName === 'BUTTON' || /\b(?:more|byhand)\b/.test(n.className)) return;
       if (n.tagName === 'CODE') { var c = n.textContent, f = c.indexOf('`') < 0 ? '`' : '``'; s += f === '`' ? f + c + f : f + ' ' + c + ' ' + f; }
       else if (n.tagName === 'B' || n.tagName === 'STRONG') s += '**' + md(n).trim() + '**';
       else if (n.tagName === 'A' && /^https?:/.test(n.getAttribute('href') || '')) s += '[' + md(n) + '](' + n.getAttribute('href') + ')';
@@ -2453,20 +2496,22 @@
     var m = sum.querySelector('.merge');
     if (m) out.push('**' + one('b', m) + '** ' + one('span', m), md(m.querySelector('.checked > span')).trim());
     out.push($$('.brk, .downtime, .phase', sum).map(function (x) { return '`' + x.textContent.trim() + '`'; }).join(' ') + ' ' + one('.verdict'));
-    out.push($$('.warn', sum).map(function (w) {
+    out.push($$('.warn, p.places', sum).map(function (w) {
+      if (w.tagName === 'P') return '  - ' + md(w).trim();   // a page of 1.2.1 has the count under the warning, not in it
       var more = w.querySelector('.more');
       return '- **' + one('b', w) + '**: ' + one('span', w) + (more ? '\n  - ' + md(more).trim() : '');
     }).join('\n'));
     var o = sum.querySelector('.order'), none = /^(없음|none)$/i;
     if (o) {
-      var last = o.querySelectorAll('th')[3].textContent;
+      var hs = $$('thead th', o), end = hs.length - 1, last = hs[end].textContent;
       out.push('### ' + one('h4', o));
       out.push($$('tbody tr', o).map(function (r) {
         var c = $$('th, td', r).map(function (x) { return md(x).trim(); });
         if (r.className === 'edge') return '- **' + c[0] + '**';
-        return '- [ ] ' + c[0] + '\\. ' + c[1] + (none.test(c[2]) ? '' : ' (' + c[2] + ')') + (none.test(c[3]) ? '' : ' (' + last + ': ' + c[3] + ')');
+        return '- [ ] ' + c[0] + '\\. ' + c[1] + (end < 3 || none.test(c[2]) ? '' : ' (' + c[2] + ')') + (none.test(c[end]) ? '' : ' (' + last + ': ' + c[end] + ')');
       }).join('\n'));
-      if (o.querySelector('.note')) out.push(one('.note', o));
+      var memo = o.querySelector('.note');
+      if (memo) out.push(memo.tagName === 'UL' ? $$('li', memo).map(function (x) { return '- ' + md(x).trim(); }).join('\n') : md(memo).trim());
     } else if (sum.querySelector('.ship')) out.push(one('.ship'));
     // The order says to decide and to check first: both go with it
     ['#ask-decide', '#ask-check'].forEach(function (id) {
@@ -2474,6 +2519,8 @@
       var fold = card && card.querySelector('details > summary'), rest = fold && /\d/.test(fold.textContent) ? '\n- ' + T.rest + fold.textContent.trim() : '';
       if (items.length) out.push('### ' + one('h4', card), items.map(function (x) { return '- ' + md(x).trim(); }).join('\n') + rest);
     });
+    var sc = document.querySelector('.scope');
+    if (sc) out.push(md(sc).trim().replace(/^(\*\*[^*]+\*\*)\s*/, '$1: '));
     var base = document.querySelector('#base ~ .tw');
     if (base) out.push(['AS-IS', 'TO-BE'].map(function (side) {
       var of = $$('tbody tr', base).filter(function (r) { return r.cells[0].textContent.trim() === side; });
@@ -2511,6 +2558,7 @@
         stage.setAttribute('data-mode', mode);
         shots.setAttribute('data-mode', mode);
         $$('.seg button', stage).forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        lift();
         setPos(50);
       });
     });
@@ -2574,23 +2622,77 @@
     });
   });
 
+  // The screen step: its captures, small, each pair a link to the comparison below
+  $$('.scn').forEach(function (scn) {
+    var panel = scn.querySelector('.panel[data-step="4"]'), stages = $$('.stage', scn);
+    if (!panel || !stages.length || !panel.querySelector('.src a[href*="-stage"]')) return;
+    var row = document.createElement('div'); row.className = 'thumbs';
+    stages.forEach(function (stage) {
+      var a = document.createElement('a'), pair = document.createElement('span'); a.href = '#' + stage.id; pair.className = 'tp';
+      $$('.frame', stage).forEach(function (f) {
+        var one = document.createElement('span'), im = document.createElement('img');
+        one.appendChild(f.querySelector('.lt').cloneNode(true)); im.src = f.querySelector('img').src; im.alt = ''; one.appendChild(im); pair.appendChild(one);
+      });
+      var small = stage.querySelector('.stage-bar small');
+      a.appendChild(pair); a.appendChild(document.createTextNode(T.big + ': ' + (small ? small.textContent : ''))); row.appendChild(a);
+    });
+    panel.insertBefore(row, panel.querySelector('.src'));
+  });
+
+  // A number near the bottom edge of a capture was cut by it: it goes above its box
+  function lift() {
+    $$('.shot').forEach(function (shot) {
+      var end = shot.getBoundingClientRect().bottom;
+      $$('.mark .n', shot).forEach(function (n) {
+        if (n.hasAttribute('data-up')) { n.classList.remove('up'); if (n.getAttribute('data-up') === 'in') n.classList.remove('out'); n.removeAttribute('data-up'); }
+        if (end && n.getBoundingClientRect().bottom > end) { n.setAttribute('data-up', n.classList.contains('out') ? 'out' : 'in'); n.classList.add('out', 'up'); }
+      });
+    });
+  }
+  addEventListener('load', lift); addEventListener('resize', lift); lift();
+
+  // A jump inside the page leaves a way back
+  var ret = document.createElement('button'), from = null;
+  ret.type = 'button'; ret.className = 'btn ret'; ret.textContent = T.ret; ret.hidden = true; document.body.appendChild(ret);
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('main a[href^="#"]');
+    if (!a || a.classList.contains('step') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var y = scrollY;
+    setTimeout(function () {
+      var to = document.getElementById(a.getAttribute('href').slice(1));
+      if (!to || Math.abs(to.getBoundingClientRect().top + scrollY - y) < innerHeight / 2) return;
+      from = { y: y, a: a }; ret.hidden = false;
+    }, 0);
+  });
+  ret.addEventListener('click', function () { ret.hidden = true; scrollTo(0, from.y); from.a.focus({ preventScroll: true }); });
+
   // 6. A capture opens at its full size in a dialog (a wide capture is shown at two thirds of its size, a phone shows it far smaller)
   if (window.HTMLDialogElement) {
     var zoom = document.createElement('dialog');
     zoom.className = 'zoom';
     zoom.setAttribute('aria-label', T.zoom);
-    zoom.innerHTML = '<button type="button" class="btn zx">' + T.close + '</button><div class="zb" tabindex="0"><img alt=""></div>';
+    zoom.innerHTML = '<div class="zh"><i class="lt"></i><span class="zt"><span class="zc"></span><span class="zw">' + T.pan + '</span></span><button type="button" class="btn zx">' + T.close + '</button></div><div class="zb" tabindex="0"><img alt=""></div>';
     document.body.appendChild(zoom);
     zoom.addEventListener('click', function () { zoom.close(); });
     Array.prototype.forEach.call(document.querySelectorAll('.shot img'), function (img) {
       img.tabIndex = 0; img.setAttribute('role', 'button'); img.setAttribute('aria-haspopup', 'dialog');
       img.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.click(); } });
-      img.addEventListener('click', function () {
+      img.addEventListener('click', function (e) {
         var shots = img.closest('.shots');
         if (shots && shots.getAttribute('data-mode') === 'swipe') return;   // dragging the swipe bar is not a click to zoom
         var big = zoom.querySelector('img');
         big.src = img.src; big.alt = img.alt;
+        var tag = img.closest('.frame').querySelector('.lt'), zl = zoom.querySelector('.lt'), zb = zoom.querySelector('.zb');
+        zl.className = tag.className; zl.textContent = tag.textContent;
+        zoom.querySelector('.zc').textContent = img.alt.replace(tag.textContent + '. ', '');
         zoom.showModal();
+        // The spot that was pressed comes to the middle; from the keyboard, the first marked spot
+        var r = img.getBoundingClientRect(), mk = img.parentNode.querySelector('.mark');
+        var fx = e.detail ? (e.clientX - r.left) / r.width : mk ? (parseFloat(mk.style.left) + parseFloat(mk.style.width) / 2) / 100 : .5;
+        var fy = e.detail ? (e.clientY - r.top) / r.height : mk ? parseFloat(mk.style.top) / 100 : 0;
+        var W = img.naturalWidth, H = img.naturalHeight;
+        zoom.querySelector('.zw').hidden = zb.scrollWidth <= zb.clientWidth;
+        zb.scrollLeft = fx * W - zb.clientWidth / 2; zb.scrollTop = fy * H - zb.clientHeight / 2;
       });
     });
   }

@@ -13,9 +13,9 @@ What it finds:
 - badge: not exactly one .brk, or it does not carry exactly one of yes, ord, upd, no. Keep one badge with one class
 - phase: a .downtime that is not a span right after the badge, is not worded 중단 필요 / Needs downtime, or sits on a badge other than ord or yes.
   Also: the Data or API spec layer is on and the decision card does not have exactly one span.phase right after the badge, its class is not
-  one of expand, migrate, contract, swap, or its text is not that class's label (L['phase']: the name of the
-  step and, after a colon, what it does). Also: a .phase while both layers are off, and an expand step whose badge is yes or ord,
-  or whose rollback is 배포만 되돌리면 안 됨 / Redeploying is not enough, with no sentence starting 확장 단계지만 / Expand step, yet that says why.
+  one of expand, migrate, contract, swap, or its text is not that class's label (L['phase'], or
+  L['phase_old'] in a page of 1.2.1). Also: a .phase while both layers are off, and an expand step whose badge is yes or ord,
+  or whose rollback is 배포만 되돌리면 안 됨 / Redeploying is not enough, with no sentence starting 새것만 더하지만 / It only adds, yet that says why (확장 단계지만 / Expand step, yet in a page of 1.2.1).
   Rules: references/compatibility.md, "Change phase"
 - badge-compat: the badge is not the worst value in the compatibility table's 2nd column (yes > ord > upd > no), the table is missing while the badge is not no, or a row has no known .yn value. Change the badge or the row.
   Also: a 확인하지 못함 / Not verified row under the badge no. Make the row 아니오 with evidence that nothing it could use changed, or the
@@ -31,7 +31,7 @@ What it finds:
   says whether it would change the merge line, both do, or the .warn.premise is not directly under the conclusion. Rules: references/document.md, "Unverified premise"
 - ship-or-table: the summary has both or neither of the one-line p.ship and the rollout order table. Keep exactly one
 - uc-rows: the 「사용자에게 달라지는 것」 table has more than six rows. Keep the six that matter most
-- asks: the question cards are not ask-decide, ask-read, ask-check in that order, or a card shows more <li> outside <details> than it may (ask-decide 6, the others 3). Fold the rest
+- asks: the question cards are not ask-decide, ask-read, ask-check in that order (the first in the summary in a page of this version, all three in one row in an older one), or a card shows more <li> outside <details> than it may (ask-decide 6, the others 3). Fold the rest
 - scope: p.scope is missing, not right after section.sum, a data-k number is missing or not a number, or a count differs from the one counted in the document (one per tr, li, p, or div carrying the mark; section leads and legends are not counted). Copy the counted number
 - rail: a scenario does not have six a.step (data-step 1..6, href #s<N>-p<k>), six .panel (s<N>-p1..p6), or the s<N>-p7 head. Restore the skeleton
 - tally: .tally is not "n/6 바뀜" (n = changed steps) or 신설 / New. Recount
@@ -103,10 +103,12 @@ LANG = {
         'chip_max': (28, 28, 20, 16, 14, 14),   # by the number of changed steps, as in render.py
         'merge': {'go': ('이대로 머지해도 된다', '이대로 내보내도 된다'), 'after': ('머지 전에 할 일이 있다', '내보내기 전에 할 일이 있다'),
                   'no': ('이대로 머지하면 안 된다', '이대로 내보내면 안 된다')},
-        'phase': {'expand': '확장 단계: 새것을 더하고 옛것은 남김', 'migrate': '옮기기 단계: 호출처를 새것으로 옮김',
+        'phase': {'expand': '새것만 더함: 옛 방식도 그대로 됨', 'migrate': '새것으로 옮기는 중: 옛 방식도 아직 됨',
+                  'contract': '옛것을 없앰: 쓰던 곳을 먼저 옮겨야 함', 'swap': '옛 방식이 바로 막힘: 함께 쓰는 기간 없음'},
+        'phase_old': {'expand': '확장 단계: 새것을 더하고 옛것은 남김', 'migrate': '옮기기 단계: 호출처를 새것으로 옮김',
                   'contract': '축소 단계: 되던 것을 없애거나 막음', 'swap': '옛 방식 바로 종료: 새것을 더하면서 옛것을 없앰'},
         'phase_layers': ('데이터', 'API 스펙'),
-        'phase_why': r'확장 단계지만',
+        'phase_why': r'새것만 더하지만|확장 단계지만',
         'downtime': '중단 필요',
         'flag': '켜면 깨짐',
         'back_no': '배포만 되돌리면 안 됨',
@@ -142,10 +144,12 @@ LANG = {
         'chip_max': (40, 34, 28, 22, 18, 18),
         'merge': {'go': ('OK to merge as is', 'OK to ship as is'), 'after': ('Something to do before merging', 'Something to do before shipping'),
                   'no': ('Do not merge as is', 'Do not ship as is')},
-        'phase': {'expand': 'Expand step: adds the new, keeps the old', 'migrate': 'Migrate step: moves use to the new',
+        'phase': {'expand': 'Adds only: the old way still works', 'migrate': 'Moving to the new: the old way still works',
+                  'contract': 'Removes the old: move its callers first', 'swap': 'Old way stops at once: no overlap period'},
+        'phase_old': {'expand': 'Expand step: adds the new, keeps the old', 'migrate': 'Migrate step: moves use to the new',
                   'contract': 'Contract step: removes or refuses what worked', 'swap': 'Old way ends at once: adds the new, removes the old'},
         'phase_layers': ('Data', 'API contract'),
-        'phase_why': r'Expand step, yet',
+        'phase_why': r'It only adds, yet|Expand step, yet',
         'downtime': 'Needs downtime',
         'flag': 'Breaks when turned on',
         'back_no': 'Redeploying is not enough',
@@ -406,7 +410,7 @@ def lint(src):
         kinds = ph.cls & set(L['phase'])
         if len(kinds) != 1:
             hit('phase', ph, f'.phase classes {sorted(ph.cls)} need exactly one of {", ".join(L["phase"])}')
-        elif text(ph) != L['phase'][next(iter(kinds))]:
+        elif text(ph) not in (L['phase'][next(iter(kinds))], L['phase_old'][next(iter(kinds))]):
             hit('phase', ph, f'.phase.{next(iter(kinds))} reads 「{text(ph)}」, write 「{L["phase"][next(iter(kinds))]}」')
         nxt = sibling(brks[0], 1) if brks else None
         if nxt is not None and 'downtime' in nxt.cls:
@@ -543,7 +547,7 @@ def lint(src):
     if asks is None:
         hit('asks', 'header', 'no section.asks')
     else:
-        acards = [c for c in elems(asks) if 'card' in c.cls]
+        acards = [c for c in q(main, 'div') if 'card' in c.cls and c.attrs.get('id', '').startswith('ask-')]
         ids = [c.attrs.get('id', '') for c in acards]
         if ids != ['ask-decide', 'ask-read', 'ask-check']:
             hit('asks', asks, f'cards are {ids}, need ask-decide, ask-read, ask-check')
